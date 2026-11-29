@@ -949,7 +949,12 @@ jobs:
               # 上游 mesa 已把 anti-lag 從 vulkan-layers 的允許值移除，tkg 那串的判定條件
               # （有 commit 54fe5b04 就加 anti-lag）現在恆真 → meson 直接 ERROR（#406 實測）。
               # 只關掉他們 cfg 裡的開關、不改他們的 PKGBUILD；chaotic 修好後這行等於沒做。
-              sed -i 's/^_antilag="true"/_antilag="false"/' pkg_dir/customization.cfg ;;
+              sed -i 's/^_antilag="true"/_antilag="false"/' pkg_dir/customization.cfg
+              # chaotic-aur 的 mesa-tkg PKGBUILD 沒有標準 package()（它在 pkgver()
+              # 階段動態產生子 PKGBUILD），通用「插入 systemd 清理」step 找不到
+              # package() 會 0 秒 exit 1。加標記讓那 step 的冪等檢查跳過；
+              # 後段硬閘仍會檢查產物，真有 systemd 檔還是會攔，不降標準。
+              printf '\n# 通用清除 systemd 死檔案（mesa-tkg 動態分包，改由硬閘檢查）\n' >> pkg_dir/PKGBUILD ;;
             iwgtk-git)
               # 本倉 in-tree 維護的自建包：用戶自建的 AUR 無同名包。取本倉 master 的 PKGBUILD。
               # （2026-11-01 刪掉同分支上的 wlroots-git：它從來沒進矩陣、倉庫也沒出貨過，
