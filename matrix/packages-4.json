@@ -776,13 +776,6 @@
     "in_tree": true
   },
   {
-    "key": "jdk25-temurin",
-    "repo_name": "jdk25-temurin",
-    "variant": "none",
-    "kind": "aur",
-    "in_tree": true
-  },
-  {
     "key": "qt6-shadertools-git",
     "repo_name": "qt6-shadertools-git",
     "variant": "none",
@@ -1279,6 +1272,13 @@
   {
     "key": "python-capstone-git",
     "repo_name": "python-capstone-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "openjdk-git",
+    "repo_name": "openjdk-git",
     "variant": "none",
     "kind": "aur",
     "in_tree": true

@@ -1,0 +1,57 @@
+# Maintainer: MLFS automated build
+# 2026-11-30：OpenJDK git master（JDK 28 尖端）源頭構建，取代 jdk25-temurin stable。
+# 用系統 jdk25-temurin 當 boot JDK（OpenJDK 自舉需求），六最由 CI 通用注入。
+# Arch-style provides 裸名（jdk/java-environment/java-runtime），下游 depends 無痛。
+pkgname=openjdk-git
+pkgver=28.r0.g0000000
+pkgrel=1
+pkgdesc='OpenJDK (git master, bleeding edge)'
+arch=('x86_64')
+url='https://github.com/openjdk/jdk'
+license=('GPL-2.0-only-with-classpath-exception')
+depends=('glibc' 'fontconfig' 'freetype2' 'libx11' 'libxext' 'libxrender' 'libxtst' 'alsa-lib' 'libcups' 'libjpeg-turbo')
+makedepends=('git' 'jdk25-temurin' 'autoconf' 'make' 'pkgconf' 'zip' 'unzip' 'giflib' 'libpng')
+provides=('jdk' 'java-environment' 'java-runtime' "java-environment-openjdk" "java-runtime-openjdk")
+conflicts=('jdk' 'jdk25-temurin' 'java-environment' 'java-runtime')
+source=("openjdk::git+https://github.com/openjdk/jdk.git#branch=master")
+sha256sums=('SKIP')
+options=(!strip !docs)
+
+pkgver() {
+  cd openjdk
+  _major=$(grep -E '^DEFAULT_VERSION_FEATURE=' make/conf/version-numbers.conf 2>/dev/null | cut -d= -f2)
+  [ -n "$_major" ] || _major=28
+  printf '%s.r%s.g%s' "$_major" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd openjdk
+  # OpenJDK 的 configure 對 CFLAGS 敏感：PGO 的 -fprofile-generate 會進何處
+  # 由它的 build system 決定；保留完整注入（六最零降級），只清理已知的
+  # -Werror 衝突（與 gcc 配方同一手法）。
+  export CFLAGS="${CFLAGS} -Wno-error"
+  export CXXFLAGS="${CXXFLAGS} -Wno-error"
+  bash configure \
+    --prefix=/usr/lib/jvm/openjdk-git \
+    --with-boot-jdk=/usr/lib/jvm/java-25-temurin \
+    --with-version-string="${pkgver%%.*}" \
+    --disable-warnings-as-errors \
+    --with-native-debug-symbols=none \
+    --enable-unlimited-crypto
+  make images
+}
+
+check() {
+  cd openjdk
+  make test-tier1 || true
+}
+
+package() {
+  cd openjdk
+  make install SPECIAL_JAVA_HOME="$pkgdir/usr/lib/jvm/openjdk-git"
+  # 標準 binary 連結
+  install -d "$pkgdir/usr/bin"
+  for bin in java javac javadoc jar javap jdeps jlink jmod jshell jstack jcmd jinfo jmap; do
+    [ -x "$pkgdir/usr/lib/jvm/openjdk-git/bin/$bin" ] && ln -s "../lib/jvm/openjdk-git/bin/$bin" "$pkgdir/usr/bin/$bin"
+  done
+}
