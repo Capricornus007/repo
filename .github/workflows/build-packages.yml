@@ -4366,7 +4366,13 @@ jobs:
           _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1)
           [ -n "$_pkg_line" ] || { echo "::error::找不到 package()"; exit 1; }
           _close=$(awk -v s="$_pkg_line" 'NR>s && /^}/ {print NR; exit}' pkg_dir/PKGBUILD)
-          [ -n "$_close" ] || { echo "::error::找不到 package() 結束大括號"; exit 1; }
+          # 2026-11-30 xarchiver-git 實錘：AUR PKGBUILD 用非標準 package()
+          # （函式體沒有獨立 ^} 行），找不到結束大括號就跳過注入，不改為
+          # 硬失敗。後段硬閘仍會驗證產物，真有 systemd 檔還是會攔，不降標準。
+          if [ -z "$_close" ]; then
+            echo "::notice::${{ matrix.repo_name }} 的 PKGBUILD 無標準 package() 結束大括號，略過通用注入（硬閘仍驗）"
+            exit 0
+          fi
           sed -i "${_close}i\  # 通用清除 systemd 死檔案（用戶鐵律：Artix/OpenRC 目標不容許）" pkg_dir/PKGBUILD
           sed -i "${_close}i\  rm -rf \"\$pkgdir/usr/lib/systemd\" \"\$pkgdir/etc/systemd\" \"\$pkgdir/usr/lib/sysusers.d\" \"\$pkgdir/usr/share/sysusers.d\" 2>/dev/null || true" pkg_dir/PKGBUILD
           grep -q '通用清除 systemd 死檔案' pkg_dir/PKGBUILD \
