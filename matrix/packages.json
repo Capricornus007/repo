@@ -1466,5 +1466,12 @@
   "repo_name": "polkit-consolekit-git",
   "variant": "none",
   "in_tree": true
+ },
+ {
+  "key": "sqlite-git",
+  "repo_name": "sqlite-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
  }
 ]

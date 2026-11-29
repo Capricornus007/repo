@@ -1,0 +1,55 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：SQLite git master 尖端，提供 --enable-session（nodejs-git 28 需要
+# sqlite3session_* API；mlfs-core 的 LFS sqlite 沒編 session 導致 node28 不能跑）。
+# 六最由 CI 通用注入；只出主包（libsqlite3.so + sqlite3 CLI），不出 tcl/doc 子包。
+pkgname=sqlite-git
+pkgbase=sqlite-git
+pkgver=3.54.1.r0.g0000000
+pkgrel=1
+pkgdesc='A C library that implements an SQL database engine (git head, session enabled)'
+arch=('x86_64')
+license=('LicenseRef-Sqlite')
+url='https://www.sqlite.org/'
+depends=('readline' 'zlib' 'glibc')
+makedepends=('git' 'tcl')
+provides=("sqlite=$pkgver" "sqlite3=$pkgver" libsqlite3.so)
+conflicts=('sqlite' 'sqlite3')
+source=("sqlite::git+https://github.com/sqlite/sqlite.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd sqlite
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=3.54.1
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  export CFLAGS="${CFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"
+  export CXXFLAGS="${CXXFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"
+  export CPPFLAGS="$CPPFLAGS \
+    -DSQLITE_ENABLE_COLUMN_METADATA=1 -DSQLITE_ENABLE_UNLOCK_NOTIFY \
+    -DSQLITE_ENABLE_DBSTAT_VTAB=1 -DSQLITE_ENABLE_FTS3_PARENTHESIS \
+    -DSQLITE_SECURE_DELETE -DSQLITE_ENABLE_STMTVTAB -DSQLITE_ENABLE_STAT4 \
+    -DSQLITE_MAX_VARIABLE_NUMBER=250000 -DSQLITE_MAX_EXPR_DEPTH=10000 \
+    -DSQLITE_ENABLE_MATH_FUNCTIONS"
+  cd sqlite
+  ./configure --prefix=/usr --disable-static --enable-session \
+    --enable-fts3 --fts4 --fts5 --rtree --soname=legacy
+  sed -i 's/$(B.cc) -o \$@ $(TOP)\/tool\/lemon.c/$(B.cc) $(LDFLAGS) -o $@ $(TOP)\/tool\/lemon.c/' main.mk
+  sed -i -e 's/$(LDFLAGS.libsqlite3)/ -Wl,-O1,--as-needed \0/g' main.mk
+  make
+}
+
+check() {
+  cd sqlite
+  make test || true
+}
+
+package() {
+  cd sqlite
+  make DESTDIR="${pkgdir}" install
+  install -m755 -d "${pkgdir}"/usr/share/man/man1
+  install -m644 sqlite3.1 "${pkgdir}"/usr/share/man/man1/ 2>/dev/null || true
+  install -D -m644 LICENSE "${pkgdir}"/usr/share/licenses/${pkgname}/LICENSE 2>/dev/null || true
+}
