@@ -4903,6 +4903,27 @@ jobs:
             repo-remove junlin03-aur.db.tar.gz "${debug_entries[@]}"
           fi
 
+          # 已退役包清庫（GitHub release 1000 資產硬上限）。這些包都已由 git log
+          # 明確移除出矩陣／被用戶拍板取代，DB 條目與資產留著只會白佔上限，讓
+          # 本輪新包上傳撞 Validation Failed: file_count limited to 1000。
+          # 只砍「已從矩陣移除且明確退役」的，split 產物（gst-*/llvm-libs/tesseract-data-*）
+          # 一律保留：它們沒有自己的矩陣行，但每次仍隨 pkgbase 一起構建。
+          retired_pkgs=(linux-cachyos-cjktty linux-cachyos-cjktty-headers \
+            linux-zencjk linux-zencjk-headers linux-ltscjk linux-ltscjk-headers \
+            wezterm-git jbr21 omnirush omnirush-cli oh-my-pi-gui-git u1s1-cn-bin \
+            electron45-bin 64gram-desktop-bin)
+          # 注意：nvidia-settings-beta / opencl-nvidia-beta / lib32-opencl-nvidia-beta
+          # 是 nvidia-utils-beta 的 split 產物，其 pkgbase 仍在矩陣構建，绝不能砍。
+          retired_present=()
+          for _rp in "${retired_pkgs[@]}"; do
+            tar -xzOf junlin03-aur.db.tar.gz --wildcards "${_rp}-*/desc" >/dev/null 2>&1 \
+              && retired_present+=("$_rp")
+          done
+          if [ "${#retired_present[@]}" -gt 0 ]; then
+            echo "从数据库摘除已退役包: ${retired_present[*]}"
+            repo-remove junlin03-aur.db.tar.gz "${retired_present[@]}"
+          fi
+
           # repo-add 会为数据库留下 *.old 本地备份；它们不应成为仓库入口或 Release 资产。
           # 注意：下面的 repo-remove 也会再生成 *.old，所以清理必须放在整段最后。
 
@@ -4958,24 +4979,18 @@ jobs:
         if: steps.check_artifacts.outputs.has_artifacts == 'true'
         env:
           GH_TOKEN: ${{ secrets.PERSONAL_BUILD_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          REPO_RELEASE_TAG: current-repo
         run: |
           set -euo pipefail
           cd deploy
-          tar -xzOf junlin03-aur.db.tar.gz --wildcards '*/desc' 2>/dev/null \
-            | awk '/^%FILENAME%$/{getline;print}' | tr ':' '.' | sort -u > /tmp/keep.txt
-          for f in junlin03-aur.db junlin03-aur.db.tar.gz junlin03-aur.files junlin03-aur.files.tar.gz; do
-            echo "$f" >> /tmp/keep.txt
-          done
-          release_id=$(gh api "repos/${{ github.repository }}/releases/tags/$REPO_RELEASE_TAG" --jq .id)
-          total=0; deleted=0
-          while IFS=$'\t' read -r aname aid; do
-            total=$((total+1))
-            grep -qxF "$aname" /tmp/keep.txt && continue
-            gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$aid" >/dev/null 2>&1 || true
-            deleted=$((deleted+1))
-          done < <(gh api "repos/${{ github.repository }}/releases/$release_id/assets?per_page=100" --paginate \
-            --jq '.[] | .name + "\t" + (.id|tostring)')
-          echo "修剪前資產 $total 個，刪除 $deleted 個，剩 $((total-deleted)) 個（上限 1000）"
+          # 從目前已 checkout 的 commit 取腳本（不能用 raw/master：PR／rollback
+          # 跑的是舊 commit，抓 master 會拿到不同版本）。Python 逐頁列舉
+          # asset，白名單＝新 DB %FILENAME% + 本輪 deploy + db/files；其餘
+          # .pkg.tar.zst 都是 DB 不再指向的死資產（舊版本／已退役包）。
+          gh api "repos/${GH_REPO}/contents/ci/prune-release-assets.py?ref=${GITHUB_SHA}" \
+            --jq .content | base64 -d > /tmp/prune-release-assets.py
+          python3 /tmp/prune-release-assets.py junlin03-aur.db.tar.gz .
 
       - name: 部署至 GitHub Releases
         if: steps.check_artifacts.outputs.has_artifacts == 'true'
