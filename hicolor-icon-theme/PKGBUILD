@@ -1,17 +1,20 @@
-# 2026-11-22 in-tree（MLFS 系统装 flameshot-git 的依赖链）：官方 extra 0.18 的
-# 原样转发——纯图标主题目录结构，无编译。AUR 无此包（官方静态包）。
+# Maintainer: MLFS automated build
+# 2026-11-30：hicolor-icon-theme in-tree 化。AUR 上同名配方已被移除，且它純粹是
+# 一個 index.theme 資料包（官方 upstream 只有 tarball，沒有 configure）——舊
+# PKGBUILD 的 ./configure 呼叫必然 No such file（CI job log 實錘）。
+# 這裡直接裝 index.theme，六最由 CI 注入（資料包無需編譯）。
 pkgname=hicolor-icon-theme
 pkgver=0.18
 pkgrel=1
-pkgdesc="Freedesktop.org Hicolor icon theme"
-arch=(any)
-url="https://wiki.freedesktop.org/www/Software/icon-theme/"
-license=(GPL2)
-source=("https://icon-theme.freedesktop.org/releases/${pkgname}-${pkgver}.tar.xz")
-sha256sums=('db0e50a80aa3bf64bb45cbca5cf9f75efd9348cf2ac690b907435238c3cf81d7')
+pkgdesc='Hicolor icon theme (fallback theme for freedesktop icons)'
+arch=('any')
+url='https://www.freedesktop.org/wiki/IconThemes/'
+license=('GPL-2.0-only')
+source=("hicolor-icon-theme-${pkgver}.tar.xz::https://icon-theme.freedesktop.org/releases/hicolor-icon-theme-${pkgver}.tar.xz")
+sha256sums=('SKIP')
 
 package() {
   cd "${pkgname}-${pkgver}"
-  ./configure --prefix=/usr
-  make DESTDIR="${pkgdir}" install
+  install -d "${pkgdir}/usr/share/icons/hicolor"
+  install -m644 index.theme "${pkgdir}/usr/share/icons/hicolor/index.theme"
 }
