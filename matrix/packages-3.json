@@ -985,18 +985,6 @@
   "kind": "aur"
  },
  {
-  "key": "autoconf",
-  "repo_name": "autoconf",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "automake",
-  "repo_name": "automake",
-  "variant": "none",
-  "in_tree": true
- },
- {
   "key": "bison",
   "repo_name": "bison",
   "variant": "none",
@@ -1033,12 +1021,6 @@
   "in_tree": true
  },
  {
-  "key": "m4",
-  "repo_name": "m4",
-  "variant": "none",
-  "in_tree": true
- },
- {
   "key": "patch",
   "repo_name": "patch",
   "variant": "none",
@@ -1071,12 +1053,6 @@
  {
   "key": "binutils",
   "repo_name": "binutils",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "pkgconf",
-  "repo_name": "pkgconf",
   "variant": "none",
   "in_tree": true
  },
@@ -1127,5 +1103,34 @@
   "repo_name": "licenses",
   "variant": "none",
   "in_tree": true
+ } ,
+ {
+  "key": "autoconf-git",
+  "repo_name": "autoconf-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "automake-git",
+  "repo_name": "automake-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "m4-git",
+  "repo_name": "m4-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "pkgconf-git",
+  "repo_name": "pkgconf-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
  }
+
 ]

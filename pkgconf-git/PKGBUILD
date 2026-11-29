@@ -1,0 +1,38 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：pkgconf GitHub master 尖端，取代 stable pkgconf。
+pkgname=pkgconf-git
+pkgver=3.0.11.r0.g0000000
+pkgrel=1
+pkgdesc="Package compiler and linker metadata toolkit (git head)"
+url="https://github.com/pkgconf/pkgconf"
+license=(ISC)
+arch=(x86_64)
+depends=(glibc)
+makedepends=(git meson)
+provides=("pkgconf=$pkgver" libpkgconf.so pkg-config pkgconfig)
+conflicts=(pkg-config pkgconf)
+source=("pkgconf::git+https://github.com/pkgconf/pkgconf.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd pkgconf
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^pkgconf-//')
+  [ -n "$_v" ] || _v=3.0.11
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  arch-meson pkgconf build
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+  ln -s pkgconf "$pkgdir/usr/bin/pkg-config"
+  ln -s pkgconf.1 "$pkgdir/usr/share/man/man1/pkg-config.1"
+  install -Dm644 pkgconf/COPYING -t "$pkgdir/usr/share/licenses/$pkgname"
+}

@@ -1,0 +1,43 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：GNU automake git main 尖端，取代 stable automake。
+pkgname=automake-git
+pkgver=1.20.r0.g0000000
+pkgrel=1
+pkgdesc="A GNU tool for automatically creating Makefiles (git head)"
+arch=('any')
+license=('GPL')
+url="https://www.gnu.org/software/automake"
+depends=('perl' 'bash')
+makedepends=('autoconf' 'git' 'help2man')
+provides=("automake=$pkgver")
+conflicts=('automake')
+source=("automake::git+https://git.savannah.gnu.org/git/automake.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd automake
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=1.20
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd automake
+  ./bootstrap
+}
+
+build() {
+  cd automake
+  ./configure --build=$CHOST --prefix=/usr
+  make GZIP_ENV='-9 -n'
+}
+
+check() {
+  cd automake
+  make check
+}
+
+package() {
+  cd automake
+  make DESTDIR="$pkgdir" install
+}

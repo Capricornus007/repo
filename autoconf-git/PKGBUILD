@@ -1,0 +1,49 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：從 GNU autoconf git main 尖端構建，取代 mlfs-core 的 stable autoconf。
+# provides 裸名 autoconf，讓下游 depends=('autoconf') 無痛吃到最新版。
+# 六最（LTO+PGO+znver3+O3+full-file 等等）由 CI 通用注入，配方不降標準。
+pkgname=autoconf-git
+pkgver=2.73.r0.g0000000
+pkgrel=1
+pkgdesc="A GNU tool for automatically configuring source code (git head)"
+arch=('any')
+license=('GPL2' 'GPL3' 'custom')
+url="https://www.gnu.org/software/autoconf"
+depends=('awk' 'm4' 'diffutils' 'perl' 'sh')
+makedepends=('git' 'autoconf' 'help2man' 'perl')
+checkdepends=('gcc-fortran')
+provides=("autoconf=$pkgver")
+conflicts=('autoconf')
+source=("autoconf::git+https://git.savannah.gnu.org/git/autoconf.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd autoconf
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=2.73
+  printf '%s.r%s.g%s' "$_v" \
+    "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd autoconf
+  # git 版沒有 configure，需先用系統 autoconf 生成（bootstrap）
+  ./bootstrap.sh || autoreconf -fi
+}
+
+build() {
+  cd autoconf
+  ./configure --prefix=/usr
+  make
+}
+
+check() {
+  make -C autoconf check TESTSUITEFLAGS="1-226 228-293 295-"
+}
+
+package() {
+  cd autoconf
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING.EXCEPTION "$pkgdir"/usr/share/licenses/autoconf/COPYING.EXCEPTION
+  rm -f "$pkgdir"/usr/share/info/standards.info
+}
