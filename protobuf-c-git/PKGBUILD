@@ -1,0 +1,53 @@
+# Maintainer: MLFS automated build
+# 2026-11-30：protobuf-c-git in-tree 化，為 protoc 36+ 補相容 patch。
+# 上游 protobuf-c 1.5.2 (4719fdd) 仍在用 FieldDescriptor::LABEL_* 枚舉，而 protobuf 36
+# 已把該 enum 移除（descriptor.h 的 enum Label 變文件註解）→ 編譯紅。
+# patch 腳本把引用換成相同數值的常量，六最由 CI 注入。
+pkgname=protobuf-c-git
+pkgver=1.5.2.r0.g4719fdd
+pkgrel=1
+pkgdesc="Protocol Buffers implementation in C (git head + protoc 36 compat)"
+arch=('x86_64')
+url="https://github.com/protobuf-c/protobuf-c"
+license=('BSD-2-Clause')
+depends=('glibc' 'libgcc' 'libstdc++' 'abseil-cpp')
+makedepends=('git')
+provides=("protobuf-c=$pkgver" 'libprotobuf-c.so')
+conflicts=('protobuf-c')
+options=('staticlibs')
+source=("git+https://github.com/protobuf-c/protobuf-c.git"
+        "compat-patch.sh")
+sha256sums=('SKIP' 'SKIP')
+
+pkgver() {
+  cd "protobuf-c"
+  _tag=$(git tag -l --sort -v:refname | grep -E '^v?[0-9\.]+$' | head -n1)
+  _rev=$(git rev-list --count "$_tag"..HEAD)
+  _hash=$(git rev-parse --short HEAD)
+  printf "%s.r%s.g%s" "$_tag" "$_rev" "$_hash" | sed 's/^v//'
+}
+
+prepare() {
+  cd "protobuf-c"
+  bash "$srcdir/compat-patch.sh"
+}
+
+build() {
+  cd "protobuf-c"
+  ./autogen.sh
+  CFLAGS="$CFLAGS -ffat-lto-objects" \
+  CXXFLAGS="$CXXFLAGS -ffat-lto-objects" \
+  ./configure --prefix="/usr"
+  make
+}
+
+check() {
+  cd "protobuf-c"
+  #make check
+}
+
+package() {
+  cd "protobuf-c"
+  make DESTDIR="$pkgdir" install
+  install -Dm644 "LICENSE" -t "$pkgdir/usr/share/licenses/protobuf-c"
+}

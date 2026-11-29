@@ -532,7 +532,8 @@
   "key": "protobuf-c-git",
   "repo_name": "protobuf-c-git",
   "variant": "none",
-  "kind": "aur"
+  "kind": "aur",
+  "in_tree": true
  },
  {
   "key": "protobuf-git",
