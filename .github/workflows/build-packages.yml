@@ -1696,6 +1696,7 @@ jobs:
               curl -sfL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/ci/patch-abseil-crc.sh" \
                 -o /tmp/patch-abseil-crc.sh
               bash /tmp/patch-abseil-crc.sh pkg_dir/PKGBUILD
+              ;;
             bzip3-git)
               # 2026-11-26 run #1044：上游已刪 bootstrap.sh（實查 master 僅存
               # configure.ac/Makefile.am），AUR 配方還在跑 ./bootstrap.sh →
