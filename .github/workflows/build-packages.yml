@@ -1688,14 +1688,12 @@ jobs:
               # 2026-11-26 run #1044：GCC16 對 __vector 成員不再接受 return {} 的
               # 隱式轉換（crc_x86_arm_combined.cc:1085，整份源碼只此一處）。
               # 改成顯式建構 PclmulProduct<0>{}，其餘 CRC 邏輯與 PGO 全不動。
-              # 2026-11-29 shard4 #135 實錘：此 step 跑在 makepkg 解壓之前，
-              # pkg_dir/src/abseil-cpp/... 還不存在 → sed 直接 "No such file"。
-              # 改把 sed 注入 PKGBUILD 的 build() 開頭（源碼解壓後才執行）。
-              grep -q 'return PclmulProduct<0>{};' pkg_dir/PKGBUILD \
-                || sed -i '/^build() {/a\  sed -i "s|return {};|return PclmulProduct<0>{};|" src/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc' pkg_dir/PKGBUILD
-              grep -q 'return PclmulProduct<0>{};' pkg_dir/PKGBUILD \
-                || { echo "::error::abseil CRC vector initializer 補丁沒注入 PKGBUILD"; exit 1; }
-              echo "abseil: GCC16 vector brace-init 已注入 build()（解壓後生效）" ;;
+              # 2026-11-29: 此 step 跑在解壓前，注入邏輯封裝在 ci/ 腳本，
+              # 腳本只寫 PKGBUILD 的 build()（解壓後才跑 sed）。放在 ci/ 避免
+              # 複雜引號/大括號破壞 GitHub 的 reusable workflow 解析（#1098）。
+              curl -sfL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/ci/patch-abseil-crc.sh" \
+                -o /tmp/patch-abseil-crc.sh
+              bash /tmp/patch-abseil-crc.sh pkg_dir/PKGBUILD
             bzip3-git)
               # 2026-11-26 run #1044：上游已刪 bootstrap.sh（實查 master 僅存
               # configure.ac/Makefile.am），AUR 配方還在跑 ./bootstrap.sh →
