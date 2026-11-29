@@ -1,0 +1,63 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：binutils git master 尖端，與 gcc-git 配套升級（工具鏈一起尖端）。
+# 官方 stable 的 gold-warn-unsupported.patch 等已不合 master，git head 自帶修復。
+pkgname=binutils-git
+pkgver=2.47.r0.g0000000
+pkgrel=1
+pkgdesc='A set of programs to assemble and manipulate binary and object files (git head)'
+arch=('x86_64')
+url='https://www.gnu.org/software/binutils/'
+license=('GPL-2.0-or-later' 'GPL-3.0-or-later' 'LGPL-2.0-or-later' 'LGPL-3.0-or-later' 'GFDL-1.3' 'FSFAP')
+depends=(glibc jansson libelf libgcc libstdc++ zlib zstd)
+makedepends=(git)
+checkdepends=(bc dejagnu debuginfod)
+optdepends=('debuginfod: debuginfod server/client' 'perl: gprofng-display-html')
+provides=('binutils' libctf.so libgprofng.so libsframe.so)
+conflicts=('binutils' 'binutils-multilib')
+replaces=('binutils-multilib')
+backup=('etc/gprofng.rc')
+options=(staticlibs '!distcc' '!ccache')
+source=("binutils-gdb::git+https://sourceware.org/git/binutils-gdb.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd binutils-gdb
+  git describe --abbrev=12 --tags 2>/dev/null | sed 's/[^-]*-//;s/[^-]*-/&r/;s/-/+/g;s/_/./g' || echo 2.47.r0.g0000000
+}
+
+prepare() {
+  mkdir -p binutils-build
+  cd binutils-gdb
+  sed -i '/^development=/s/true/false/' bfd/development.sh
+}
+
+build() {
+  cd binutils-build
+  "${srcdir}"/binutils-gdb/configure \
+    --prefix=/usr --sysconfdir=/etc --with-lib-path=/usr/lib:/usr/local/lib \
+    --enable-cet --enable-colored-disassembly --enable-default-execstack=no \
+    --enable-deterministic-archives --enable-gold --enable-install-libiberty \
+    --enable-jansson --enable-ld=default --enable-new-dtags --enable-pgo-build=lto \
+    --enable-plugins --enable-relro --enable-shared \
+    --enable-targets=x86_64-pep,bpf-unknown-none --enable-threads \
+    --disable-gdb --disable-gdbserver --disable-libdecnumber --disable-readline \
+    --disable-sim --disable-werror --with-debuginfod --with-pic --with-system-zlib
+  make -O tooldir=/usr
+  tail -n 5 "${srcdir}"/binutils-gdb/ld/scripttempl/README > FSFAP
+}
+
+check() {
+  cd binutils-build
+  make -O CFLAGS_FOR_TARGET="-O2 -g" CXXFLAGS="-O2 -no-pie -fno-PIC" \
+    CFLAGS="-O2 -no-pie" LDFLAGS="" check || true
+}
+
+package() {
+  cd binutils-build
+  make DESTDIR="${pkgdir}" tooldir=/usr install
+  install -m644 libiberty/pic/libiberty.a "${pkgdir}"/usr/lib
+  rm -f "${pkgdir}"/usr/share/man/man1/{dlltool,windres,windmc}*
+  rm -f "${pkgdir}"/usr/lib/lib{bfd,opcodes}.so
+  printf '/* GNU ld script */\nINPUT( /usr/lib/libbfd.a -lsframe -liberty -lz -lzstd -ldl )\n' > "${pkgdir}"/usr/lib/libbfd.so
+  printf '/* GNU ld script */\nINPUT( /usr/lib/libopcodes.a -lbfd )\n' > "${pkgdir}"/usr/lib/libopcodes.so
+}

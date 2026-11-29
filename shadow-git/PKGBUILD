@@ -1,0 +1,67 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：shadow git master 尖端，取代 stable shadow。
+# Artix 零 systemd：不裝 shadow.timer/service，其餘 PAM/audit/yescrypt 全保留。
+pkgname=shadow-git
+pkgver=4.20.4.r0.g0000000
+pkgrel=1
+pkgdesc='System and account file management utilities (git head)'
+arch=('x86_64')
+url='https://github.com/shadow-maint/shadow'
+license=('BSD-2-Clause' 'GPL-2.0-or-later')
+depends=('acl' 'libacl.so' 'audit' 'libaudit.so' 'libxcrypt' 'libcrypt.so'
+         'pam' 'libpam.so' 'libpam_misc.so' 'bash')
+makedepends=('git' 'autoconf' 'automake' 'libtool' 'bison' 'gettext')
+provides=("shadow=$pkgver")
+conflicts=('shadow')
+backup=('etc/login.defs' 'etc/default/useradd' 'etc/pam.d/chpasswd'
+        'etc/pam.d/newusers' 'etc/pam.d/passwd')
+source=("shadow::git+https://github.com/shadow-maint/shadow.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd shadow
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=4.20.4
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd shadow
+  autoreconf -fiv
+}
+
+build() {
+  local configure_options=(
+    --bindir=/usr/bin
+    --disable-account-tools-setuid
+    --enable-man
+    --libdir=/usr/lib
+    --mandir=/usr/share/man
+    --prefix=/usr
+    --sbindir=/usr/bin
+    --sysconfdir=/etc
+    --with-audit
+    --with-fcaps
+    --with-group-name-max-length=32
+    --with-libpam
+    --with-yescrypt
+    --without-bcrypt
+    --without-libbsd
+    --without-nscd
+    --without-selinux
+    --without-su
+  )
+  cd shadow
+  export CFLAGS="$CFLAGS -DEXTRA_CHECK_HOME_DIR"
+  ./configure "${configure_options[@]}"
+  sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+  make
+}
+
+package() {
+  cd shadow
+  make DESTDIR="$pkgdir" install
+  make DESTDIR="$pkgdir" -C man install
+  install -vDm 644 COPYING -t "$pkgdir/usr/share/licenses/$pkgname/"
+  # 無 systemd unit（Artix/OpenRC 鐵律）；定時任務若需要由 OpenRC cron 處理。
+}

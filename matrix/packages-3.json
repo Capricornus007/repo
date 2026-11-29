@@ -1021,26 +1021,8 @@
   "in_tree": true
  },
  {
-  "key": "binutils",
-  "repo_name": "binutils",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "shadow",
-  "repo_name": "shadow",
-  "variant": "none",
-  "in_tree": true
- },
- {
   "key": "iproute2",
   "repo_name": "iproute2",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "gcc",
-  "repo_name": "gcc",
   "variant": "none",
   "in_tree": true
  },
@@ -1136,6 +1118,27 @@
  {
   "key": "procps-ng-git",
   "repo_name": "procps-ng-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "binutils-git",
+  "repo_name": "binutils-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "gcc-git",
+  "repo_name": "gcc-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "shadow-git",
+  "repo_name": "shadow-git",
   "variant": "none",
   "kind": "aur",
   "in_tree": true

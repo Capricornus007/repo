@@ -1,0 +1,62 @@
+# 六最納管 + 尖端化 2026-11-30：gcc git master，LFS 式捆綁 gmp/mpfr/mpc/isl。
+# 與 binutils-git 配套升級（工具鏈一起走尖端，避免新舊錯位）。
+# PGO/六最照樣全量注入；原 stable 配方的 conftest 乾淨化處理完整保留。
+pkgname=gcc-git
+pkgver=16.2.0.r0.g0000000
+pkgrel=1
+pkgdesc='GNU Compiler Collection (git master, LFS bundled deps)'
+arch=('x86_64')
+url='https://gcc.gnu.org'
+license=('GPL-3.0-or-later' 'LGPL-3.0-or-later' 'GFDL-1.3-or-later')
+makedepends=(binutils-git git)
+provides=("gcc=$pkgver")
+conflicts=('gcc')
+options=(!lto)
+source=("gcc::git+https://gcc.gnu.org/git/gcc.git#branch=master"
+        "gmp-6.3.0.tar.xz::https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz"
+        "mpfr-4.2.2.tar.xz::https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.2.tar.xz"
+        "mpc-1.3.1.tar.gz::https://ftp.gnu.org/gnu/mpc/mpc-1.3.1.tar.gz"
+        "isl-0.27.tar.xz::https://libisl.sourceforge.io/isl-0.27.tar.xz")
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+pkgver() {
+  cd gcc
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^releases\/gcc-//;s/^gcc-//;s/-.*//')
+  [ -n "$_v" ] || _v=16.2.0
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd gcc
+  ./contrib/download_prerequisites >/dev/null 2>&1 || {
+    tar -xf "$srcdir/gmp-6.3.0.tar.xz" && mv gmp-6.3.0 gmp
+    tar -xf "$srcdir/mpfr-4.2.2.tar.xz" && mv mpfr-4.2.2 mpfr
+    tar -xf "$srcdir/mpc-1.3.1.tar.gz" && mv mpc-1.3.1 mpc
+    tar -xf "$srcdir/isl-0.27.tar.xz" && mv isl-0.27 isl
+  }
+}
+
+build() {
+  cd gcc
+  mkdir -p build && cd build
+  _clean_cflags=$(printf '%s' "$CFLAGS" | sed -E \
+    -e 's/[[:space:]]+-fprofile-(generate|use)=[^[:space:]]+//g' \
+    -e 's/[[:space:]]+-fprofile-update=atomic//g' \
+    -e 's/[[:space:]]+-fprofile-correction//g' \
+    -e 's/[[:space:]]+-fprofile-partial-training//g')
+  _clean_ldflags=$(printf '%s' "$LDFLAGS" | sed -E \
+    -e 's/[[:space:]]+-fprofile-(generate|use)=[^[:space:]]+//g' \
+    -e 's/[[:space:]]+-fprofile-update=atomic//g' \
+    -e 's/[[:space:]]+-fprofile-correction//g' \
+    -e 's/[[:space:]]+-fprofile-partial-training//g')
+  CFLAGS="$_clean_cflags" LDFLAGS="$_clean_ldflags" \
+  ../configure --prefix=/usr --enable-languages=c,c++ --disable-multilib \
+    --disable-bootstrap --with-system-zlib --enable-default-pie --enable-default-ssp
+  make CFLAGS="$CFLAGS" LDFLAGS="$LDFLAGS"
+}
+
+package() {
+  cd gcc/build
+  make DESTDIR="$pkgdir" install
+  ln -sf gcc "$pkgdir/usr/bin/cc"
+}
