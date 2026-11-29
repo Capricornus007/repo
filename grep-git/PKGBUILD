@@ -1,0 +1,47 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：GNU grep git main 尖端，取代 stable grep。
+pkgname=grep-git
+pkgver=3.12.r0.g0000000
+pkgrel=1
+pkgdesc='A string search utility (git head)'
+arch=('x86_64')
+license=('GPL-3.0-or-later')
+url='https://www.gnu.org/software/grep/'
+depends=('glibc' 'pcre2' 'sh')
+makedepends=('gperf' 'git' 'python' 'texinfo' 'wget')
+provides=("grep=$pkgver")
+conflicts=('grep')
+source=("grep::git+https://git.savannah.gnu.org/git/grep.git#branch=main"
+        "gnulib::git+https://git.savannah.gnu.org/git/gnulib.git")
+sha256sums=('SKIP' 'SKIP')
+
+pkgver() {
+  cd grep
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=3.12
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd grep
+  git submodule init
+  git config submodule.gnulib.url "${srcdir}/gnulib"
+  git -c protocol.file.allow=always submodule update
+  ./bootstrap --skip-po
+}
+
+build() {
+  cd grep
+  ./configure --prefix=/usr --disable-gcc-warnings
+  make
+}
+
+check() {
+  cd grep
+  make check
+}
+
+package() {
+  cd grep
+  make DESTDIR="$pkgdir" install
+}

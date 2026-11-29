@@ -1,0 +1,44 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：GNU bison git main 尖端，取代 stable bison。
+# 官方 glr2.patch 是 3.8.2 的 GLR regression 修正，git head 已含上游修復，不再套。
+pkgname=bison-git
+pkgver=3.8.2.r0.g0000000
+pkgrel=1
+pkgdesc="The GNU general-purpose parser generator (git head)"
+arch=('x86_64')
+license=('GPL-3.0-or-later')
+url="https://www.gnu.org/software/bison/bison.html"
+depends=(gettext glibc m4-git sh)
+makedepends=(git)
+provides=("bison=$pkgver")
+conflicts=('bison')
+source=("bison::git+https://git.savannah.gnu.org/git/bison.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd bison
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=3.8.2
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd bison
+  ./bootstrap
+}
+
+build() {
+  cd bison
+  CFLAGS+=' -ffat-lto-objects' ./configure --prefix=/usr --datadir=/usr/share
+  make
+}
+
+check() {
+  cd bison
+  make check
+}
+
+package() {
+  cd bison
+  make DESTDIR="${pkgdir}" install
+}

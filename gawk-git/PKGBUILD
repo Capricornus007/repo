@@ -1,0 +1,43 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：GNU gawk git main 尖端，取代 stable gawk。
+pkgname=gawk-git
+pkgver=5.4.1.r0.g0000000
+pkgrel=1
+pkgdesc="GNU version of awk (git head)"
+arch=('x86_64')
+url="https://www.gnu.org/software/gawk/"
+license=('GPL-3.0-or-later')
+depends=('sh' 'glibc' 'mpfr')
+makedepends=('git')
+provides=('awk' "gawk=$pkgver")
+conflicts=('gawk')
+source=("gawk::git+https://git.savannah.gnu.org/git/gawk.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd gawk
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=5.4.1
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd gawk
+  ./bootstrap.sh
+}
+
+build() {
+  cd gawk
+  ./configure --prefix=/usr --libexecdir=/usr/lib --sysconfdir=/etc --without-libsigsegv
+  make
+}
+
+check() {
+  cd gawk
+  make check
+}
+
+package() {
+  cd gawk
+  make DESTDIR="${pkgdir}" install
+}

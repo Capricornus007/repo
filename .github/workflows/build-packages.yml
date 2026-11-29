@@ -1973,6 +1973,16 @@ jobs:
           set -uo pipefail
           cd pkg_dir
 
+          # filesystem/licenses 是日期版資料包（無上游 git/tag），pkgver 自動跟當天 UTC 日期。
+          # 在 plan 讀 pkgver 之前寫入，確保 plan 與產物版本一致。
+          case "$PKG" in
+            filesystem|licenses)
+              _today=$(date -u +%Y%m%d)
+              sed -i -E "s/^pkgver=[0-9]{8}/pkgver=$_today/" PKGBUILD
+              echo "::notice::$PKG pkgver 自動更新為 $_today"
+              ;;
+          esac
+
           skip() { echo "跳过构建：$1"; echo "build=false" >> "$GITHUB_OUTPUT"; exit 0; }
           # api.github.com 未认证只有 60 次/小时，Runner 共用出口 IP 时经常直接 403，
           # 所有 API 调用一律带 token（GITHUB_TOKEN 就够，5000 次/小时）

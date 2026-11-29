@@ -985,26 +985,8 @@
   "kind": "aur"
  },
  {
-  "key": "bison",
-  "repo_name": "bison",
-  "variant": "none",
-  "in_tree": true
- },
- {
   "key": "findutils",
   "repo_name": "findutils",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "gawk",
-  "repo_name": "gawk",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "grep",
-  "repo_name": "grep",
   "variant": "none",
   "in_tree": true
  },
@@ -1015,20 +997,8 @@
   "in_tree": true
  },
  {
-  "key": "gzip",
-  "repo_name": "gzip",
-  "variant": "none",
-  "in_tree": true
- },
- {
   "key": "patch",
   "repo_name": "patch",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "sed",
-  "repo_name": "sed",
   "variant": "none",
   "in_tree": true
  },
@@ -1131,6 +1101,40 @@
   "variant": "none",
   "kind": "aur",
   "in_tree": true
+ },
+ {
+  "key": "bison-git",
+  "repo_name": "bison-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "gawk-git",
+  "repo_name": "gawk-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "grep-git",
+  "repo_name": "grep-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "gzip-git",
+  "repo_name": "gzip-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "sed-git",
+  "repo_name": "sed-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
  }
-
 ]

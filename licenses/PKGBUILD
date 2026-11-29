@@ -1,6 +1,6 @@
 # 六最納管 2026-11-25（任務#37）：licenses —— 常見許可證文本集。
 pkgname=licenses
-pkgver=20261125
+pkgver=20261130
 pkgrel=1
 pkgdesc='Common licenses (六最納管)'
 arch=(any)

@@ -1,7 +1,7 @@
 # 六最納管 2026-11-25（任務#37）：filesystem —— 目錄樹與基礎帳號文件接管。
 # 只接管已存在的路徑所有權，不動內容；/etc/passwd 等標記 backup（用戶編輯受保護）。
 pkgname=filesystem
-pkgver=20261125
+pkgver=20261130
 pkgrel=1
 pkgdesc='Base MLFS filesystem (六最納管：目錄樹所有權)'
 arch=(x86_64)

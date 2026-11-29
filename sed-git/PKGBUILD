@@ -1,0 +1,48 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：GNU sed git main 尖端，取代 stable sed。
+pkgname=sed-git
+pkgver=4.10.r0.g0000000
+pkgrel=1
+pkgdesc='GNU stream editor (git head)'
+arch=('x86_64')
+url='https://www.gnu.org/software/sed/'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'acl' 'attr')
+makedepends=('git' 'wget' 'gettext')
+checkdepends=('glibc-locales')
+provides=("sed=$pkgver")
+conflicts=('sed')
+source=("sed::git+https://git.savannah.gnu.org/git/sed.git#branch=main"
+        "gnulib::git+https://git.savannah.gnu.org/git/gnulib.git")
+sha256sums=('SKIP' 'SKIP')
+
+pkgver() {
+  cd sed
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=4.10
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd sed
+  git submodule init
+  git config submodule.gnulib.url "${srcdir}/gnulib"
+  git -c protocol.file.allow=always submodule update
+  ./bootstrap --skip-po
+}
+
+build() {
+  cd sed
+  ./configure --prefix=/usr
+  make
+}
+
+check() {
+  cd sed
+  make check
+}
+
+package() {
+  cd sed
+  make DESTDIR="${pkgdir}" install
+}
