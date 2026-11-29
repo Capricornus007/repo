@@ -52,23 +52,15 @@ jobs:
       - name: 初始化容器環境（Arch／Artix）
         run: |
           set -euo pipefail
-          # 2026-11-30：core/extra 還在吃 /etc/pacman.d/mirrorlist 的 fastly，
-          # CI 出口常 `Connection timed out after 10001ms`（zlib-git #1096 等）。
-          # 規則 42：國外不可達改用鏡像 → 中國鏡像放最前，fastly 留作 fallback。
-          # Artix 容器（kind=artix / matrix.image 是 artixlinux）的 [world]/[system]
-          # 走的是 artix 自己的 mirrorlist，不能用 Arch 鏡像抓（world.db 404，
-          # unbound #122 實錘）。只在 Arch 基座前置中國 Arch 鏡像。
-          if [ '${{ matrix.image }}' != 'artixlinux/artixlinux:base-devel' ] \
-             && [ '${{ matrix.kind }}' != 'artix' ]; then
+          # 2026-11-30：Arch 基座前置中國鏡像（fastly 常 connect timeout，規則 42）；
+          # Artix 基座保留自己的 mirrorlist（unbound world.db 404 實錘）。
+          if [ '${{ matrix.kind }}' != 'artix' ]; then
             {
-              printf 'Server = https://mirrors.tuna.tsinghua.edu.cn/archlinux/$repo/os/$arch\n'
-              printf 'Server = https://mirrors.ustc.edu.cn/archlinux/$repo/os/$arch\n'
-              printf 'Server = https://mirrors.cloud.tencent.com/archlinux/$repo/os/$arch\n'
-              cat /etc/pacman.d/mirrorlist
-            } > /tmp/mirrorlist.new && mv /tmp/mirrorlist.new /etc/pacman.d/mirrorlist
-            echo '::notice::core/extra mirrorlist 已前置中國鏡像'
-          else
-            echo '::notice::Artix 基座，保留原有 artix mirrorlist'
+              printf '%s\n' 'Server = https://mirrors.ustc.edu.cn/archlinux/$repo/os/$arch' > /tmp/cn-mirrors.txt
+              printf '%s\n' 'Server = https://mirrors.tuna.tsinghua.edu.cn/archlinux/$repo/os/$arch' >> /tmp/cn-mirrors.txt
+              cat /tmp/cn-mirrors.txt /etc/pacman.d/mirrorlist > /tmp/mirrorlist.new
+              mv /tmp/mirrorlist.new /etc/pacman.d/mirrorlist
+            }
           fi
           # 鏡像常瞬斷：run #232 的 openai-codex-git 就紅在這裡
           # （failed retrieving file 'python-configobj-…sig' from fastly.mirror.pkgbuild.com
