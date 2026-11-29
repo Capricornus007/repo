@@ -54,6 +54,10 @@ case "$stage" in
     # 讓 libatomic 的 "cannot run C compiled programs" 誤判。gcc 本體的插樁完全由
     # CFLAGS 提供、gcc driver 自動鏈 libgcov，LDFLAGS 不需要 PGO（ gcc 也是 !lto ）。
     # 其餘包照舊注入 LDFLAGS——LTO 下 lto1 重編需要它（dhcpcd 實錘），不能一刀切。
+    # 2026-11-30 mesa-tkg-git 實錘：同時編 lib32（-m32）時，PGO 的
+    # -fprofile-generate 讓 32 位元 libnir.a 的物件出現 R_386_32 relocation，
+    # ld.lld 要求 -fPIC。全域補 -fPIC（64 位元無害），讓 multilib 包能編過。
+    printf '\n# PGO multilib 相容：32 位元靜態庫需要 -fPIC\nCFLAGS+=" -fPIC"\nCXXFLAGS+=" -fPIC"\n' >> /etc/makepkg.conf
     if [ "$name" = gcc ]; then
       printf '\n# PGO pass1 (六最)\nCFLAGS+=" -fprofile-generate=%s -fprofile-update=atomic"\nCXXFLAGS+=" -fprofile-generate=%s -fprofile-update=atomic"\nOPTIONS=(!strip docs !libtool staticlibs emptydirs zipman purge !debug lto)\n' \
         "$pd" "$pd" >> /etc/makepkg.conf
