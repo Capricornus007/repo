@@ -16,7 +16,10 @@ pkgdesc='JavaScript package manager (upstream git)'
 arch=('any')
 url="https://www.npmjs.com"
 license=('Artistic-2.0')
-depends=('node-gyp' 'nodejs>=20.17.0' 'nodejs-nopt' 'semver')
+depends=('nodejs>=20.17.0')
+# 2026-11-30：node-gyp/nodejs-nopt/semver 在 Arch extra 與本倉 repo 都沒有單獨包
+# （Arch 官方把它們 bundle 在 npm 裡）。上游 npm git 也自帶這三顆，保留即可，
+# 不再 depends 不存在的套件。
 makedepends=('git' 'jq')
 optdepends=('git: for dependencies using Git URL'"'"'s')
 provides=("$_pkgname")
@@ -65,8 +68,7 @@ package() {
 	cd "$pkgdir/$mod_dir"
 	# 這些是上游附的 Windows 批次檔與第二份 node-gyp，Linux 上用不到
 	rm -r bin/{node-gyp-bin,np{m,x}{,.{cmd,ps1}}}
-	# 這三顆改由系統提供（depends 已列），不要藏在包裡重複一份
-	rm -r node_modules/{node-gyp,nopt,semver}
+	# 保留上游 bundled 的 node-gyp/nopt/semver（Arch 也沒有獨立包可提供）。
 
 	cd man
 	# npm help 會自己帶 .TH 標題，不改名會跟系統 man page 撞名
