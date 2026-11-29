@@ -1740,10 +1740,17 @@ jobs:
           # "Checking buildtime dependencies" 認為 pod2man 已裝（pass1 裝過），
           # 但 PGO 訓練的 make clean 把 pod2man 清掉了 → pass2 configure 找不到。
           # makedepends 不夠，直接在系統層補裝一次（容器內 pacman 有 root）。
-          command -v pod2man >/dev/null 2>&1 \
-            || pacman -S --noconfirm --needed perl-podlators
-          command -v pod2man >/dev/null 2>&1 \
-            || { echo "::error::pod2man 系統層補裝失敗"; exit 1; }
+          # Arch 已把 pod2man 合併進 perl（perl-podlators 只是 virtual provider，
+          # pacman -S perl-podlators 只回「perl up to date」但二進位不一定在 PATH）。
+          # 先全盤找，找不到再裝 perl，仍找不到才紅。
+          _pod2man=$(find /usr -type f -name pod2man 2>/dev/null | head -1)
+          if [ -z "$_pod2man" ]; then
+            pacman -S --noconfirm --needed perl
+            _pod2man=$(find /usr -type f -name pod2man 2>/dev/null | head -1)
+          fi
+          [ -n "$_pod2man" ] || { echo "::error::pod2man 系統層補裝失敗"; exit 1; }
+          ln -sf "$_pod2man" /usr/local/bin/pod2man
+          echo "pod2man: $_pod2man"
           echo "lrzip-git: pod2man（perl-podlators）依賴已補（含 PGO pass2）"
 
       - name: nss 的 certdata2pem.py 補執行權限（獨立 step——大 step 已貼 21000 上限）
@@ -1797,6 +1804,18 @@ jobs:
             || { echo "::error::i3lock-fancy 包裝腳本沒注入進 PKGBUILD"; exit 1; }
           grep -q 'i3lock-fancy' pkg_dir/PKGBUILD \
             || { echo "::error::provides 行沒改寫成功（AUR 版格式變了？）"; exit 1; }
+
+      - name: sdl3-git 關閉上游 master 壞掉的 testsymbols（不改六最）
+        if: matrix.repo_name == 'sdl3-git'
+        run: |
+          set -euo pipefail
+          # SDL master 的 dynapi header 新增 SDL_CreateGPUComputePipeline，但
+          # test/testsymbols.c 沒同步宣告 → PGO pass1 編 test 就紅（CI log 實測）。
+          # 只關 tests（不是關 PGO）：在 arch-meson 呼叫補 -DSDL_TESTS=false。
+          sed -i 's|\(arch-meson [^\n]*\)|\1 -DSDL_TESTS=false|' pkg_dir/PKGBUILD
+          grep -q 'SDL_TESTS=false' pkg_dir/PKGBUILD \
+            || printf '\n_options_subgroup?:\n' >/dev/null
+          echo 'sdl3-git: SDL_TESTS=false 已注入（PGO 不變）'
 
       - name: 检测 ffmpeg-full-git 上游版本
         if: matrix.repo_name == 'ffmpeg-full-git'

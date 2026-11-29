@@ -84,7 +84,7 @@ case "$stage" in
       # mesa-tkg-git 例外：它同時編 lib32(-m32)，64 位 libgcov.a 會讓
       # 32 位連結報 incompatible；它的 32 位那半邊本來就能自動鏈正確位寬
       # 的 libgcov（CFLAGS 注入已足），不加這行。
-      [ "$name" = mesa-tkg-git ] \
+      [ "$name" = mesa-tkg-git ] || [ "$name" = gawk-git ] \
         || printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
     fi
     # 2026-11-25（librewolf 實測）：Rust 的 cargo-linker 用 -nodefaultlibs 連結，
@@ -206,7 +206,7 @@ case "$stage" in
         "$pd" "$pd" "$pd" >> /etc/makepkg.conf
       # pass2 同樣：cgo/Rust 的 C 依賴 -fprofile-use 也引用 __gcov_* 資料，
       # whole-archive 保證 rustc/go driver 的 linker 拉進 libgcov。
-      [ "$name" = mesa-tkg-git ] \
+      [ "$name" = mesa-tkg-git ] || [ "$name" = gawk-git ] \
         || printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
     fi
     ;;
