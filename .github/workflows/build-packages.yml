@@ -1688,11 +1688,14 @@ jobs:
               # 2026-11-26 run #1044：GCC16 對 __vector 成員不再接受 return {} 的
               # 隱式轉換（crc_x86_arm_combined.cc:1085，整份源碼只此一處）。
               # 改成顯式建構 PclmulProduct<0>{}，其餘 CRC 邏輯與 PGO 全不動。
-              _crc=pkg_dir/src/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc
-              sed -i 's/return {};/return PclmulProduct<0>{};/' "$_crc"
-              grep -q 'return PclmulProduct<0>{};' "$_crc" \
-                || { echo "::error::abseil CRC vector initializer 補丁沒落地"; exit 1; }
-              echo "abseil: GCC16 vector brace-init 已改顯式建構" ;;
+              # 2026-11-29 shard4 #135 實錘：此 step 跑在 makepkg 解壓之前，
+              # pkg_dir/src/abseil-cpp/... 還不存在 → sed 直接 "No such file"。
+              # 改把 sed 注入 PKGBUILD 的 build() 開頭（源碼解壓後才執行）。
+              grep -q 'return PclmulProduct<0>{};' pkg_dir/PKGBUILD \
+                || sed -i '/^build() {/a\  sed -i "s|return {};|return PclmulProduct<0>{};|" src/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc' pkg_dir/PKGBUILD
+              grep -q 'return PclmulProduct<0>{};' pkg_dir/PKGBUILD \
+                || { echo "::error::abseil CRC vector initializer 補丁沒注入 PKGBUILD"; exit 1; }
+              echo "abseil: GCC16 vector brace-init 已注入 build()（解壓後生效）" ;;
             bzip3-git)
               # 2026-11-26 run #1044：上游已刪 bootstrap.sh（實查 master 僅存
               # configure.ac/Makefile.am），AUR 配方還在跑 ./bootstrap.sh →
@@ -1733,7 +1736,15 @@ jobs:
           printf "\n%s\n" "makedepends+=('perl' 'perl-podlators')" >> pkg_dir/PKGBUILD
           grep -q "makedepends+=('perl' 'perl-podlators')" pkg_dir/PKGBUILD \
             || { echo "::error::lrzip-git 的 pod2man 依賴沒注入"; exit 1; }
-          echo "lrzip-git: pod2man（perl-podlators）依賴已補"
+          # 2026-11-29 shard3 #112 實錘：PGO 兩段式的 pass2 跑 makepkg 時
+          # "Checking buildtime dependencies" 認為 pod2man 已裝（pass1 裝過），
+          # 但 PGO 訓練的 make clean 把 pod2man 清掉了 → pass2 configure 找不到。
+          # makedepends 不夠，直接在系統層補裝一次（容器內 pacman 有 root）。
+          command -v pod2man >/dev/null 2>&1 \
+            || pacman -S --noconfirm --needed perl-podlators
+          command -v pod2man >/dev/null 2>&1 \
+            || { echo "::error::pod2man 系統層補裝失敗"; exit 1; }
+          echo "lrzip-git: pod2man（perl-podlators）依賴已補（含 PGO pass2）"
 
       - name: nss 的 certdata2pem.py 補執行權限（獨立 step——大 step 已貼 21000 上限）
         if: matrix.repo_name == 'nss'
