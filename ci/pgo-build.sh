@@ -76,6 +76,16 @@ case "$stage" in
     else
       printf '\n# PGO pass1 (六最)\nCFLAGS+=" -fprofile-generate=%s -fprofile-update=atomic"\nCXXFLAGS+=" -fprofile-generate=%s -fprofile-update=atomic"\nLDFLAGS+=" -fprofile-generate=%s -fprofile-update=atomic"\nOPTIONS=(!strip docs !libtool staticlibs emptydirs zipman purge !debug lto)\n' \
         "$pd" "$pd" "$pd" >> /etc/makepkg.conf
+      # 2026-11-30 linutil/pnpm/gh 實錘：cgo(Go) 與 Rust(cc crate) 的 C 依賴
+      # 被 gcc 插樁產生 __gcov_*，但最終連結由 rustc/go driver 掌控且帶
+      # --as-needed/-nodefaultlibs，LDFLAGS 的 -fprofile-generate 自動鏈
+      # libgcov 在此失效。跟 gcc 分支同解：whole-archive 包住 libgcov.a，
+      # 順序無關；不需要的包 lld/gold --gc-sections 直接丟掉，零降級。
+      # mesa-tkg-git 例外：它同時編 lib32(-m32)，64 位 libgcov.a 會讓
+      # 32 位連結報 incompatible；它的 32 位那半邊本來就能自動鏈正確位寬
+      # 的 libgcov（CFLAGS 注入已足），不加這行。
+      [ "$name" = mesa-tkg-git ] \
+        || printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
     fi
     # 2026-11-25（librewolf 實測）：Rust 的 cargo-linker 用 -nodefaultlibs 連結，
     # clang 的 -fprofile-generate 不會自動補 compiler-rt profile 執行庫 →
@@ -120,14 +130,18 @@ case "$stage" in
       # 手動 -L<64 位元目錄> -lgcov 會被 multilib(-m32) 包繼承 →
       # ld.lld: libgcov.a is incompatible with elf32-i386（mesa-tkg #1044 實錘）。
       # rustc 不讀 LDFLAGS，只靠這條 RUSTFLAGS link-arg 補 __gcov_*。
-      export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-L$_gcov_dir -Clink-arg=-lgcov"
-      printf 'RUSTFLAGS+=" -Clink-arg=-L%s -Clink-arg=-lgcov"\n' "$_gcov_dir" >> /etc/makepkg.conf
+      # 2026-11-30 topgrade-git 實錘：rustc 的 gcc driver 帶 -nodefaultlibs +
+      # --as-needed，單純 -Clink-arg=-lgcov 會被 lld 在看到 __gcov_* 引用前丟掉。
+      # 跟 gcc 分支同一解法：--whole-archive 包住 libgcov.a（很小，無害），
+      # link order 就不再影響。
+      export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-L$_gcov_dir -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"
+      printf 'RUSTFLAGS+=" -Clink-arg=-L%s -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"\n' "$_gcov_dir" >> /etc/makepkg.conf
     else
       # 連 find 都找不到時不帶 -L：gcc driver 的 default search path 仍含
       # libgcov，-Clink-arg=-lgcov 讓 lld 自己解析（總比不注入強）。
-      echo '::warning::找不到 libgcov.a 檔案，RUSTFLAGS 改用 -lgcov 由 linker 解析'
-      export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-lgcov"
-      printf 'RUSTFLAGS+=" -Clink-arg=-lgcov"\n' >> /etc/makepkg.conf
+      echo '::warning::找不到 libgcov.a 檔案，RUSTFLAGS 改用 whole-archive -lgcov 由 linker 解析'
+      export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"
+      printf 'RUSTFLAGS+=" -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
     fi
     # 2026-11-28（run 45941539760 實錘）：pass2 的 makepkg 由 workflow **另一個
     # step** 執行，上面 export 的 RUSTFLAGS 在 step 間遺失；而 makepkg.conf 的
@@ -190,6 +204,10 @@ case "$stage" in
     else
       printf '\n# PGO pass2 (六最)\nCFLAGS+=" -fprofile-use=%s -fprofile-correction -Wno-missing-profile -Wno-error=coverage-mismatch -fprofile-partial-training"\nCXXFLAGS+=" -fprofile-use=%s -fprofile-correction -Wno-missing-profile -Wno-error=coverage-mismatch -fprofile-partial-training"\nLDFLAGS+=" -fprofile-use=%s -fprofile-correction -Wno-missing-profile -fprofile-partial-training"\n' \
         "$pd" "$pd" "$pd" >> /etc/makepkg.conf
+      # pass2 同樣：cgo/Rust 的 C 依賴 -fprofile-use 也引用 __gcov_* 資料，
+      # whole-archive 保證 rustc/go driver 的 linker 拉進 libgcov。
+      [ "$name" = mesa-tkg-git ] \
+        || printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
     fi
     ;;
   post)
