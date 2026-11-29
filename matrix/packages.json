@@ -296,11 +296,6 @@
   "variant": "none"
  },
  {
-  "key": "ttf-jetbrains-maple-mono-nf-xx-xx-xx",
-  "repo_name": "ttf-jetbrains-maple-mono-nf-xx-xx-xx",
-  "variant": "none"
- },
- {
   "key": "openai-codex-git",
   "repo_name": "openai-codex-git",
   "variant": "none"

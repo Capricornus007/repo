@@ -1315,12 +1315,5 @@
     "variant": "none",
     "kind": "aur",
     "in_tree": true
-  },
-  {
-    "key": "ttf-jetbrains-maple-mono-nf-xx-xx-xx-pre",
-    "repo_name": "ttf-jetbrains-maple-mono-nf-xx-xx-xx-pre",
-    "variant": "none",
-    "kind": "aur",
-    "in_tree": true
   }
 ]
