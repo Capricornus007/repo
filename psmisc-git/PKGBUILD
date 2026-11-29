@@ -1,0 +1,38 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：psmisc git master 尖端，取代 stable psmisc。
+pkgname=psmisc-git
+pkgver=23.7.r0.g0000000
+pkgrel=1
+pkgdesc='Miscellaneous procfs tools (git head)'
+arch=('x86_64')
+url='https://gitlab.com/psmisc/psmisc'
+license=('GPL')
+depends=('ncurses')
+makedepends=('git' 'po4a' 'autoconf' 'automake')
+provides=("psmisc=$pkgver")
+conflicts=('psmisc')
+source=("psmisc::git+https://gitlab.com/psmisc/psmisc.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd psmisc
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=23.7
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd psmisc
+  ./autogen.sh
+}
+
+build() {
+  cd psmisc
+  ./configure --prefix=/usr
+  make
+}
+
+package() {
+  cd psmisc
+  make DESTDIR="${pkgdir}" install
+}

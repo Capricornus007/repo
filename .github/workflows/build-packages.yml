@@ -4926,7 +4926,8 @@ jobs:
             ttf-jetbrains-maple-mono-nf-xx-xx-xx ttf-jetbrains-maple-mono-nf-xx-xx-xx-pre
             flex gettext lib32-libnghttp3 libwnck3 make multitail nodejs-better-sqlite3
             nss spirv-tools tar tinysparql warp-plus
-            autoconf automake m4 pkgconf)
+            autoconf automake m4 pkgconf
+            bison gawk grep gzip sed debugedit psmisc procps-ng)
           # 注意：nvidia-settings-beta / opencl-nvidia-beta / lib32-opencl-nvidia-beta
           # 是 nvidia-utils-beta 的 split 產物，其 pkgbase 仍在矩陣構建，绝不能砍。
           retired_present=()

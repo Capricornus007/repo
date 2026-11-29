@@ -1,0 +1,47 @@
+# Maintainer: MLFS automated build
+# 2026-11-30：procps-ng GitLab master 尖端，取代 LFS 同源 stable 4.0.7。
+# Artix 零 systemd：不帶 --with-systemd（mlfs 版本本來就沒 systemd）。
+pkgname=procps-ng-git
+pkgver=4.0.7.r0.g0000000
+pkgrel=1
+pkgdesc='Utilities for monitoring your system and its processes (git head)'
+arch=('x86_64')
+url='https://gitlab.com/procps-ng/procps'
+license=(GPL LGPL)
+depends=(glibc ncurses libncursesw.so)
+makedepends=('git' 'gettext' 'po4a' 'autoconf' 'automake')
+checkdepends=(dejagnu)
+provides=('procps-ng' 'procps' 'sysvinit-tools' 'libproc2.so')
+conflicts=('procps-ng' 'procps' 'sysvinit-tools')
+source=("procps::git+https://gitlab.com/procps-ng/procps.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd procps
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=4.0.7
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd procps
+  ./autogen.sh
+}
+
+build() {
+  cd procps
+  ./configure --prefix=/usr --exec-prefix=/ --sysconfdir=/etc --libdir=/usr/lib \
+    --bindir=/usr/bin --sbindir=/usr/bin --enable-watch8bit \
+    --disable-modern-top --disable-kill
+  make
+}
+
+check() {
+  cd procps
+  make check
+}
+
+package() {
+  cd procps
+  make DESTDIR="$pkgdir" install
+}

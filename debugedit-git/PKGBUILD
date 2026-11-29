@@ -1,0 +1,38 @@
+# Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
+# 2026-11-30：debugedit git master 尖端，取代 stable debugedit。
+pkgname=debugedit-git
+pkgver=5.4.r0.g0000000
+pkgrel=1
+pkgdesc='Tool to mangle source locations in .debug files (git head)'
+arch=('x86_64')
+url='https://sourceware.org/debugedit/'
+license=('GPL-3.0-or-later' 'GPL-2.0-or-later' 'LGPL-2.0-or-later')
+depends=('glibc' 'libelf' 'xxhash' 'cpio' 'elfutils' 'gdb')
+makedepends=('git' 'autoconf' 'automake')
+provides=("debugedit=$pkgver")
+conflicts=('debugedit')
+source=("debugedit::git+https://sourceware.org/git/debugedit.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd debugedit
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^debugedit-//;s/^v//')
+  [ -n "$_v" ] || _v=5.4
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd debugedit
+  autoreconf -fiv
+}
+
+build() {
+  cd debugedit
+  ./configure --prefix=/usr
+  make
+}
+
+package() {
+  cd debugedit
+  make DESTDIR="${pkgdir}" install
+}

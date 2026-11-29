@@ -1027,18 +1027,6 @@
   "in_tree": true
  },
  {
-  "key": "procps-ng",
-  "repo_name": "procps-ng",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "psmisc",
-  "repo_name": "psmisc",
-  "variant": "none",
-  "in_tree": true
- },
- {
   "key": "shadow",
   "repo_name": "shadow",
   "variant": "none",
@@ -1047,12 +1035,6 @@
  {
   "key": "iproute2",
   "repo_name": "iproute2",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "debugedit",
-  "repo_name": "debugedit",
   "variant": "none",
   "in_tree": true
  },
@@ -1133,6 +1115,27 @@
  {
   "key": "sed-git",
   "repo_name": "sed-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "debugedit-git",
+  "repo_name": "debugedit-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "psmisc-git",
+  "repo_name": "psmisc-git",
+  "variant": "none",
+  "kind": "aur",
+  "in_tree": true
+ },
+ {
+  "key": "procps-ng-git",
+  "repo_name": "procps-ng-git",
   "variant": "none",
   "kind": "aur",
   "in_tree": true
