@@ -81,11 +81,15 @@ case "$stage" in
       # --as-needed/-nodefaultlibs，LDFLAGS 的 -fprofile-generate 自動鏈
       # libgcov 在此失效。跟 gcc 分支同解：whole-archive 包住 libgcov.a，
       # 順序無關；不需要的包 lld/gold --gc-sections 直接丟掉，零降級。
-      # mesa-tkg-git 例外：它同時編 lib32(-m32)，64 位 libgcov.a 會讓
-      # 32 位連結報 incompatible；它的 32 位那半邊本來就能自動鏈正確位寬
-      # 的 libgcov（CFLAGS 注入已足），不加這行。
-      [ "$name" = mesa-tkg-git ] || [ "$name" = gawk-git ] \
-        || printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
+      # 2026-11-30 改白名單：gcc driver 本身就是 -fprofile-generate 的自動鏈者，
+      # 純 C/C++ 包（gawk/mesa-tkg 等）重複 -lgcov 反而 multiple definition。
+      # 只有 Rust(cc crate)/Go(cgo) 混合包的最終連結不用 gcc driver（rustc/go + lld），
+      # 才需要手動 whole-archive libgcov。逐個列，撞新的再加，不再全域注入。
+      case "$name" in
+        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|librewolf-git|pi-coding-agent-git)
+          printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
+          ;;
+      esac
     fi
     # 2026-11-25（librewolf 實測）：Rust 的 cargo-linker 用 -nodefaultlibs 連結，
     # clang 的 -fprofile-generate 不會自動補 compiler-rt profile 執行庫 →
@@ -204,10 +208,12 @@ case "$stage" in
     else
       printf '\n# PGO pass2 (六最)\nCFLAGS+=" -fprofile-use=%s -fprofile-correction -Wno-missing-profile -Wno-error=coverage-mismatch -fprofile-partial-training"\nCXXFLAGS+=" -fprofile-use=%s -fprofile-correction -Wno-missing-profile -Wno-error=coverage-mismatch -fprofile-partial-training"\nLDFLAGS+=" -fprofile-use=%s -fprofile-correction -Wno-missing-profile -fprofile-partial-training"\n' \
         "$pd" "$pd" "$pd" >> /etc/makepkg.conf
-      # pass2 同樣：cgo/Rust 的 C 依賴 -fprofile-use 也引用 __gcov_* 資料，
-      # whole-archive 保證 rustc/go driver 的 linker 拉進 libgcov。
-      [ "$name" = mesa-tkg-git ] || [ "$name" = gawk-git ] \
-        || printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
+      # pass2 同樣白名單：只有 rustc/go driver 連結的混合包需要手動 whole-archive。
+      case "$name" in
+        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|librewolf-git|pi-coding-agent-git)
+          printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
+          ;;
+      esac
     fi
     ;;
   post)
