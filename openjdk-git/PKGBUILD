@@ -34,7 +34,7 @@ build() {
   bash configure \
     --prefix=/usr/lib/jvm/openjdk-git \
     --with-boot-jdk=/usr/lib/jvm/java-25-temurin \
-    --with-version-string="${pkgver%%.*}" \
+    --with-jobs=2 \
     --disable-warnings-as-errors \
     --with-native-debug-symbols=none \
     --enable-unlimited-crypto
