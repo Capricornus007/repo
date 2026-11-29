@@ -1009,20 +1009,8 @@
   "in_tree": true
  },
  {
-  "key": "flex",
-  "repo_name": "flex",
-  "variant": "none",
-  "in_tree": true
- },
- {
   "key": "gawk",
   "repo_name": "gawk",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "gettext",
-  "repo_name": "gettext",
   "variant": "none",
   "in_tree": true
  },
@@ -1051,12 +1039,6 @@
   "in_tree": true
  },
  {
-  "key": "make",
-  "repo_name": "make",
-  "variant": "none",
-  "in_tree": true
- },
- {
   "key": "patch",
   "repo_name": "patch",
   "variant": "none",
@@ -1065,12 +1047,6 @@
  {
   "key": "sed",
   "repo_name": "sed",
-  "variant": "none",
-  "in_tree": true
- },
- {
-  "key": "tar",
-  "repo_name": "tar",
   "variant": "none",
   "in_tree": true
  },

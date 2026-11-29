@@ -276,11 +276,6 @@
   "variant": "none"
  },
  {
-  "key": "nodejs-better-sqlite3",
-  "repo_name": "nodejs-better-sqlite3",
-  "variant": "none"
- },
- {
   "key": "nodejs-better-sqlite3-git",
   "repo_name": "nodejs-better-sqlite3-git",
   "variant": "none"
@@ -705,12 +700,6 @@
   "kind": "aur"
  },
  {
-  "key": "multitail",
-  "repo_name": "multitail",
-  "variant": "none",
-  "kind": "aur"
- },
- {
   "key": "nano-syntax-highlighting-git",
   "repo_name": "nano-syntax-highlighting-git",
   "variant": "none",
@@ -790,12 +779,6 @@
  {
   "key": "uchardet-git",
   "repo_name": "uchardet-git",
-  "variant": "none",
-  "kind": "aur"
- },
- {
-  "key": "warp-plus",
-  "repo_name": "warp-plus",
   "variant": "none",
   "kind": "aur"
  },

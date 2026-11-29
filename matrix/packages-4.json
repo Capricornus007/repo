@@ -1102,12 +1102,6 @@
     "kind": "arch"
   },
   {
-    "key": "spirv-tools",
-    "repo_name": "spirv-tools",
-    "variant": "none",
-    "kind": "arch"
-  },
-  {
     "key": "python-nautilus",
     "repo_name": "python-nautilus",
     "variant": "none",
@@ -1175,35 +1169,8 @@
     "kind": "arch"
   },
   {
-    "key": "tinysparql",
-    "repo_name": "tinysparql",
-    "variant": "none",
-    "kind": "arch",
-    "pkgbase": "tinysparql"
-  },
-  {
     "key": "libxss",
     "repo_name": "libxss",
-    "variant": "none",
-    "kind": "arch"
-  },
-  {
-    "key": "nss",
-    "repo_name": "nss",
-    "variant": "none",
-    "kind": "arch",
-    "pkgbase": "nss"
-  },
-  {
-    "key": "lib32-libnghttp3",
-    "repo_name": "lib32-libnghttp3",
-    "variant": "none",
-    "kind": "arch",
-    "pkgbase": "lib32-libnghttp3"
-  },
-  {
-    "key": "libwnck3",
-    "repo_name": "libwnck3",
     "variant": "none",
     "kind": "arch"
   },
