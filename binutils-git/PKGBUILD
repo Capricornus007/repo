@@ -39,7 +39,9 @@ build() {
     --enable-deterministic-archives --enable-gold --enable-install-libiberty \
     --enable-jansson --enable-ld=default --enable-new-dtags --enable-pgo-build=lto \
     --enable-plugins --enable-relro --enable-shared \
-    --enable-targets=x86_64-pep,bpf-unknown-none --enable-threads \
+    # 2026-11-30：master 尖端已不認 bpf-unknown-none target（configure error），
+    # 只留 x86_64-pep；BPF target 由上游自身預設處理，不再硬指定。
+    --enable-targets=x86_64-pep --enable-threads \
     --disable-gdb --disable-gdbserver --disable-libdecnumber --disable-readline \
     --disable-sim --disable-werror --with-debuginfod --with-pic --with-system-zlib
   make -O tooldir=/usr

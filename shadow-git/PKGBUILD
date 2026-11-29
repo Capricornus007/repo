@@ -10,7 +10,8 @@ url='https://github.com/shadow-maint/shadow'
 license=('BSD-2-Clause' 'GPL-2.0-or-later')
 depends=('acl' 'libacl.so' 'audit' 'libaudit.so' 'libxcrypt' 'libcrypt.so'
          'pam' 'libpam.so' 'libpam_misc.so' 'bash')
-makedepends=('git' 'autoconf' 'automake' 'libtool' 'bison' 'gettext')
+makedepends=('git' 'autoconf' 'automake' 'libtool' 'bison' 'gettext' 'libxslt')
+# 2026-11-30：--enable-man 需要 xsltproc（由 libxslt 提供），CI 缺它直接 configure error
 provides=("shadow=$pkgver")
 conflicts=('shadow')
 backup=('etc/login.defs' 'etc/default/useradd' 'etc/pam.d/chpasswd'

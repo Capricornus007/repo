@@ -16,7 +16,8 @@ sha256sums=('SKIP')
 
 pkgver() {
   cd gawk
-  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  # gawk 的上游 tag 是 gawk-5.4.2（有前綴），必須剝掉；pkgver 不准含連字號
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^gawk-//;s/^v//')
   [ -n "$_v" ] || _v=5.4.1
   printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
