@@ -63,7 +63,6 @@ source=("git+https://github.com/rime/librime.git"
         "git+https://github.com/rime/librime-predict.git"
         'cxx20-for-capnp-2.patch'
         'opencc-empty-conversion-chain.patch'
-        'lua-u8string-cxx20.patch'
         'proto-capnp-2-text-reader.patch')
 sha512sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
@@ -123,7 +122,11 @@ prepare() {
   cd ../librime-lua
   # C++20 之後 path.u8string() 回 std::u8string（char8_t），與本插件自己那份
   # Opencc(const string&) 對不上 → 改用 .string()。
-  git apply -v "$srcdir/lua-u8string-cxx20.patch"
+  # 2026-12-01：上游把 LOG(ERROR) 那行拆行，patch context 失效（CI #1151
+  # "patch failed: src/opencc.cc:195"）；改用 sed 比對字面值，不受 context 影響。
+  sed -i 's/\.u8string()/\.string()/g' src/opencc.cc
+  grep -q '\.u8string()' src/opencc.cc \
+    && { echo "::error::librime-lua u8string 替換殘留" >&2; return 1; }
 
   cd ../librime-proto
   # capnp 2.0 把 Text::Reader 換成 kj::StringPtr，不再從 std::string 隱式轉換
