@@ -4969,7 +4969,7 @@ jobs:
           done
           if [ "${#retired_present[@]}" -gt 0 ]; then
             echo "从数据库摘除已退役包: ${retired_present[*]}"
-            repo-remove junlin03-aur.db.tar.gz "${retired_present[@]}"
+            for _rp in "${retired_present[@]}"; do repo-remove junlin03-aur.db.tar.gz "$_rp" >/dev/null 2>&1 || :; done
           fi
 
           # repo-add 会为数据库留下 *.old 本地备份；它们不应成为仓库入口或 Release 资产。
