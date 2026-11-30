@@ -23,7 +23,7 @@ pkgver() {
   cd shadow
   _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
   [ -n "$_v" ] || _v=4.20.4
-  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+  printf '%s.r%s.g%s' "${_v//-/}" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 prepare() {
