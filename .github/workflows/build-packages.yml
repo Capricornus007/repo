@@ -1589,9 +1589,7 @@ jobs:
               #   /usr/lib/systemd/user/xfce4-notifyd.service（run #104 實測被硬閘攔下），
               #   加入本清單清除。
               # 純單行 sed（多行續行會破壞 YAML block scalar 縮排）
-              # split-package 的 PKGBUILD 只有 package_xxx()，grep 無匹配會在 set -e 下
-              # 直接殺掉本 step 且零輸出；加 || true 讓守衛接手印錯誤（2026-11-30）。
-              _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1 || true)
+              _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1)
               [ -n "$_pkg_line" ] || { echo "::error::找不到 package()"; exit 1; }
               _close=$(awk -v s="$_pkg_line" 'NR>s && /^}/ {print NR; exit}' pkg_dir/PKGBUILD)
               [ -n "$_close" ] || { echo "::error::找不到 package() 結束大括號"; exit 1; }
@@ -1639,9 +1637,7 @@ jobs:
               # package() 會裝 usr/lib/sysusers.d/tpm2-tss.conf → Alter 硬閘攔下
               # （編譯本身成功 Finished making，卡在 sysusers.d 殘留）。在 package()
               # 右大括號前插入 rm（awk 找首個頂層 }，不依賴行號），與 rsync 分支同構。
-              # split-package 的 PKGBUILD 只有 package_xxx()，grep 無匹配會在 set -e 下
-              # 直接殺掉本 step 且零輸出；加 || true 讓守衛接手印錯誤（2026-11-30）。
-              _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1 || true)
+              _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1)
               [ -n "$_pkg_line" ] || { echo "::error::找不到 package()"; exit 1; }
               _close=$(awk -v s="$_pkg_line" 'NR>s && /^}/ {print NR; exit}' pkg_dir/PKGBUILD)
               [ -n "$_close" ] || { echo "::error::找不到 package() 結束大括號"; exit 1; }
@@ -1653,9 +1649,7 @@ jobs:
               # 零 systemd 鐵律：run 45296720065 實測 krb5-git 1.22.3.r162 的
               # package() 會裝 /usr/lib/systemd（systemd unit），Alter 硬閘攔下。
               # 與 rsync/tpm2 分支同構，在 package() 右大括號前插入 rm。
-              # split-package 的 PKGBUILD 只有 package_xxx()，grep 無匹配會在 set -e 下
-              # 直接殺掉本 step 且零輸出；加 || true 讓守衛接手印錯誤（2026-11-30）。
-              _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1 || true)
+              _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1)
               [ -n "$_pkg_line" ] || { echo "::error::找不到 package()"; exit 1; }
               _close=$(awk -v s="$_pkg_line" 'NR>s && /^}/ {print NR; exit}' pkg_dir/PKGBUILD)
               [ -n "$_close" ] || { echo "::error::找不到 package() 結束大括號"; exit 1; }
@@ -4364,9 +4358,7 @@ jobs:
             echo "::notice::PKGBUILD 已有 systemd 清理，跳過（幂等）"
             exit 0
           fi
-          # split-package 的 PKGBUILD 只有 package_xxx()，grep 無匹配會在 set -e 下
-          # 直接殺掉本 step 且零輸出；加 || true 讓守衛接手印錯誤（2026-11-30）。
-          _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1 || true)
+          _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1)
           [ -n "$_pkg_line" ] || { echo "::error::找不到 package()"; exit 1; }
           _close=$(awk -v s="$_pkg_line" 'NR>s && /^}/ {print NR; exit}' pkg_dir/PKGBUILD)
           # 2026-11-30 xarchiver-git 實錘：AUR PKGBUILD 用非標準 package()
