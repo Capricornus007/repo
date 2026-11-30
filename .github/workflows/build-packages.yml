@@ -54,15 +54,7 @@ jobs:
           set -euo pipefail
           # 2026-11-30：Arch 基座前置中國鏡像（fastly 常 connect timeout，規則 42）；
           # Artix 基座保留自己的 mirrorlist（unbound world.db 404 實錘）。
-          # 2026-11-30：鏡像清單改由 ci/setup-arch-mirrors.sh 產生。
-          # 動機是 #791 實錘——mirrors.ustc.edu.cn 對 runner 回 403、.sig 被回成
-          # 16KB HTML 錯誤頁，單一鏡故障就讓 pacman -Syu 連續 4 次失敗、整顆
-          # nvidia-beta-dkms 紅掉；備援鏡从 2 面擴到 7 面並把國際鏡排在尾端。
-          # 邏輯不放 inline 的原因（workflow 解析上限）寫在該腳本的頭註解裡，
-          # 與 ci/patch-abseil-crc.sh 同一套對策。
-          curl -sfL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/ci/setup-arch-mirrors.sh" \
-            -o /tmp/setup-arch-mirrors.sh
-          bash /tmp/setup-arch-mirrors.sh '${{ matrix.kind }}'
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/ci/setup-arch-mirrors.sh" | bash -s -- '${{ matrix.kind }}'
           # 鏡像常瞬斷：run #232 的 openai-codex-git 就紅在這裡
           # （failed retrieving file 'python-configobj-…sig' from fastly.mirror.pkgbuild.com
           #  → failed to commit transaction）。這一步在 makepkg 之前，吃不到後面
