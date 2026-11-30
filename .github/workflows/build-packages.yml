@@ -115,9 +115,8 @@ jobs:
               sleep $_b
             done
           }
-          # oh-my-pi 的 rust natives（audiopus_sys 等）用 cmake+Ninja generator，
-          # AUR PKGBUILD 的 makedepends 漏列 ninja，容器預設沒有 → 補裝
-          if [ "${{ matrix.repo_name }}" = 'oh-my-pi-git' ]; then
+          # pi 的 rust natives 用 cmake+Ninja，makedepends 漏列 ninja → 補裝
+          if [ "${{ matrix.repo_name }}" = 'oh-my-pi-git' ] || [ "${{ matrix.repo_name }}" = 'pi-coding-agent-git' ]; then
             pacman -Sy --noconfirm --needed ninja
           fi
 
@@ -816,11 +815,8 @@ jobs:
               curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/llvm-git/PKGBUILD" \
                 -o pkg_dir/PKGBUILD ;;
             oh-my-pi-git)
-              # 只要 PKGBUILD 一个文件（无 install hook）；pkgver 仍由 PKGBUILD 的
-              # pkgver() 在构建时从上游 HEAD 算出，CI 不回推本仓库这份
-              mkdir pkg_dir
-              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/oh-my-pi-git/PKGBUILD" \
-                -o pkg_dir/PKGBUILD ;;
+              # 已退役：由 pi-coding-agent-git 取代
+              skip "oh-my-pi-git 已退役，改用 pi-coding-agent-git" ;;
             protonvpn-cli-community-git)
               mkdir pkg_dir
               curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/${{ matrix.repo_name }}/PKGBUILD" \
@@ -2269,13 +2265,12 @@ jobs:
                 || { echo '::error::Vim 開發源與 Lily 補丁合併失敗，不能以舊版代替'; exit 1; }
               ;;
 
-            mpv-git|oh-my-pi-git|pysolfc-git)
+            mpv-git|oh-my-pi-git|pysolfc-git|pi-coding-agent-git)
               # -git 包：目标 pkgver 完全由上游 HEAD 决定。
               # 复刻各包 PKGBUILD 的 pkgver()：
               #   mpv-git: git describe --long --tags --abbrev=7 --exclude 'git-release'
               #            | sed 's/\([^-]*-g\)/r\1/;s/-/./g;s/^v//g'  (带 epoch=1)
-              #   oh-my-pi-git: git describe --tags --long --abbrev=7
-              #            | sed 's/\([^-]*-g\)/r\1/;s/-/./g'   （带 epoch=1）
+              #   pi-coding-agent-git: 1.7.0.r<commit數>.g<短hash>（乾淨歷史無 tag）
               #   pysolfc-git: git describe --tags --long --abbrev=7 --match 'pysolfc-[0-9]*'
               #            | sed 's/^pysolfc-//;s/\([^-]*-g\)/r\1/;s/-/./g'
               # source 数组元素形如 "git+https://github.com/mpv-player/mpv"：
@@ -2292,13 +2287,13 @@ jobs:
               elif [ "$PKG" = "pysolfc-git" ]; then
                 TARGET_PKGVER=$(git -C /tmp/gitpkg-src describe --tags --long --abbrev=7 --match 'pysolfc-[0-9]*' \
                   | sed 's/^pysolfc-//; s/\([^-]*-g\)/r\1/; s/-/./g')
+              elif [ "$PKG" = "pi-coding-agent-git" ]; then
+                # 與 pi-coding-agent-git/PKGBUILD 的 pkgver() 逐字相同：commit 數+短 hash。
+                TARGET_PKGVER=$(printf '1.7.0.r%s.g%s' \
+                  "$(git -C /tmp/gitpkg-src rev-list --count HEAD)" \
+                  "$(git -C /tmp/gitpkg-src rev-parse --short=7 HEAD)")
               else
-                # oh-my-pi-git。这里的 sed 必须与 PKGBUILD 的 pkgver() 逐字相同——
-                # 同一个公式藏在两处（包里 + plan 步），2026-09-26 kew-git 只改了
-                # 探测那半边，结果产物照旧、每轮白编一次。旧版这里的
-                # s/\([^--]*\)-g/r\1/ 会把 -g 吞掉、把距离和 hash 黏成 r54886f21d，
-                # vercmp 因此判定新产物更旧（拒收），修法与 epoch 的来龙去脉写在
-                # oh-my-pi-git/PKGBUILD 档头。
+                # oh-my-pi-git（退役）：公式须与 PKGBUILD 的 pkgver() 逐字相同。
                 TARGET_PKGVER=$(git -C /tmp/gitpkg-src describe --tags --long --abbrev=7 \
                   | sed 's/\([^-]*-g\)/r\1/;s/-/./g')
               fi
@@ -4952,7 +4947,7 @@ jobs:
           # 一律保留：它們沒有自己的矩陣行，但每次仍隨 pkgbase 一起構建。
           retired_pkgs=(linux-cachyos-cjktty linux-cachyos-cjktty-headers \
             linux-zencjk linux-zencjk-headers linux-ltscjk linux-ltscjk-headers \
-            wezterm-git jbr21 omnirush omnirush-cli oh-my-pi-gui-git u1s1-cn-bin \
+            wezterm-git jbr21 omnirush omnirush-cli oh-my-pi-gui-git oh-my-pi-git u1s1-cn-bin \
             electron45-bin 64gram-desktop-bin
             ttf-jetbrains-maple-mono-nf-xx-xx-xx ttf-jetbrains-maple-mono-nf-xx-xx-xx-pre
             flex gettext lib32-libnghttp3 libwnck3 make multitail nodejs-better-sqlite3
