@@ -17,10 +17,14 @@ files="protoc-gen-c/c_bytes_field.cc protoc-gen-c/c_enum_field.cc protoc-gen-c/c
 
 echo "protobuf-c compat: patching for protobuf 36"
 
-# 1) LABEL_* 常量 -> compat 常量
+
+# 1) LABEL_* 常量 -> compat 常量（FieldDescriptor 與 FieldDescriptorLite 兩種寫法都要補）
 sed -i 's/google::protobuf::FieldDescriptor::LABEL_REQUIRED/protobuf_c::compat::kLabelRequired/g' $files
+sed -i 's/google::protobuf::FieldDescriptorLite::LABEL_REQUIRED/protobuf_c::compat::kLabelRequired/g' $files
 sed -i 's/google::protobuf::FieldDescriptor::LABEL_OPTIONAL/protobuf_c::compat::kLabelOptional/g' $files
+sed -i 's/google::protobuf::FieldDescriptorLite::LABEL_OPTIONAL/protobuf_c::compat::kLabelOptional/g' $files
 sed -i 's/google::protobuf::FieldDescriptor::LABEL_REPEATED/protobuf_c::compat::kLabelRepeated/g' $files
+sed -i 's/google::protobuf::FieldDescriptorLite::LABEL_REPEATED/protobuf_c::compat::kLabelRepeated/g' $files
 
 # 2) label()/Label() 存取子已移除 -> compat::FieldLabel(d)（映射回舊 enum 數值）
 sed -i 's/switch (descriptor_->label())/switch (protobuf_c::compat::FieldLabel(descriptor_))/g' $files
