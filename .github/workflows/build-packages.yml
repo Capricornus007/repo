@@ -1807,7 +1807,12 @@ jobs:
           sed -i 's|-D CMAKE_CXX_FLAGS="\$CXXFLAGS -DNDEBUG"|-D CMAKE_CXX_FLAGS="\$CXXFLAGS -DNDEBUG" -D SDL_TESTS=OFF|' pkg_dir/PKGBUILD
           grep -q 'SDL_TESTS=OFF' pkg_dir/PKGBUILD \
             || { echo "::error::SDL_TESTS=OFF 沒注入 sdl3-git"; exit 1; }
-          echo 'sdl3-git: SDL_TESTS=OFF 已注入（PGO 不變）'
+          # SDL_TESTS=OFF 後 test/testcontroller 不再產出，但 AUR package() 仍
+          # install/patchelf 它 → cannot stat 讓 package() 紅。註解掉這兩行。
+          sed -i '/testcontroller/s/^/#/' pkg_dir/PKGBUILD
+          grep -q '^#.*testcontroller' pkg_dir/PKGBUILD \
+            || { echo "::error::sdl3-git 的 testcontroller 安裝沒註解掉"; exit 1; }
+          echo 'sdl3-git: SDL_TESTS=OFF + testcontroller 安裝已略過（PGO 不變）'
 
       - name: 检测 ffmpeg-full-git 上游版本
         if: matrix.repo_name == 'ffmpeg-full-git'
