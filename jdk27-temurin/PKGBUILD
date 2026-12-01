@@ -1,0 +1,53 @@
+# 2026-12-01 in-tree：仿 jdk25-temurin，提供 JDK 27 作為 openjdk-git 的 boot JDK。
+# OpenJDK master（JDK 28）的 configure 要求 boot JDK 為 27 或 28（jdk25 已太舊）。
+# 與 jdk25 相同改造：去 java-runtime-common 依賴、去 install 腳本、保留 Temurin cacerts。
+pkgname=jdk27-temurin
+pkgver=27.0.1.1.u4
+pkgrel=1
+pkgdesc='Temurin 27 (OpenJDK 27 Java binaries by Adoptium) — boot JDK for openjdk-git'
+arch=(x86_64)
+url='https://adoptium.net/'
+license=(custom)
+depends=(desktop-file-utils libxrender libxtst alsa-lib)
+provides=("java-runtime-headless=27"
+          "java-runtime=27"
+          "java-environment=27"
+          "jdk-openjdk=${pkgver}")
+options=(!strip)
+
+source=(https://github.com/adoptium/temurin27-binaries/releases/download/jdk-27.0.1.1%2B4/OpenJDK27U-jdk_x64_linux_hotspot_27.0.1.1_4.tar.gz
+        freedesktop-java.desktop
+        freedesktop-jconsole.desktop
+        freedesktop-jshell.desktop)
+sha256sums=('005e57ee860978acfeeff1be2b30f770664fe2b941e9b803c61c76992086d107'
+            '3dfaf29b2913adfb993fc07f3963b6d0f737e8c5f4d2b1b73bb8fcf96bba896b'
+            '4898a30b713aef4cbda17727a99a5337ec467126891474454ed8010f4ce8dc7e'
+            'dcc9cc253e1ceb14f8ebda2b047c1ec2a412eac16da574bd587bd2d5f0a53afe')
+
+_jvmdir=/usr/lib/jvm/java-27-temurin
+_jdkdir=jdk-27.0.1.1+4
+
+package() {
+  install -dm 755 "${pkgdir}${_jvmdir}"
+  cp -a "${srcdir}/${_jdkdir}"/* "${pkgdir}${_jvmdir}"
+
+  cd "${pkgdir}${_jvmdir}"
+
+  install -dm 755 "${pkgdir}/etc"
+  mv conf "${pkgdir}/etc/java-27-temurin"
+  ln -sf /etc/java-27-temurin conf
+
+  install -dm 755 "${pkgdir}/usr/share/licenses"
+  mv legal "${pkgdir}/usr/share/licenses/${pkgname}"
+  ln -sf /usr/share/licenses/${pkgname} legal
+
+  install -d "${pkgdir}/etc/profile.d"
+  echo 'export JAVA_HOME=/usr/lib/jvm/java-27-temurin' > "${pkgdir}/etc/profile.d/jdk27.sh"
+  chmod 644 "${pkgdir}/etc/profile.d/jdk27.sh"
+
+  for f in jconsole java jshell; do
+    install -Dm 644 \
+      "${srcdir}/freedesktop-${f}.desktop" \
+      "${pkgdir}/usr/share/applications/${f}-${pkgname}.desktop"
+  done
+}

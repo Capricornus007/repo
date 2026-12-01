@@ -10,7 +10,7 @@ arch=('x86_64')
 url='https://github.com/openjdk/jdk'
 license=('GPL-2.0-only-with-classpath-exception')
 depends=('glibc' 'fontconfig' 'freetype2' 'libx11' 'libxext' 'libxrender' 'libxtst' 'alsa-lib' 'libcups' 'libjpeg-turbo')
-makedepends=('git' 'jdk25-temurin' 'autoconf' 'make' 'pkgconf' 'zip' 'unzip' 'giflib' 'libpng')
+makedepends=('git' 'jdk27-temurin' 'autoconf' 'make' 'pkgconf' 'zip' 'unzip' 'giflib' 'libpng')
 provides=('jdk' 'java-environment' 'java-runtime' "java-environment-openjdk" "java-runtime-openjdk")
 conflicts=('jdk' 'jdk25-temurin' 'java-environment' 'java-runtime')
 source=("openjdk::git+https://github.com/openjdk/jdk.git#branch=master")
@@ -33,7 +33,7 @@ build() {
   export CXXFLAGS="${CXXFLAGS} -Wno-error"
   bash configure \
     --prefix=/usr/lib/jvm/openjdk-git \
-    --with-boot-jdk=/usr/lib/jvm/java-25-temurin \
+    --with-boot-jdk=/usr/lib/jvm/java-27-temurin \
     --with-jobs=2 \
     --disable-warnings-as-errors \
     --with-native-debug-symbols=none \
