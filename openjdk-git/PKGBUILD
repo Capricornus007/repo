@@ -32,7 +32,7 @@ build() {
   export CFLAGS="${CFLAGS} -Wno-error"
   export CXXFLAGS="${CXXFLAGS} -Wno-error"
   bash configure \
-    --prefix=/usr/lib/jvm/openjdk-git \
+    --prefix=/usr/lib/jvm/java-openjdk-git \
     --with-boot-jdk=/usr/lib/jvm/java-27-temurin \
     --with-jobs=2 \
     --disable-warnings-as-errors \
@@ -48,10 +48,10 @@ check() {
 
 package() {
   cd openjdk
-  make install SPECIAL_JAVA_HOME="$pkgdir/usr/lib/jvm/openjdk-git"
+  make install SPECIAL_JAVA_HOME="$pkgdir/usr/lib/jvm/java-openjdk-git"
   # 標準 binary 連結
   install -d "$pkgdir/usr/bin"
   for bin in java javac javadoc jar javap jdeps jlink jmod jshell jstack jcmd jinfo jmap; do
-    [ -x "$pkgdir/usr/lib/jvm/openjdk-git/bin/$bin" ] && ln -s "../lib/jvm/openjdk-git/bin/$bin" "$pkgdir/usr/bin/$bin"
+    [ -x "$pkgdir/usr/lib/jvm/java-openjdk-git/bin/$bin" ] && ln -s "../lib/jvm/openjdk-git/bin/$bin" "$pkgdir/usr/bin/$bin"
   done
 }
