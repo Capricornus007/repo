@@ -49,14 +49,16 @@ pkgver() {
   cd "${pkgname%-git}"
   # 上游 tag 形如 rust-v0.156.1；工作區 Cargo.toml 的 version 是 0.0.0（只有 release
   # 流程會填），所以版號必須從 tag 取，不能用 read_workspace_version()。
-  local _base _n _h
-  # 只要穩定 tag：`git describe --abbrev=0` 會挑到 rust-v0.143.0-alpha.10 這種預釋版，
-  # 而 pkgver 不準含連字號（run #230 實測「pkgver is not allowed to contain … hyphens」，
-  # 生成的是 0.143.0-alpha.10.r3546.g…）。按版本序取最新無後綴的那個。
-  _base=$(git tag -l 'rust-v*' --sort=-v:refname | grep -E '^rust-v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 | sed 's/^rust-v//')
+  local _tag _base _n _h
+  # 跟上游最新 tag（含 alpha 預釋版，規則 16：一切跟尖端）。
+  # pacman pkgver 不準連字號，故 rust-v0.174.0-alpha.16 → 0.174.0.alpha16。
+  # 上游有少數畸形 tag（rust-vrust-v0.140.0-alpha.6），先削掉重複前綴。
+  # 用 --sort=-v:refname 按版本序取最新（alpha 也算，尖端正是在 alpha 線上）。
+  _tag=$(git tag -l 'rust-v*' --sort=-v:refname | sed 's/^rust-vrust-v/rust-v/' | head -n1)
   _h=$(git rev-parse --short HEAD)
-  [ -n "$_base" ] || { printf "0.0.0.r%s.g%s" "$(git rev-list --count HEAD)" "$_h"; return; }
-  _n=$(git rev-list --count "rust-v${_base}..HEAD")
+  [ -n "$_tag" ] || { printf "0.0.0.r%s.g%s" "$(git rev-list --count HEAD)" "$_h"; return; }
+  _base=$(printf '%s' "$_tag" | sed -e 's/^rust-v//' -e 's/-alpha\./.alpha/g' -e 's/-beta\./.beta/g' -e 's/-rc\./.rc/g')
+  _n=$(git rev-list --count "$_tag..HEAD" 2>/dev/null || echo 0)
   if [ "$_n" = "0" ]; then
     printf "%s" "$_base"
   else
