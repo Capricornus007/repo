@@ -1479,5 +1479,11 @@
     "repo_name": "rustup-git",
     "variant": "none",
     "in_tree": true
+  },
+  {
+    "key": "tesseract-git",
+    "repo_name": "tesseract-git",
+    "variant": "none",
+    "kind": "aur"
   }
 ]
