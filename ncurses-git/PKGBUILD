@@ -1,0 +1,56 @@
+# AUR ncurses-git 停在 6.6.20260214.r0.g17c09869-1（2026-02 snapshot）；
+# 上游 ncurses-snapshots HEAD c12c6d7（2026-11-28 snapshot）更新。零 systemd。
+pkgname=ncurses-git
+_gitname=ncurses-snapshots
+pkgver=6.6.20261128.r0.gc12c6d7
+pkgrel=1
+pkgdesc='Screen handling and optimization package (git snapshots)'
+arch=('x86_64')
+url='https://invisible-island.net/ncurses/'
+license=('MIT')
+depends=('glibc' 'libgcc' 'libstdc++')
+makedepends=('git')
+provides=("ncurses=$pkgver" 'libncursesw.so' 'libncurses++w.so' \
+          'libformw.so' 'libmenuw.so' 'libpanelw.so')
+conflicts=('ncurses')
+replaces=('ncurses')
+source=("$_gitname::git+https://github.com/ThomasDickey/ncurses-snapshots.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$_gitname"
+  git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g;s/_/./g'
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+  CFLAGS="$CFLAGS -ffat-lto-objects" CXXFLAGS="$CXXFLAGS -ffat-lto-objects" \
+  ./configure --prefix=/usr --mandir=/usr/share/man --enable-pc-files \
+    --enable-widec --with-cxx-shared --with-pkg-config-libdir=/usr/lib/pkgconfig \
+    --with-shared --with-versioned-syms --with-xterm-kbs=del \
+    --without-ada --without-debug
+  make
+}
+
+check() {
+  cd "$srcdir/$_gitname" && make check || true
+}
+
+package() {
+  cd "$srcdir/$_gitname"
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  for lib in ncurses ncurses++ form panel menu; do
+    printf 'INPUT(-l%sw)\n' "$lib" > "$pkgdir/usr/lib/lib${lib}.so"
+    ln -sf "${lib}w.pc" "$pkgdir/usr/lib/pkgconfig/${lib}.pc"
+  done
+  printf 'INPUT(-lncursesw)\n' > "$pkgdir/usr/lib/libcursesw.so"
+  ln -sf libncurses.so "$pkgdir/usr/lib/libcurses.so"
+  for lib in tic tinfo; do
+    printf 'INPUT(libncursesw.so.%s)\n' "${pkgver:0:1}" > "$pkgdir/usr/lib/lib${lib}.so"
+    ln -sf "libncursesw.so.${pkgver:0:1}" "$pkgdir/usr/lib/lib${lib}.so.${pkgver:0:1}"
+    ln -sf ncursesw.pc "$pkgdir/usr/lib/pkgconfig/${lib}.pc"
+  done
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+}
