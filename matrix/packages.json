@@ -790,12 +790,6 @@
     "kind": "aur"
   },
   {
-    "key": "zstd-git",
-    "repo_name": "zstd-git",
-    "variant": "none",
-    "kind": "aur"
-  },
-  {
     "key": "actionlint-git",
     "repo_name": "actionlint-git",
     "variant": "none",
@@ -1373,14 +1367,6 @@
   {
     "key": "at-spi2-core-git",
     "repo_name": "at-spi2-core-git",
-    "variant": "none",
-    "kind": "artix",
-    "image": "artixlinux/artixlinux:base-devel",
-    "in_tree": true
-  },
-  {
-    "key": "brightnessctl-git",
-    "repo_name": "brightnessctl-git",
     "variant": "none",
     "kind": "artix",
     "image": "artixlinux/artixlinux:base-devel",
