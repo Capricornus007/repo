@@ -46,6 +46,8 @@ makedepends=('git' 'autoconf' 'make' 'pkgconf' 'zip' 'unzip' 'cpio'
              'giflib' 'libpng' 'lcms2' 'harfbuzz' 'freetype2' 'fontconfig'
              'libjpeg-turbo' 'libcups' 'alsa-lib'
              'libx11' 'libxext' 'libxrender' 'libxtst' 'libxt' 'libxrandr'
+             'libxi' 'libxinerama' 'xorgproto'
+             'libxcursor' 'libxcomposite' 'libxdamage' 'libxfixes'
              # boot JDK（extra 的 jdk-openjdk＝27，見檔頭「boot JDK」段：
              # jdk28 的自舉白名單是 "27 28"，這裡取 27 這個 N-1）。
              'jdk-openjdk')
@@ -108,6 +110,16 @@ build() {
   # ⚠️ 沒有 `make install` 這個 target——實查 make/Main.gmk 的 ALL_TARGETS
   # 全部清單，install 從未列在裡面（只有 install-hsdis）；原版 PKGBUILD 的
   # `make install SPECIAL_JAVA_HOME=…` 會以「No rule to make target」失敗。
+  #
+  # ⚠️ MAKEFLAGS 必須清掉：本倉 CI 的 /etc/makepkg.conf 設了
+  # `MAKEFLAGS="-j$(nproc)"`（build-packages.yml 的「初始化容器源與建置環境」），
+  # 而 OpenJDK 的 make/PreInitSupport.gmk 有一道硬閘：
+  #   $$(if $$(findstring --jobserver, $$(MAKEFLAGS)), \
+  #       $$(info Error: 'make -jN' is not supported, use 'make JOBS=N') \
+  #       $$(error Cannot continue))
+  # 走 makepkg 出來的環境一定帶 --jobserver → 直接 Stop（run 46963899641
+  # 實測死在 PreInit.gmk:84）。並行度已由 `--with-jobs` 帶入，不靠 -j。
+  unset MAKEFLAGS
   make images
 }
 
