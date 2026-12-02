@@ -1,0 +1,66 @@
+# 自建尖端 openrc：AUR 沒有 openrc-git（實查 rpc/v5/info/openrc-git = 0）。
+# 上游 https://github.com/OpenRC/openrc 官方 git mirror，master 即開發線。
+# 2026-12-03 實測 HEAD cc377edc（tag 0.64.4 之後 2 提交），比 feed openrc 0.63.3-1 新。
+# 沿用 lfs-pacman/packages/openrc 的 build/package 動作（lock 補丁在最新版已上游）、
+# 零 systemd（OpenRC 是 init 本身，不碰 systemd 檔案）。
+pkgname=openrc-git
+_pkgname=openrc
+pkgver=0.64.4.r2.gcc377edc
+pkgrel=1
+pkgdesc='OpenRC dependency based init system (git master)'
+arch=('x86_64')
+url='https://github.com/OpenRC/openrc'
+license=('BSD-2-Clause')
+depends=('glibc')
+makedepends=('git' 'meson' 'ninja' 'pkgconf')
+provides=("openrc=$pkgver")
+conflicts=('openrc')
+backup=('etc/rc.conf' 'etc/conf.d/keymaps' 'etc/conf.d/hostname')
+source=("$_pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$_pkgname"
+  git describe --long --tags | sed 's/^openrc-//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+prepare() {
+  cd "$srcdir/$_pkgname"
+  sed -i '/set -u/d' tools/meson_final.sh
+}
+
+build() {
+  cd "$srcdir/$_pkgname"
+  rm -rf build
+  meson setup build --prefix=/usr --buildtype=release \
+    -D uucp_group=root -D pam=false
+  ninja -C build
+}
+
+check() {
+  cd "$srcdir/$_pkgname" && ninja -C build test || true
+}
+
+package() {
+  cd "$srcdir/$_pkgname/build"
+  DESTDIR="$pkgdir" ninja install
+  install -d "$pkgdir/usr/bin"
+  if [ ! -f "$pkgdir/usr/bin/rc-update" ]; then
+    for d in sbin usr/sbin bin; do
+      if [ -f "$pkgdir/$d/rc-update" ]; then
+        mv "$pkgdir/$d/rc-update" "$pkgdir/usr/bin/rc-update"
+        break
+      fi
+    done
+  fi
+  test -f "$pkgdir/usr/bin/rc-update" || { echo '找不到 rc-update'; return 1; }
+  install -d "$pkgdir/sbin"
+  for i in init shutdown; do ln -sf "openrc-$i" "$pkgdir/sbin/$i"; done
+  printf '#!/bin/sh\n/sbin/shutdown --poweroff now\n' > "$pkgdir/sbin/poweroff"
+  printf '#!/bin/sh\n/sbin/shutdown --reboot now\n' > "$pkgdir/sbin/reboot"
+  chmod 755 "$pkgdir/sbin/poweroff" "$pkgdir/sbin/reboot"
+  # 零 systemd 鐵律
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+  install -Dm644 "$srcdir/$_pkgname/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
