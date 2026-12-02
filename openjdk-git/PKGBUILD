@@ -35,7 +35,7 @@ license=('GPL-2.0-only-with-classpath-exception')
 depends=('java-runtime-common>=3' 'java-environment-common' 'glibc'
          'alsa-lib' 'freetype2' 'fontconfig' 'libcups' 'libjpeg-turbo'
          'libpng' 'lcms2' 'harfbuzz' 'giflib' 'libx11' 'libxext'
-         'libxrender' 'libxtst')
+         'libxrender' 'libxtst' 'libxt' 'libxrandr')
 # 外部函式庫改成吃系統版（原版 makedepends 沒寫 --with-*-=system，
 # configure 的預設全是 bundled：實查 make/autoconf/lib-bundled.m4 的
 # DEFAULT_LIBJPEG/GIFLIB/LIBPNG/LCMS/HARFBUZZ 都是 bundled）。不改也行，
@@ -45,7 +45,7 @@ depends=('java-runtime-common>=3' 'java-environment-common' 'glibc'
 makedepends=('git' 'autoconf' 'make' 'pkgconf' 'zip' 'unzip' 'cpio'
              'giflib' 'libpng' 'lcms2' 'harfbuzz' 'freetype2' 'fontconfig'
              'libjpeg-turbo' 'libcups' 'alsa-lib'
-             'libx11' 'libxext' 'libxrender' 'libxtst'
+             'libx11' 'libxext' 'libxrender' 'libxtst' 'libxt' 'libxrandr'
              # boot JDK（extra 的 jdk-openjdk＝27，見檔頭「boot JDK」段：
              # jdk28 的自舉白名單是 "27 28"，這裡取 27 這個 N-1）。
              'jdk-openjdk')
