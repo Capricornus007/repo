@@ -1461,35 +1461,5 @@
     "key": "android-sdk",
     "repo_name": "android-sdk",
     "variant": "none"
-  },
-  {
-    "key": "libsoup3",
-    "repo_name": "libsoup3",
-    "variant": "none",
-    "in_tree": true
-  },
-  {
-    "key": "libstemmer",
-    "repo_name": "libstemmer",
-    "variant": "none",
-    "in_tree": true
-  },
-  {
-    "key": "qt5-base",
-    "repo_name": "qt5-base",
-    "variant": "none",
-    "in_tree": true
-  },
-  {
-    "key": "nss",
-    "repo_name": "nss",
-    "variant": "none",
-    "in_tree": true
-  },
-  {
-    "key": "ca-certificates-utils",
-    "repo_name": "ca-certificates-utils",
-    "variant": "none",
-    "in_tree": true
   }
 ]
