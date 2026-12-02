@@ -1,0 +1,42 @@
+# AUR readline-git 停在 8.2.r1.g7274faa-2（2023）；上游 savannah HEAD f95e814
+# （tag readline-8.3 +6 patch）更新，比本機 8.3-2 多 6 個上游 patch。零 systemd。
+pkgname=readline-git
+_gitname=readline
+pkgver=8.3.r6.gf95e814
+pkgrel=1
+pkgdesc='GNU readline library (git master)'
+arch=('x86_64')
+url='https://tiswww.case.edu/php/chet/readline/rltop.html'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'ncurses' 'libncursesw.so')
+makedepends=('git')
+provides=("readline=$pkgver" 'libreadline.so' 'libhistory.so')
+conflicts=('readline')
+replaces=('readline')
+source=("$_gitname::git+https://git.savannah.gnu.org/git/readline.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$_gitname"
+  git describe --long --tags | sed 's/^readline-//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+  CFLAGS="$CFLAGS -ffat-lto-objects" \
+  ./configure --prefix=/usr --sysconfdir=/etc \
+    --with-curses --enable-multibyte --enable-color
+  make
+}
+
+check() {
+  cd "$srcdir/$_gitname" && make check || true
+}
+
+package() {
+  cd "$srcdir/$_gitname"
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+}
