@@ -162,11 +162,6 @@
     "variant": "none"
   },
   {
-    "key": "flex-git",
-    "repo_name": "flex-git",
-    "variant": "none"
-  },
-  {
     "key": "lib32-llvm-git",
     "repo_name": "lib32-llvm-git",
     "variant": "none",
@@ -1456,18 +1451,6 @@
     "in_tree": true
   },
   {
-    "key": "consolekit-git",
-    "repo_name": "consolekit-git",
-    "variant": "none",
-    "in_tree": true
-  },
-  {
-    "key": "polkit-consolekit-git",
-    "repo_name": "polkit-consolekit-git",
-    "variant": "none",
-    "in_tree": true
-  },
-  {
     "key": "sqlite-git",
     "repo_name": "sqlite-git",
     "variant": "none",
@@ -1475,26 +1458,38 @@
     "in_tree": true
   },
   {
-    "key": "rustup-git",
-    "repo_name": "rustup-git",
-    "variant": "none",
-    "in_tree": true
-  },
-  {
-    "key": "tesseract-git",
-    "repo_name": "tesseract-git",
-    "variant": "none",
-    "kind": "aur"
-  },
-  {
-    "key": "openjdk-git",
-    "repo_name": "openjdk-git",
-    "variant": "none",
-    "in_tree": true
-  },
-  {
     "key": "android-sdk",
     "repo_name": "android-sdk",
     "variant": "none"
+  },
+  {
+    "key": "libsoup3",
+    "repo_name": "libsoup3",
+    "variant": "none",
+    "in_tree": true
+  },
+  {
+    "key": "libstemmer",
+    "repo_name": "libstemmer",
+    "variant": "none",
+    "in_tree": true
+  },
+  {
+    "key": "qt5-base",
+    "repo_name": "qt5-base",
+    "variant": "none",
+    "in_tree": true
+  },
+  {
+    "key": "nss",
+    "repo_name": "nss",
+    "variant": "none",
+    "in_tree": true
+  },
+  {
+    "key": "ca-certificates-utils",
+    "repo_name": "ca-certificates-utils",
+    "variant": "none",
+    "in_tree": true
   }
 ]
