@@ -86,7 +86,7 @@ case "$stage" in
       # 只有 Rust(cc crate)/Go(cgo) 混合包的最終連結不用 gcc driver（rustc/go + lld），
       # 才需要手動 whole-archive libgcov。逐個列，撞新的再加，不再全域注入。
       case "$name" in
-        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|librewolf-git|pi-coding-agent-git)
+        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|librewolf-git|pi-coding-agent-git|pi-git)
           printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
           ;;
       esac
@@ -210,7 +210,7 @@ case "$stage" in
         "$pd" "$pd" "$pd" >> /etc/makepkg.conf
       # pass2 同樣白名單：只有 rustc/go driver 連結的混合包需要手動 whole-archive。
       case "$name" in
-        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|librewolf-git|pi-coding-agent-git)
+        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|librewolf-git|pi-coding-agent-git|pi-git)
           printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
           ;;
       esac

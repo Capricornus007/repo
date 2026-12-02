@@ -1,0 +1,17 @@
+#!/bin/sh
+# pacman 版的 pi 啟動器：與使用者既有 ~/.local/bin/pi 相同的 --no-extensions 路由，
+# 只把路徑改到 pacman 裝的系統位置（/usr/lib/pi-git）。
+# --no-extensions 是 launch/models 的旗標；多數子命令（ps、agents、config、
+# session、...）會當成 unknown flag 拒絕，所以只在那幾個接受的地方加。
+BIN="/usr/lib/pi-git/pi"
+case "$1" in
+  models)
+    exec "$BIN" "$@" --no-extensions
+    ;;
+  acp|agents|anonymize|auth|auth-broker|auth-gateway|bash|bench|browser-relay|cleanse|clip|collab|commit|completions|compress|config|debug|dry-balance|find|gallery|gc|git|grep|grievances|if-bench|images|install|join|login|mv|play|plugin|predict|ps|read|render|say|search|session|setup|sh|share|shell|skill|ssh|stats|stream|tiny-models|token|toks|ttsr|update|usage|worktree|zsh)
+    exec "$BIN" "$@"
+    ;;
+  *)
+    exec "$BIN" "$@" --no-extensions
+    ;;
+esac

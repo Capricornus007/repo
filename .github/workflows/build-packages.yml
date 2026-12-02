@@ -116,7 +116,7 @@ jobs:
             done
           }
           # pi 的 rust natives 用 cmake+Ninja，makedepends 漏列 ninja → 補裝
-          if [ "${{ matrix.repo_name }}" = 'oh-my-pi-git' ] || [ "${{ matrix.repo_name }}" = 'pi-coding-agent-git' ]; then
+          if [ "${{ matrix.repo_name }}" = 'oh-my-pi-git' ] || [ "${{ matrix.repo_name }}" = 'pi-coding-agent-git' ] || [ "${{ matrix.repo_name }}" = 'pi-git' ]; then
             pacman -Sy --noconfirm --needed ninja
           fi
 

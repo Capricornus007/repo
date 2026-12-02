@@ -1,0 +1,110 @@
+# pi-git —— pacman 裝出「pi 品牌化的 oh-my-pi 尖端」。
+#
+# 背景：使用者目前手工封裝 ~/.local/bin/pi + ~/.local/lib/pi-omp（omp 19.4.0 的
+# pi 品牌化 source，pi/1.7.0、~/.pi 設定目錄）。本包把那層品牌化移進 PKGBUILD：
+# source 永遠跟 can1357/oh-my-pi 的 main 尖端，prepare() 用 pi-rebrand.sh 做與
+# 手工版相同的品牌化（scope/版本/APP_NAME/CONFIG_DIR/daemon 顯示名/edits 防呆），
+# 所以 pacman -Syu 就跟上尖端，不必再手動重新 bundle。
+#
+# 六最無豁免：options 不寫 !lto（LTO 交給 -C lto=fat，PGO 交給 CI 兩段式注入）。
+# 零 systemd：只有 bun + Rust native，沒有任何 unit/service。
+#
+# 與 pi-coding-agent-git 的差異：後者裝的是 Capricornus007/pi（TS monorepo v1.7.0，
+# 只提供 dist/bundle/cli.js + node 啟動器）；本包裝的是真正的 omp 尖端編譯二進位
+# （含 Rust natives、AST、daemon 等全部功能），只是身分/設定目錄品牌化為 pi。
+pkgname=pi-git
+pkgver=19.4.1.r636.g2c974c4
+pkgrel=1
+pkgdesc="pi — branded oh-my-pi coding agent (git tip, LTO+PGO)"
+arch=('x86_64')
+url="https://github.com/can1357/oh-my-pi"
+license=('MIT')
+provides=('pi' 'oh-my-pi')
+conflicts=('pi' 'oh-my-pi' 'oh-my-pi-git' 'pi-coding-agent-git')
+depends=('glibc' 'gcc-libs' 'icu' 'oniguruma' 'opus' 'pcre2' 'zstd')
+makedepends=('git' 'bun' 'rust' 'rustup' 'cmake' 'make' 'ninja')
+# 刻意不寫 options=('!lto')：五最六最鐵律，LTO/PGO 全量強制、無豁免。
+source=(
+  "${pkgname}::git+https://github.com/can1357/oh-my-pi.git"
+  "pi-rebrand.sh"
+  "pi-wrapper"
+  "skip-native-embed-for-aur.patch"
+  "system-grammars-for-aur.patch"
+  "stable-rust-const.patch"
+  "relative-bundle-labels.patch"
+)
+sha256sums=('SKIP'
+            'SKIP'
+            'SKIP'
+            '0f4c3a662fac5dc6420d260c7439ab0399061a1501dbbc1692e8fdf3e8db1785'
+            '64e7ad5941b4578c59529ba30ffc8b18a5e2c21c333c52007aa20060096127b8'
+            '687a39858c877258bc7d3fd96853646df4835ac8896bf6f86b745bcc47fdf3ba'
+            'ecd9d6ffeb5f0b40608922b0a69571d655233bca1f7587787aa6686d602ad0eb')
+
+pkgver() {
+  cd "$pkgname"
+  # 上游 tag 形如 v19.4.1；pkgver 單調反映尖端（<tag>.r<距離>.g<hash>），
+  # 與本倉 -git 包的版本慣例一致；CI plan 的通用分支會跑同一個 pkgver()。
+  git describe --tags --long --abbrev=7 \
+    | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+prepare() {
+  cd "$pkgname"
+
+  # AUR 的四個建置修正（與 v19.4.1 AUR 版相同，已驗證可套在尖端）：
+  #   - 不嵌 native addon 進二進位（另外隨包裝，由執行檔旁邊載入）
+  #   - 系統 grammars 優先、別上網抓
+  #   - stable Rust 的 const-stable 修正
+  #   - Bun bundle label 用相對路徑，避免把 srcdir 烙進產物
+  patch -p1 -i "${srcdir}/skip-native-embed-for-aur.patch"
+  patch -p1 -i "${srcdir}/system-grammars-for-aur.patch"
+  patch -p1 -i "${srcdir}/stable-rust-const.patch"
+  patch -p1 -i "${srcdir}/relative-bundle-labels.patch"
+
+  # 品牌化：source 層做，不是 dist 事後改字串。
+  bash "${srcdir}/pi-rebrand.sh" .
+}
+
+build() {
+  cd "$pkgname"
+
+  # 六最無豁免：Rust native 明確 fat LTO + bitcode。PGO Flags 由 CI 注入
+  # RUSTFLAGS/LDFLAGS，這裡用 :- 保留，不覆蓋也不開任何 NO_PGO 旁路。
+  export RUSTFLAGS="${RUSTFLAGS:-} -C lto=fat -C embed-bitcode=yes"
+
+  bun install
+  # 上游 rust-toolchain.toml 釘了具體 nightly；本倉 pi-coding-agent-git 在同一套
+  # codebase 上用 generic nightly 已驗證可行（較新的 nightly 向下相容），且避開
+  # 具體日期 toolchain 被 yank 的風險。RUSTUP_TOOLCHAIN 覆蓋 rust-toolchain.toml。
+  rustup install nightly
+  rustup default nightly
+  export RUSTUP_TOOLCHAIN=nightly
+  bun run build:native
+  bun --cwd=packages/coding-agent run build
+
+  local _bin="packages/coding-agent/dist/omp"
+  # skip-native-embed：執行期從執行檔旁邊載入 .node；build 末驗證前先複製過去，
+  # 讓驗證與安裝後的實際版面一致（同一個目錄）。
+  cp packages/natives/native/pi_natives.linux-x64.node "packages/coding-agent/dist/"
+
+  # 建置即驗證：品牌與功能都要對，壞版直接紅，不要等到使用者端才發現。
+  [ "$(./"$_bin" --version)" = "pi/1.7.0" ] \
+    || { echo "FATAL: --version 不是 pi/1.7.0" >&2; return 1; }
+  ./"$_bin" --smoke-test >/dev/null \
+    || { echo "FATAL: 品牌化二進位 smoke-test 失敗" >&2; return 1; }
+  grep -q '__omp_worker_' packages/coding-agent/src/cli.ts \
+    || { echo "FATAL: worker 協定前綴消失" >&2; return 1; }
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 packages/coding-agent/dist/omp "${pkgdir}/usr/lib/${pkgname}/pi"
+  install -Dm755 packages/natives/native/pi_natives.linux-x64.node \
+    "${pkgdir}/usr/lib/${pkgname}/pi_natives.linux-x64.node"
+
+  # 使用者要的 /usr/bin/pi：沿用手工封裝的 --no-extensions 路由
+  # （models 與預設互動模式關 extensions，其餘子命令不改，避免 unknown flag）。
+  install -Dm755 "${srcdir}/pi-wrapper" "${pkgdir}/usr/bin/pi"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

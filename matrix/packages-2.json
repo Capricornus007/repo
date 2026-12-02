@@ -1267,5 +1267,12 @@
     "kind": "artix",
     "image": "artixlinux/artixlinux:base-devel",
     "in_tree": true
+  },
+  {
+    "key": "pi-git",
+    "repo_name": "pi-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
   }
 ]
