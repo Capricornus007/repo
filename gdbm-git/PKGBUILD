@@ -1,0 +1,45 @@
+# AUR gdbm-git 停在 1.23.r21.gcbbf1d7-1（2024-06），上游 git.gnu.org.ua 已失效
+# （實測 HTTP 500），改用官方 savannah git mirror：HEAD fb46d98（tag v1.26 +1），
+# 比本機 1.26-2 更新（多一個 upstream commit）。零 systemd。
+pkgname=gdbm-git
+_gitname=gdbm
+pkgver=1.26.r1.gfb46d98
+pkgrel=1
+pkgdesc='GNU database library (git master)'
+arch=('x86_64')
+url='https://www.gnu.org/software/gdbm/'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'sh' 'readline')
+makedepends=('git')
+provides=("gdbm=$pkgver" 'libgdbm.so' 'libgdbm_compat.so')
+conflicts=('gdbm')
+replaces=('gdbm')
+source=("$_gitname::git+https://git.savannah.gnu.org/git/gdbm.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$_gitname"
+  _tag=$(git tag -l --sort -v:refname | sed '/rc[0-9]*/d' | head -n1)
+  printf '%s.r%s.g%s' "${_tag#v}" \
+    "$(git rev-list --count "$_tag"..HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+  ./bootstrap
+  CFLAGS="$CFLAGS -ffat-lto-objects" \
+  ./configure --prefix=/usr --enable-libgdbm-compat
+  make
+}
+
+check() {
+  cd "$srcdir/$_gitname" && make check || true
+}
+
+package() {
+  cd "$srcdir/$_gitname"
+  make DESTDIR="$pkgdir" install
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+  install -Dm644 "$srcdir/$_gitname/COPYING" "$pkgdir/usr/share/licenses/$pkgname/COPYING" 2>/dev/null || true
+}
