@@ -97,12 +97,6 @@
     "in_tree": true
   },
   {
-    "key": "expat-git",
-    "repo_name": "expat-git",
-    "variant": "none",
-    "kind": "aur"
-  },
-  {
     "key": "faac-git",
     "repo_name": "faac-git",
     "variant": "none",
@@ -192,12 +186,6 @@
   {
     "key": "gc-git",
     "repo_name": "gc-git",
-    "variant": "none",
-    "kind": "aur"
-  },
-  {
-    "key": "gdbm-git",
-    "repo_name": "gdbm-git",
     "variant": "none",
     "kind": "aur"
   },
@@ -611,12 +599,6 @@
     "kind": "aur"
   },
   {
-    "key": "libarchive-git",
-    "repo_name": "libarchive-git",
-    "variant": "none",
-    "kind": "aur"
-  },
-  {
     "key": "libaribcaption-git",
     "repo_name": "libaribcaption-git",
     "variant": "none",
@@ -763,12 +745,6 @@
   {
     "key": "libfdk-aac-git",
     "repo_name": "libfdk-aac-git",
-    "variant": "none",
-    "kind": "aur"
-  },
-  {
-    "key": "libffi-git",
-    "repo_name": "libffi-git",
     "variant": "none",
     "kind": "aur"
   },
@@ -989,12 +965,6 @@
     "kind": "aur"
   },
   {
-    "key": "libpsl-git",
-    "repo_name": "libpsl-git",
-    "variant": "none",
-    "kind": "aur"
-  },
-  {
     "key": "libqmi-git",
     "repo_name": "libqmi-git",
     "variant": "none",
@@ -1190,11 +1160,112 @@
   {
     "key": "nss-git",
     "repo_name": "nss-git",
-    "variant": "none"
+    "variant": "none",
+    "in_tree": true
   },
   {
     "key": "ca-certificates-git",
     "repo_name": "ca-certificates-git",
-    "variant": "none"
+    "variant": "none",
+    "in_tree": true
+  },
+  {
+    "key": "bzip2-git",
+    "repo_name": "bzip2-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "dhcpcd-git",
+    "repo_name": "dhcpcd-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "expat-git",
+    "repo_name": "expat-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "gdbm-git",
+    "repo_name": "gdbm-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "glibc-git",
+    "repo_name": "glibc-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "libarchive-git",
+    "repo_name": "libarchive-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "libffi-git",
+    "repo_name": "libffi-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "libpsl-git",
+    "repo_name": "libpsl-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "ncurses-git",
+    "repo_name": "ncurses-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "openrc-git",
+    "repo_name": "openrc-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "readline-git",
+    "repo_name": "readline-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "zlib-git",
+    "repo_name": "zlib-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "zstd-git",
+    "repo_name": "zstd-git",
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
+  },
+  {
+    "key": "brightnessctl-git",
+    "repo_name": "brightnessctl-git",
+    "variant": "none",
+    "kind": "artix",
+    "image": "artixlinux/artixlinux:base-devel",
+    "in_tree": true
   }
 ]
