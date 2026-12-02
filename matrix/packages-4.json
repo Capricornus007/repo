@@ -160,12 +160,6 @@
     "kind": "aur"
   },
   {
-    "key": "zlib-git",
-    "repo_name": "zlib-git",
-    "variant": "none",
-    "kind": "aur"
-  },
-  {
     "key": "zlib-ng-git",
     "repo_name": "zlib-ng-git",
     "variant": "none",
