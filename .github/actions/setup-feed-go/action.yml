@@ -39,12 +39,8 @@ runs:
         arch=$(uname -m)
         case "$arch" in
           x86_64)
-            if ! command -v jq >/dev/null 2>&1; then
-              # 缺 jq 就不要用一條 pipe 靜默產出空字串，那會讓下面的 test -n
-              # 報「feed 裡沒有 go-git 資產」，把環境問題誤報成 feed 問題。
-              echo "::error::容器裡沒有 jq，無法解析 feed 資產清單"
-              exit 1
-            fi
+            # GitHub 的 Ubuntu runner 沒有 jq，但一定有 python3；解析資產清單
+            # 一律走 python3，不安裝額外套件、也不依賴 jq。
             # 2026-11-24 修源頭：不能用 /releases/latest——latest 是
             # GitHub 按 published_at 自動選的，目前指向無 go-git 的 release
             # （0 個 go-git 資產），導致所有 uses 本 action 的 Go 倉 CI
@@ -57,8 +53,7 @@ runs:
             pkg=$(curl -fsSL \
                     -H "Authorization: Bearer ${{ github.token }}" \
                     "https://api.github.com/repos/${{ inputs.repo }}/releases/tags/current-repo" \
-                  | jq -r '.assets[] | select(.name | startswith("go-git-"))
-                           | .browser_download_url' | head -n1)
+                  | python3 -c 'import json,sys; a=json.load(sys.stdin)["assets"]; print(next((x["browser_download_url"] for x in a if x["name"].startswith("go-git-")), ""))')
             test -n "$pkg" || { echo "::error::feed 裡沒有 go-git 資產"; exit 1; }
             echo ">> x86_64：取 $pkg"
             curl -fsSL "$pkg" -o "$RUNNER_TEMP/go-git.pkg.tar.zst"
