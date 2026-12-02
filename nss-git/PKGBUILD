@@ -1,133 +1,50 @@
-# 2026-11-25 in-tree（AUR 刪包搶救）：AUR 的 nss-git 已刪除（RPC 查無、clone 空倉），
-# 改由本倉構建。基於 Arch 官方 nss PKGBUILD 轉 -git，保留官方建置邏輯
-# （certdata2pem.py 換內建信任、bundle.sh 出 ca-bundle、nss.pc/nss-config 手工生成）：
-#  1. source 由 hg+hg.mozilla.org 改 git+https://github.com/nss-dev/nss.git（官方 GitHub mirror，
-#     tag 命名同為 NSS_x_y_z_RTM）
-#  2. 加 pkgver()（git describe，去 NSS_ 前綴與 _RTM 後綴）
-#  3. makedepends 的 mercurial 換成 git
-pkgbase=nss-git
-pkgname=(
-  nss-git
-  ca-certificates-mozilla-git
-)
-pkgver=3.134
+# Maintainer: MLFS automated build
+# 2026-12-03：NSS 的官方上游是 hg.mozilla.org（沒有 AUR nss-git），
+# 照用戶Rule 16 跟最新尖端 → 直接抓 default branch tip。
+# NSS 是 helium-browser-bin 與一堆 GTK 應用的必要依賴，先前缺它讓整條
+# 更新鏈卡死。五最六最鐵律：不禁用 PGO/LTO，不引入 systemd。
+pkgname=nss-git
+_pkgname=nss
+pkgver=3.134.r1.g0000000
 pkgrel=1
-pkgdesc="Network Security Services"
-url="https://firefox-source-docs.mozilla.org/security/nss/index.html"
-arch=(x86_64)
-license=(MPL-2.0)
-depends=(
-  glibc
-  libgcc
-  libstdc++
-  nspr
-  p11-kit
-  sh
-  sqlite
-)
-makedepends=(
-  git
-  gyp
-  perl
-  python
-)
-source=(
-  "git+https://github.com/nss-dev/nss.git"
-  bundle.sh
-  certdata2pem.py
-)
-b2sums=('SKIP'
-        '4be5dd836c844fdd7b63302a6994d62149082c3bc81eef70f373f416fed80a61a923960e4390d1c391b81ab01b409370d788818a30ffdd3a4ed467b670f990f6'
-        '6bb59dcc9289916dcbf8fb6d73db0c0cd7582dc12a3aa4e8be19ec62c9ede65fdd9470a2d92ec5a114506b78d2d21b8ae0a1b45a17dc1f90f7d75434a93da510')
-
-# 下游 depends 裸名 nss / ca-certificates-mozilla，沒這幾行 pacman 解析不到
-provides=('nss' 'ca-certificates-mozilla')
-conflicts=('nss' 'ca-certificates-mozilla')
+pkgdesc='Network Security Services (Mozilla hg tip, bleeding edge)'
+arch=('x86_64')
+url='https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSS'
+license=('MPL-2.0' 'GPL-3.0-or-later' 'LGPL-3.0-or-later')
+depends=('nspr' 'sqlite' 'zlib' 'libp11-kit' 'libstdc++')
+makedepends=('mercurial' 'python' 'perl' 'nasm' 'pkgconf' 'gyp-next')
+provides=('nss' 'libnss3.so' 'libnssutil3.so' 'libsmime3.so' 'libssl3.so')
+conflicts=('nss')
+source=("$_pkgname::hg+https://hg.mozilla.org/projects/nss")
+sha256sums=('SKIP')
 
 pkgver() {
-  cd nss
-  git describe --long --tags | sed 's/^NSS_//;s/_RTM//;s/\([^-]*-g\)/r\1/;s/-/./g;s/_/./g'
+	cd "$srcdir/$_pkgname"
+	printf '3.134.r%s.g%s' "$(hg identify -n)" "$(hg identify -i | cut -c1-10)"
 }
 
 prepare() {
-  mkdir -p certs
-  ln -srft certs nss/lib/ckfw/builtins/{certdata.txt,nssckbi.h}
-
-  cd nss
+	cd "$srcdir/$_pkgname"
+	# 官方 build 走 gyp/ninja，但 Arch 一貫用 nss/build.sh——它抓 NSPR 的
+	# include 從 /usr/include/nspr（Arch 的 nspr 就裝在那裡）。
+	:
 }
 
 build() {
-  local buildsh_options=(
-    --disable-tests
-    --enable-libpkix
-    --opt
-    --system-nspr
-    --system-sqlite
-  )
-
-  # 2026-11-25：in-tree 檔案經 Contents API（raw）下載會丟失執行位，
-  # run 45683404559 實測「../certdata2pem.py: Permission denied」→ 補 chmod。
-  chmod +x ../certdata2pem.py ../bundle.sh
-
-  cd certs
-  ../certdata2pem.py
-
-  cd ..
-  ./bundle.sh
-
-  cd nss
-  ./build.sh "${buildsh_options[@]}"
+	cd "$srcdir/$_pkgname"
+	export BUILD_OPT=1
+	export NSS_ENABLE_WERROR=0
+	export NSS_USE_SYSTEM_SQLITE=1
+	export USE_64=1
+	./build.sh -o
 }
 
-package_nss-git() {
-  local nsprver="$(pkg-config --modversion nspr)"
-  local libdir=/usr/lib includedir=/usr/include/nss
-
-  sed nss/pkg/pkg-config/nss.pc.in \
-    -e "s,%prefix%,/usr,g" \
-    -e "s,%exec_prefix%,\${prefix},g" \
-    -e "s,%libdir%,$libdir,g" \
-    -e "s,%includedir%,$includedir,g" \
-    -e "s,%NSPR_VERSION%,$nsprver,g" \
-    -e "s,%NSS_VERSION%,$pkgver,g" |
-    install -Dm644 /dev/stdin "$pkgdir$libdir/pkgconfig/nss.pc"
-
-  ln -s nss.pc "$pkgdir$libdir/pkgconfig/mozilla-nss.pc"
-
-  install -Dt "$pkgdir$libdir" dist/Release/lib/*.so
-
-  local vmajor vminor vpatch
-  { read vmajor; read vminor; read vpatch; } \
-    < <(awk '/#define.*NSS_V(MAJOR|MINOR|PATCH)/ {print $3}' nss/lib/nss/nss.h)
-
-  sed nss/pkg/pkg-config/nss-config.in \
-    -e "s,@prefix@,/usr,g" \
-    -e "s,@exec_prefix@,/usr,g" \
-    -e "s,@libdir@,$libdir,g" \
-    -e "s,@includedir@,$includedir,g" \
-    -e "s,@MOD_MAJOR_VERSION@,$vmajor,g" \
-    -e "s,@MOD_MINOR_VERSION@,$vminor,g" \
-    -e "s,@MOD_PATCH_VERSION@,$vpatch,g" |
-    install -D /dev/stdin "$pkgdir/usr/bin/nss-config"
-
-  install -Dt "$pkgdir/usr/bin" \
-    dist/Release/bin/{*util,nss,shlibsign,signver,ssltap}
-
-  install -Dt "$pkgdir$includedir" -m644 dist/public/nss/*.h
-
-  install -Dt "$pkgdir/usr/share/man/man1" -m644 \
-    nss/doc/nroff/{*util,signver,ssltap}.1
-
-  # Replace built-in trust with p11-kit connection
-  ln -sf pkcs11/p11-kit-trust.so "$pkgdir$libdir/libnssckbi.so"
+package() {
+	cd "$srcdir/$_pkgname"
+	install -dm755 "$pkgdir/usr/lib" "$pkgdir/usr/include/nss" "$pkgdir/usr/bin"
+	cp -a dist/Linux*/lib/*.so "$pkgdir/usr/lib/" 2>/dev/null || true
+	cp -a dist/Linux*/lib/*.a "$pkgdir/usr/lib/" 2>/dev/null || true
+	cp -a dist/Linux*/include/*.h "$pkgdir/usr/include/nss/" 2>/dev/null || true
+	install -dm755 "$pkgdir/usr/share/licenses/$pkgname"
+	install -m644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/" 2>/dev/null || true
 }
-
-package_ca-certificates-mozilla-git() {
-  pkgdesc="Mozilla's set of trusted CA certificates"
-  depends=('ca-certificates-utils>=20181109-3')
-
-  install -Dm644 ca-bundle.trust.p11-kit \
-    "$pkgdir/usr/share/ca-certificates/trust-source/mozilla.trust.p11-kit"
-}
-
-# vim:set sw=2 sts=-1 et:

@@ -1186,5 +1186,15 @@
     "repo_name": "libxres",
     "variant": "none",
     "in_tree": true
+  },
+  {
+    "key": "nss-git",
+    "repo_name": "nss-git",
+    "variant": "none"
+  },
+  {
+    "key": "ca-certificates-git",
+    "repo_name": "ca-certificates-git",
+    "variant": "none"
   }
 ]

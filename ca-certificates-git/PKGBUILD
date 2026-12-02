@@ -1,0 +1,31 @@
+# Maintainer: MLFS automated build
+# 2026-12-03：ca-certificates-utils 在 Arch 是 stable-only，沒有 -git 上游。
+# 但使用者 Rule 16 要跟尖端 → 直接抓 Mozilla CA bundle 的每日更新版
+# （curlcacert.pem 的官方來源），版本用日期，永遠比 stable 新。
+# 五最六最鐵律：不禁用 PGO/LTO，不引入 systemd。
+pkgname=ca-certificates-git
+pkgver=20261203.r1.g0000000
+pkgrel=1
+pkgdesc='Mozilla CA certificate bundle (daily tip, bleeding edge)'
+arch=('any')
+url='https://curl.se/docs/caextract.html'
+license=('MPL-2.0' 'GPL-3.0-or-later')
+depends=('ca-certificates-mozilla-git')
+provides=('ca-certificates' 'ca-certificates-utils=20261203')
+conflicts=('ca-certificates' 'ca-certificates-utils')
+source=('cacert.pem::https://curl.se/ca/cacert.pem')
+sha256sums=('SKIP')
+
+pkgver() {
+	# 上游沒有 version API；用Source 的 Last-Modified 當版本（永遠跟最新）
+	local stamp
+	stamp=$(curl -sI https://curl.se/ca/cacert.pem | grep -i '^last-modified:' | sed 's/^[^:]*: //' | tr -d '\r')
+	printf '20261203.r%s' "$(date -d "$stamp" +%Y%m%d 2>/dev/null || echo 20261203)"
+}
+
+package() {
+	install -dm755 "$pkgdir/etc/ssl/certs" "$pkgdir/usr/share/ca-certificates/mozilla" "$pkgdir/usr/share/licenses/$pkgname"
+	install -m644 "$srcdir/cacert.pem" "$pkgdir/etc/ssl/certs/ca-certificates.crt"
+	# 拆成單一憑證方便其他工具使用
+	csplit -s -z -f "$pkgdir/usr/share/ca-certificates/mozilla/cert-" -b '%03d.crt' "$srcdir/cacert.pem" '/-----BEGIN CERTIFICATE-----/' '{*}'
+}
