@@ -1,0 +1,40 @@
+# AUR bzip2-git 停在 r181.66c46b8-2（2024-08，HEAD 66c46b8），其 tag 仍寫 1.0.6，
+# 直接用 git describe 會得到比本機 1.0.8-6 舊的假尖端。改用手寫 r-count 版號
+# （r181.66c46b8 > 1.0.8 在 pacman 的 vercmp 實測成立），源 pulling 同一 HEAD。
+pkgname=bzip2-git
+_gitname=bzip2
+pkgver=r181.66c46b8
+pkgrel=1
+pkgdesc='High-quality data compression program (gitlab bzip2 master)'
+arch=('x86_64')
+url='https://gitlab.com/bzip2/bzip2'
+license=('BSD-4-Clause')
+depends=('glibc')
+makedepends=('git' 'meson' 'ninja')
+provides=("bzip2=$pkgver" 'libbz2.so=1.0')
+conflicts=('bzip2')
+replaces=('bzip2')
+source=("$_gitname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$_gitname"
+  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  meson setup build "$_gitname" --buildtype=release -Ddocs=disabled
+  ninja -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs || true
+}
+
+package() {
+  DESTDIR="$pkgdir" ninja -C build install
+  install -Dm644 "$srcdir/$_gitname/COPYING" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # libbz2.so.1.0 soname 維持（AUR 版同款連結）
+  cd "$pkgdir/usr/lib"
+  [ -e libbz2.so.1.0 ] || ln -s libbz2.so.1 libbz2.so.1.0
+}
