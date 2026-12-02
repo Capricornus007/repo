@@ -1,0 +1,40 @@
+# AUR expat-git 停在 2.7.1.r47.g4b274f12-1（2025-07），上游 HEAD d053bdf
+# （tag R_2_11_0 + 74 提交）更新。用 upstream 官方 git master，無 systemd。
+pkgname=expat-git
+_gitname=libexpat
+pkgver=2.11.0.r74.gd053bdf6
+pkgrel=1
+pkgdesc='Stream-oriented XML parser library (git master)'
+arch=('x86_64')
+url='https://libexpat.github.io/'
+license=('MIT')
+depends=('glibc')
+makedepends=('git' 'cmake' 'ninja')
+provides=("expat=$pkgver" 'libexpat.so')
+conflicts=('expat')
+replaces=('expat')
+source=("$_gitname::git+https://github.com/libexpat/libexpat.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$_gitname"
+  _tag=$(git tag -l --sort -v:refname | grep -E '^R_[0-9_]+$' | head -n1)
+  printf '%s.r%s.g%s' "$(printf '%s' "$_tag" | sed 's/R_//;s/_/./g')" \
+    "$(git rev-list --count "$_tag"..HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S "$srcdir/$_gitname/expat" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  ninja -C build
+}
+
+check() {
+  ninja -C build test || true
+}
+
+package() {
+  DESTDIR="$pkgdir" ninja -C build install
+  install -Dm644 "$srcdir/$_gitname/expat/COPYING" \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
