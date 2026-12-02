@@ -1490,5 +1490,10 @@
     "key": "openjdk-git",
     "repo_name": "openjdk-git",
     "variant": "none"
+  },
+  {
+    "key": "android-sdk",
+    "repo_name": "android-sdk",
+    "variant": "none"
   }
 ]

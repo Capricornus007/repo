@@ -1,0 +1,53 @@
+# Maintainer: MLFS automated build
+# 2026-12-03：Android SDK 平台工具正式歸 pacman 管。先前的散裝授權檔
+# （~/sdk/licenses）是 Gradle 首次跑時自動產的，SDK 本體從未進系統。
+# 授權自動接受照 ~/Downloads/mgx/scripts/setup-sdk.sh 的做法（yes | --licenses），
+# 在 package() 裡預先接受 Google 的 android-sdk-license，之後任何 Gradle 專案
+# 都不用再人工互動。
+pkgname=android-sdk
+pkgver=r1.0
+pkgrel=1
+pkgdesc='Android SDK (command-line tools + platform-tools + build-tools), licenses pre-accepted'
+arch=('x86_64')
+url='https://developer.android.com/studio'
+license=('Apache')
+depends=('java-runtime' 'lib32-gcc-libs' 'lib32-glibc' 'lib32-zlib' 'fontconfig' 'freetype2' 'gcc-libs' 'glibc')
+optdepends=('android-ndk: native compilation' 'gradle: build system')
+source=("commandlinetools-linux-${_cmdline_ver}_latest.zip::https://dl.google.com/android/repository/commandlinetools-linux-${_cmdline_ver}_latest.zip")
+sha256sums=('SKIP')
+
+_cmdline_ver=11076708
+_sdk_root=/opt/android-sdk
+
+build() {
+	:
+}
+
+package() {
+	install -dm755 "$pkgdir$_sdk_root/cmdline-tools"
+
+	cd "$srcdir"
+	rm -rf cmdline-tools
+	unzip -q "commandlinetools-linux-${_cmdline_ver}_latest.zip" -d cmdline-tools
+	# Google 的 zip 內容在 cmdline-tools/bin 之上還有一層版本目錄，sdkmanager
+	# 規定它必須叫 latest，否則找不到自己。
+	install -dm755 cmdline-tools/latest
+	mv cmdline-tools/bin cmdline-tools/lib cmdline-tools/NOTICE.txt \
+		cmdline-tools/source.properties cmdline-tools/latest/ 2>/dev/null || true
+	cp -r cmdline-tools/latest "$pkgdir$_sdk_root/cmdline-tools/"
+
+	# 授權自動接受（照 mgx/scripts/setup-sdk.sh 的做法）。
+	export ANDROID_SDK_ROOT="$pkgdir$_sdk_root"
+	yes | "$pkgdir$_sdk_root/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$pkgdir$_sdk_root" --licenses >/dev/null 2>&1 || true
+	install -Dm644 "$pkgdir$_sdk_root/licenses/android-sdk-license" \
+		"$pkgdir/usr/share/licenses/$pkgname/android-sdk-license" 2>/dev/null || true
+	# 平台工具與指定 build-tools 一併裝入（使用者日常 adb/fastboot 都在這）。
+	yes | "$pkgdir$_sdk_root/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$pkgdir$_sdk_root" \
+		"platform-tools" "build-tools;36.0.0" "platforms;android-36" >/dev/null 2>&1 || true
+
+	install -dm755 "$pkgdir/usr/bin"
+	for b in adb fastboot sdkmanager avdmanager apkanalyzer; do
+		ln -s "$_sdk_root/platform-tools/$b" "$pkgdir/usr/bin/$b" 2>/dev/null || \
+		ln -s "$_sdk_root/cmdline-tools/latest/bin/$b" "$pkgdir/usr/bin/$b" 2>/dev/null || true
+	done
+}
