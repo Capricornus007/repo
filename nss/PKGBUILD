@@ -1,0 +1,118 @@
+# in-tree 維護（2026-12-03）：本倉 feed 缺失包的補建。
+#
+# 上游 = Arch 官方（pkgbase=nss，3.134.1 穩定版）。Arch 打包成
+#   nss + ca-certificates-mozilla 兩顆；後者只是把 nss 原始碼裡的
+#   certdata 轉成 p11-kit 檔案、並 depends ca-certificates-utils
+#   ——那個 Provider 包不在本 feed 的鏈上，helium-browser-bin 需要的
+#   是裸名 nss，所以簡化成單體 nss（ht-feeding 慣例）。
+#
+# ⚠️ 零 systemd 鐵律相關：Arch 版 build() 沒有 -journald/systemd 參數，
+#   產物也不裝任何 systemd 單元（NSS 是純密碼學庫）。
+#   CI 的 certdata2pem.py 執行權限由 build-packages.yml 的專用 step 補。
+
+# Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+# Contributor: Jan de Groot <jgc@archlinux.org>
+
+pkgbase=nss
+pkgname=nss
+pkgver=3.134
+pkgrel=1
+pkgdesc="Network Security Services"
+url="https://firefox-source-docs.mozilla.org/security/nss/index.html"
+arch=(x86_64)
+license=(MPL-2.0)
+depends=(
+  glibc
+  libgcc
+  libstdc++
+  nspr
+  p11-kit
+  sh
+  sqlite
+)
+makedepends=(
+  gyp
+  mercurial
+  perl
+  python
+)
+source=(
+  "hg+https://hg.mozilla.org/projects/nss#tag=NSS_${pkgver//./_}_RTM"
+  bundle.sh
+  certdata2pem.py
+)
+b2sums=('83a82d2ddb3275859e32128c085ef12a94c1de28b293ca38961c8e68fdbc1df82abc5a22ab45b7d29e4bf30c29d3f5c5cbed2c4de46cfe795c270c8cc2ce7bff'
+        '4be5dd836c844fdd7b63302a6994d62149082c3bc81eef70f373f416fed80a61a923960e4390d1c391b81ab01b409370d788818a30ffdd3a4ed467b670f990f6'
+        '6bb59dcc9289916dcbf8fb6d73db0c0cd7582dc12a3aa4e8be19ec62c9ede65fdd9470a2d92ec5a114506b78d2d21b8ae0a1b45a17dc1f90f7d75434a93da510')
+
+prepare() {
+  mkdir -p certs
+  ln -srft certs nss/lib/ckfw/builtins/{certdata.txt,nssckbi.h}
+
+  cd nss
+}
+
+build() {
+  local buildsh_options=(
+    --disable-tests
+    --enable-libpkix
+    --opt
+    --system-nspr
+    --system-sqlite
+  )
+
+  cd certs
+  ../certdata2pem.py
+
+  cd ..
+  ./bundle.sh
+
+  cd nss
+  ./build.sh "${buildsh_options[@]}"
+}
+
+package() {
+  local nsprver="$(pkg-config --modversion nspr)"
+  local libdir=/usr/lib includedir=/usr/include/nss
+
+  sed nss/pkg/pkg-config/nss.pc.in \
+    -e "s,%prefix%,/usr,g" \
+    -e "s,%exec_prefix%,\${prefix},g" \
+    -e "s,%libdir%,$libdir,g" \
+    -e "s,%includedir%,$includedir,g" \
+    -e "s,%NSPR_VERSION%,$nsprver,g" \
+    -e "s,%NSS_VERSION%,$pkgver,g" |
+    install -Dm644 /dev/stdin "$pkgdir$libdir/pkgconfig/nss.pc"
+
+  ln -s nss.pc "$pkgdir$libdir/pkgconfig/mozilla-nss.pc"
+
+  install -Dt "$pkgdir$libdir" dist/Release/lib/*.so
+
+  local vmajor vminor vpatch
+  { read vmajor; read vminor; read vpatch; } \
+    < <(awk '/#define.*NSS_V(MAJOR|MINOR|PATCH)/ {print $3}' nss/lib/nss/nss.h)
+
+  sed nss/pkg/pkg-config/nss-config.in \
+    -e "s,@prefix@,/usr,g" \
+    -e "s,@exec_prefix@,/usr,g" \
+    -e "s,@libdir@,$libdir,g" \
+    -e "s,@includedir@,$includedir,g" \
+    -e "s,@MOD_MAJOR_VERSION@,$vmajor,g" \
+    -e "s,@MOD_MINOR_VERSION@,$vminor,g" \
+    -e "s,@MOD_PATCH_VERSION@,$vpatch,g" |
+    install -D /dev/stdin "$pkgdir/usr/bin/nss-config"
+
+  install -Dt "$pkgdir/usr/bin" \
+    dist/Release/bin/{*util,nss,shlibsign,signver,ssltap}
+
+  install -Dt "$pkgdir$includedir" -m644 dist/public/nss/*.h
+
+  install -Dt "$pkgdir/usr/share/man/man1" -m644 \
+    nss/doc/nroff/{*util,signver,ssltap}.1
+
+  # Replace built-in trust with p11-kit connection
+  ln -sf pkcs11/p11-kit-trust.so "$pkgdir$libdir/libnssckbi.so"
+}
+
+
+# vim:set sw=2 sts=-1 et:
