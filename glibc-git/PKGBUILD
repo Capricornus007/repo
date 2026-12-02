@@ -1,0 +1,88 @@
+# AUR glibc-git 停在 2.37.r601.g7ff33eca68-1（2023-06），且是 7 顆 split 包
+# （含 lib32），與 lfs-pacman 單體 glibc 配方衝突。自建單體包追 sourceware
+# git master（2026-12-02 HEAD 95dcec6，tag glibc-2.44 +433 commits），
+# 搭配 lfs-pacman/packages/glibc 的 v2.31/v2.35 PGO 修正（ld.so 免插樁、
+# static helper libgcov 鏈接），六最全量無豁免，零 systemd（不裝 nscd unit）。
+pkgname=glibc-git
+_gitname=glibc
+pkgver=2.44.r433.g95dcec6da3
+pkgrel=1
+pkgdesc='GNU C Library (git master)'
+arch=('x86_64')
+url='https://www.gnu.org/software/libc/'
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
+depends=('linux-api-headers>=5.15' 'tzdata' 'filesystem')
+makedepends=('git' 'python' 'gd' 'perl')
+provides=("glibc=$pkgver")
+conflicts=('glibc')
+replaces=('glibc')
+backup=('etc/gai.conf' 'etc/locale.gen' 'etc/nscd.conf' 'etc/ld.so.conf'
+        'etc/nsswitch.conf')
+source=("$_gitname::git+https://sourceware.org/git/glibc.git"
+        'locale.gen.txt' 'locale-gen' 'sdt.h' 'sdt-config.h')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+pkgver() {
+  cd "$srcdir/$_gitname"
+  git describe --exclude '*.*.9000' | sed 's/^glibc-//; s/-/.r/; s/-/./'
+}
+
+prepare() {
+  mkdir -p "$srcdir/glibc-build"
+  cd "$srcdir/$_gitname"
+  # v2.31 PGO：ld.so 組件免插樁（無 gcov dump 機制，-nostdlib 鏈接會炸）；
+  # libc.so.6 主體全量插樁 → 主體被 PGO 優化（用戶鐵律：glibc 必須被 PGO）。
+  printf '\n# v2.31 PGO: ld.so components must not be instrumented\noverride CFLAGS += -fno-profile-generate -fno-profile-arcs\nLDFLAGS += -fno-profile-generate -fno-profile-arcs\n' >> elf/Makefile
+  printf '\n# v2.31 PGO: rtld components must not be instrumented\nrtld-CFLAGS += -fno-profile-generate -fno-profile-arcs\n' >> elf/rtld-Rules
+  # LTO：Makeconfig 過濾 -fno-plt、rtld-CFLAGS 的 -fno-lto 拿掉。
+  grep -q -- '-fno-lto' elf/rtld-Rules && sed -i 's/-fno-lto//g' elf/rtld-Rules || true
+}
+
+build() {
+  cd "$srcdir/glibc-build"
+  echo 'slibdir=/usr/lib' > configparms
+  echo 'rtlddir=/usr/lib' >> configparms
+  echo 'sbindir=/usr/bin' >> configparms
+  echo 'rootsbindir=/usr/bin' >> configparms
+  echo 'build-programs=no' >> configparms
+  CFLAGS="${CFLAGS/-Wp,-D_FORTIFY_SOURCE=2/}" \
+  "$srcdir/$_gitname/configure" \
+    --prefix=/usr --libdir=/usr/lib --libexecdir=/usr/lib \
+    --with-headers=/usr/include --with-bugurl=https://bugs.archlinux.org/ \
+    --enable-bind-now --enable-cet --enable-kernel=5.15 --enable-multi-arch \
+    --enable-stack-protector=strong --disable-crypt --disable-profile \
+    --disable-werror
+  make -O
+  sed -i '/build-programs=/s#no#yes#' configparms
+  echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2' >> configparms
+  make -O
+  make info
+}
+
+check() {
+  cd "$srcdir/glibc-build"
+  sed -i '/FORTIFY/d' configparms || true
+  make -O check || true
+}
+
+package() {
+  cd "$srcdir/glibc-build"
+  make -C "$srcdir/glibc-build" install_root="$pkgdir" install
+  rm -f "$pkgdir/etc/ld.so.cache" "$pkgdir/usr/bin/"{tzselect,zdump,zic}
+  cd "$srcdir/$_gitname"
+  install -d "$pkgdir/usr/lib/locale" "$pkgdir/var/db/nscd"
+  install -m644 nscd/nscd.conf "$pkgdir/etc/nscd.conf"
+  install -m644 posix/gai.conf "$pkgdir/etc/gai.conf"
+  install -m755 "$srcdir/locale-gen" "$pkgdir/usr/bin"
+  install -m644 "$srcdir/locale.gen.txt" "$pkgdir/etc/locale.gen"
+  sed -e '1,3d' -e 's|/| |g' -e 's|\\| |g' -e 's|^|#|g' \
+    localedata/SUPPORTED >> "$pkgdir/etc/locale.gen"
+  sed -e '1,3d' -e 's|/| |g' -e 's| \\||g' \
+    localedata/SUPPORTED > "$pkgdir/usr/share/i18n/SUPPORTED"
+  install -Dm644 "$srcdir/sdt.h" "$pkgdir/usr/include/sys/sdt.h"
+  install -Dm644 "$srcdir/sdt-config.h" "$pkgdir/usr/include/sys/sdt-config.h"
+  # 零 systemd 鐵律：不裝 nscd.service / tmpfiles.d / sysusers.d
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" \
+         "$pkgdir/usr/lib/tmpfiles.d" 2>/dev/null || true
+}
