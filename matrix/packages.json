@@ -1485,5 +1485,10 @@
     "repo_name": "tesseract-git",
     "variant": "none",
     "kind": "aur"
+  },
+  {
+    "key": "openjdk-git",
+    "repo_name": "openjdk-git",
+    "variant": "none"
   }
 ]
