@@ -3140,6 +3140,42 @@ jobs:
               exit 0
             fi
           fi
+          # ── gtk3-git：PKGBUILD 改了 depends 但產物檔名不變 → 通用判據看不見
+          # 2026-12-03 實測：gtk3-git 的 PKGBUILD 已經把 `-D tracker3=false` 加上、
+          # depends 裡的 tinysparql 拿掉，但 feed DB 的 Depends 欄位仍列 tinysparql。
+          # 原因是這顆有 pkgver()（-git 包），上方那段會把 pkgrel 重置為 1，而
+          # pkgver 只跟上游 HEAD 動 —— 上游沒換版 ⇒ 產物檔名一字不變 ⇒
+          # 「已在 release 裡」恆命中 ⇒ 永遠不重編，DB 裡的舊 depends 永遠醜在
+          # 那邊，使用者 `-Syu` 就一直被 tinysparql 這顆不在 feed 的包卡住。
+          # 這裡比「PKGBUILD 的 depends 集合」與「DB 裡的 DEPENDS 集合」：
+          # 單邊有對方沒有的名字就強制重建。資料來源是 feed DB（junlin03-aur 已掛成
+          # pacman 源，init env 那步 -Sy 過），不另抓 DB 檔。
+          if [ "$PKGBASE" = "gtk3-git" ]; then
+            # ⚠️ 必須濾掉 `lib*.so=x-64` 這種 soname 形式的依賴：它們是 makepkg 的
+            # autodeps 自動補的，**不是包名**（pacman -Si 也不會把它列成 Depends On），
+            # 把它算進去會讓兩邊永遠不相等 → 每小時白編一次。只比真實包名。
+            _pbd_deps=$(bash -c 'source ./PKGBUILD >/dev/null 2>&1
+                        for d in "${depends[@]:-}" "${makedepends[@]:-}"; do printf "%s\n" "$d"; done' \
+                        | sed -E "s/[<>=].*//" | sed -E "s/[[:space:]]//g" | grep -v '\.so' \
+                        | sort -u | grep -v '^$' || true)
+            _db_deps=$(pacman -Si gtk3-git 2>/dev/null | sed -n '/^Depends On/,/^$/p' \
+                       | tail -n +2 | tr ' ' '\n' | sed -E "s/[<>=].*//" | sed -E "s/[[:space:]]//g" \
+                       | grep -v '\.so' | sort -u | grep -v '^$' || true)
+            echo "gtk3-git depends 對照：PKGBUILD=[$(printf '%s' "$_pbd_deps" | tr '\n' ' ')] DB=[$(printf '%s' "$_db_deps" | tr '\n' ' ')]"
+            # 只比「有實質影響的」方向：DB 有、PKGBUILD 沒有（= 移除了一條依賴）
+            # 或 PKGBUILD 有、DB 沒有（= 新增一條依賴）。兩邊都視為漂移。
+            _drift=$(comm -3 <(printf '%s\n' "$_pbd_deps") <(printf '%s\n' "$_db_deps") || true)
+            if [ -n "$_drift" ]; then
+              echo ">> gtk3-git 的 depends 與 feed DB 不一致（$(printf '%s' "$_drift" | tr '\n' ' ')，強制重建"
+              {
+                echo "build=true"
+                echo "pkgver=$TARGET_PKGVER"
+                echo "pkgrel=$TARGET_PKGREL"
+                echo "pkgbase=$PKGBASE"
+              } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           if printf '%s\n' "$assets" | grep -q "^${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL}-"; then
             skip "${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL} 已在 release 里"
           fi
