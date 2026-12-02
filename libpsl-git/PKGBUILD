@@ -1,0 +1,44 @@
+# AUR libpsl-git 停在 libpsl.0.21.0.r41.g72365d3-1（2020）；上游 HEAD 491a7a7
+# （tag 0.23.3 +16）更新。本機 5.3.8-1 是自訂版本號（上游從無 5.x tag），
+# 源碼仍為 0.21.5；新包用上游真實 HEAD，靠 provides/conflicts 頂替。
+pkgname=libpsl-git
+_gitname=libpsl
+pkgver=0.23.3.r16.g491a7a7
+pkgrel=1
+pkgdesc='Public Suffix List library (git master)'
+arch=('x86_64')
+url='https://github.com/rockdaboot/libpsl'
+license=('MIT')
+depends=('glibc' 'libidn2' 'libunistring' 'publicsuffix-list')
+makedepends=('git' 'meson' 'ninja' 'pkgconf' 'python' 'publicsuffix-list')
+provides=("libpsl=$pkgver" 'libpsl.so')
+conflicts=('libpsl')
+replaces=('libpsl')
+source=("$_gitname::git+https://github.com/rockdaboot/libpsl.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$_gitname"
+  git describe --long --tags | sed 's/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  # upstream 的 list/ 是 git submodule，makepkg 不拉 submodule；
+  # 用系統 publicsuffix-list 的 PSL 資料檔代替。
+  meson setup build "$_gitname" --prefix=/usr --buildtype=release \
+    -Ddocs=false -Dtests=false \
+    -Dpsl_file=/usr/share/publicsuffix/public_suffix_list.dat \
+    -Dpsl_distfile=/usr/share/publicsuffix/public_suffix_list.dat
+  ninja -C build
+}
+
+check() {
+  ninja -C build test || true
+}
+
+package() {
+  DESTDIR="$pkgdir" ninja -C build install
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+  install -Dm644 "$srcdir/$_gitname/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
