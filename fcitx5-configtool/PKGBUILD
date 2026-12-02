@@ -10,7 +10,12 @@
 pkgname=fcitx5-configtool
 pkgver=5.1.16
 epoch=1
-pkgrel=3
+# 2026-12-03：feed 上 1:5.1.16-3 那份的 .MTREE 是毀損的（解壓出來是 gzip
+# 位元組流，不是 ASCII mtree header）→ pacman -Qkk 報錯、也無法驗證檔案樹。
+# 壓縮檔本身 sha256 與 feed DB 記錄一致，所以毀損位元組就在封裝內，必須
+# 重建覆蓋。版號沒動，所以抬 pkgrel 讓產物檔名改變、plan 的
+# 「已在 release 裡」判據失效，才會真的重編。
+pkgrel=4
 pkgdesc="Configuration Tool for Fcitx5"
 arch=('x86_64')
 url="https://github.com/fcitx/fcitx5-configtool"
