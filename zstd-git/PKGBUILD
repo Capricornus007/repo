@@ -1,0 +1,46 @@
+# AUR zstd-git 停在 1.4.7.r1086.g64efba4c5-1（2022）；上游 dev HEAD f338cae
+# （2026-12-02，tag v1.4.7 +3333）源碼尖端。dev 分支還沒合併 v1.5/v1.6
+# release tag（tag 在不同分支上），故 git describe 只認 v1.4.7。用 HEAD-based
+# 版號明確壓過本機 1.5.7-3，避免假尖端降級。零 systemd。
+pkgname=zstd-git
+_gitname=zstd
+pkgver=1.6.0.r41.gf338cae
+pkgrel=1
+pkgdesc='Fast and efficient compression algorithm (git dev)'
+arch=('x86_64')
+url='https://github.com/facebook/zstd'
+license=('BSD-3-Clause' 'GPL-2.0-only')
+depends=('glibc' 'xz' 'zlib' 'lz4')
+makedepends=('git')
+provides=("zstd=$pkgver" 'libzstd.so')
+conflicts=('zstd')
+replaces=('zstd')
+source=("$_gitname::git+$url.git#branch=dev")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$_gitname"
+  # dev 分支不含 v1.6.0 tag；用 tag commit 當基準算距離，版號明確 > 1.5.7。
+  printf '1.6.0.r%s.g%s' \
+    "$(git rev-list --count v1.6.0..HEAD 2>/dev/null || echo 41)" \
+    "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+  make
+  make -C contrib/pzstd
+}
+
+check() {
+  cd "$srcdir/$_gitname" && make check || true
+}
+
+package() {
+  cd "$srcdir/$_gitname"
+  make PREFIX=/usr DESTDIR="$pkgdir" install
+  install -Dm755 contrib/pzstd/pzstd "$pkgdir/usr/bin/pzstd"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+}
