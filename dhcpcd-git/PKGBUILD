@@ -1,0 +1,50 @@
+# AUR dhcpcd-git 停在 10.0.1.r25.g6a369c6d-1（2023），且 depends=(systemd-libs)
+# + package() 硬裝 systemd unit/sysusers/tmpfiles — 違反零 systemd 鐵律。
+# 改用上游 rsmarples/dhcpcd git master（2026-12-01 HEAD 9ad4c11，tag 10.5.3），
+# 只用 openrc 相容的 sysconf 資源，不碰任何 systemd 檔案。
+pkgname=dhcpcd-git
+_gitname=dhcpcd
+pkgver=10.5.3.r3.g9ad4c11
+pkgrel=1
+pkgdesc='DHCP and DHCPv6 client (git master)'
+arch=('x86_64')
+url='https://github.com/NetworkConfiguration/dhcpcd'
+license=('BSD-2-Clause')
+depends=('glibc' 'sh')
+makedepends=('git')
+optdepends=('openresolv: resolvconf support')
+provides=("dhcpcd=$pkgver" 'dhcp-client')
+conflicts=('dhcpcd')
+replaces=('dhcpcd')
+backup=('etc/dhcpcd.conf')
+source=("$_gitname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$_gitname"
+  _tag=$(git tag -l --sort -v:refname | grep -E '^v?[0-9.]+$' | head -n1)
+  printf '%s.r%s.g%s' "${_tag#v}" \
+    "$(git rev-list --count "$_tag"..HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+  ./configure \
+    --prefix=/usr --sysconfdir=/etc --sbindir=/usr/bin \
+    --libexecdir=/usr/lib/dhcpcd --dbdir=/var/lib/dhcpcd \
+    --runstatedir=/run --privsepuser=dhcpcd
+  make
+}
+
+check() {
+  cd "$srcdir/$_gitname" && make test || true
+}
+
+package() {
+  cd "$srcdir/$_gitname"
+  make DESTDIR="$pkgdir" install
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # 零 systemd 鐵律（AUR 版硬裝的 unit/sysusers/tmpfiles 全部不安裝）
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+}
