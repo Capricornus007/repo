@@ -105,7 +105,10 @@ build() {
     --with-lcms=system \
     --with-harfbuzz=system \
     --with-zlib=system \
-    --enable-unlimited-crypto
+    --enable-unlimited-crypto \
+    --with-extra-cflags="${CFLAGS} ${EXTRA_CFLAGS:-}" \
+    --with-extra-cxxflags="${CXXFLAGS} ${EXTRA_CXXFLAGS:-}" \
+    --with-extra-ldflags="${LDFLAGS} ${EXTRA_LDFLAGS:-}"
   # images（＝product-images）建出 build/linux-x86_64-server-release/images/jdk。
   # ⚠️ 沒有 `make install` 這個 target——實查 make/Main.gmk 的 ALL_TARGETS
   # 全部清單，install 從未列在裡面（只有 install-hsdis）；原版 PKGBUILD 的
