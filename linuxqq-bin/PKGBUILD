@@ -5,7 +5,7 @@
 #   最新 PKGBUILD 的 source URL 發現（AUR 維護者更新下載址比我們快），
 #   但 pkgver 一律以拆包所得 control Version 為準。
 pkgname=linuxqq-bin
-pkgver=3.2.35_54395
+pkgver=3.2.36_55123
 pkgrel=1
 epoch=5
 pkgdesc="New Linux QQ based on Electron（版本拆包檢測）"
@@ -20,8 +20,8 @@ options=(!strip !debug)
 
 # URL 結構: QQNT/<qqnt-ver>/beta/<md5-prefix>/linuxqq_<pkgver-with-dash>_<arch>.deb
 # 由 CI 更新（見 ci/deb-version.sh）；此處為當前上游最新版
-_qqnt=9.9.37
-_md5_prefix=816b3c79
+_qqnt=9.9.38
+_md5_prefix=c5991759
 _src_prefix="${pkgname%-bin}_${pkgver/_/-}"
 source_x86_64=("https://qqdl.gtimg.cn/qqfile/QQNT/${_qqnt}/beta/${_md5_prefix}/${_src_prefix}_amd64.deb")
 source_aarch64=("https://qqdl.gtimg.cn/qqfile/QQNT/${_qqnt}/beta/${_md5_prefix}/${_src_prefix}_arm64.deb")
