@@ -272,7 +272,7 @@ ac_add_options --enable-hardening
 ac_add_options --enable-optimize
 export CFLAGS="$CFLAGS -march=znver3 -mtune=znver3 -O3"
 export CXXFLAGS="$CXXFLAGS -march=znver3 -mtune=znver3 -O3"
-export RUSTFLAGS="-C target-cpu=znver3"
+export RUSTFLAGS="${RUSTFLAGS:--C target-cpu=znver3}"
 ac_add_options --enable-rust-simd
 ac_add_options --enable-linker=lld
 ac_add_options --disable-install-strip
