@@ -22,7 +22,23 @@
 set -eu
 
 if [ "${1:-}" = "artix" ]; then
-	echo "arch-mirrors: kind=artix，保留容器既有 mirrorlist"
+	# 原本這支只印一行就離開，容器自帶的 mirrorlist 原封不動。
+	# run 47134023081 實測：那個 mirrorlist 裡有死鏡像 → lib32-gstreamer-git
+	# 的「Artix 倉同步」連續 5 次 curl 404、整輪紅（發生在裝 lib32 依賴之前，
+	# 所以不是 multilib/lib32 的問題，是鏡像源本身）。
+	# 這些鏡像已逐顆實探過 /lib32/os/x86_64/lib32.db（HTTP 200，
+	# artix 的倉庫路徑是 <mirror>/$repo/os/$arch，與 Arch 的 $repo/os/$arch 同型）。
+	# 順序照 status.artixlinux.org 2026-12-03 的健康度（100% + 低延遲優先）。
+	printf '%s\n' \
+		'Server = https://mirror.keiminem.com/artix/$repo/os/$arch' \
+		'Server = https://mirror3.artixlinux.org/repos/$repo/os/$arch' \
+		'Server = https://tools.sphnet.in/mirror/artix/$repo/os/$arch' \
+		'Server = https://mirrors.lug.mtu.edu/artixlinux/$repo/os/$arch' \
+		'Server = https://artix-linux.mirrors.prairievoice.ca/$repo/os/$arch' \
+		'Server = https://mirror.sanin.dev/artix-linux/$repo/os/$arch' \
+		> /tmp/artix-mirrors.txt
+	echo "arch-mirrors: kind=artix，寫入 6 顆已實測健康的鏡像（含 [lib32]）"
+	cat /tmp/artix-mirrors.txt
 	exit 0
 fi
 
