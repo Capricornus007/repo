@@ -1274,5 +1274,17 @@
     "variant": "none",
     "kind": "aur",
     "in_tree": true
+  },
+  {
+    "key": "libstemmer-git",
+    "repo_name": "libstemmer-git",
+    "variant": "none",
+    "in_tree": true
+  },
+  {
+    "key": "qt5-base-git",
+    "repo_name": "qt5-base-git",
+    "variant": "none",
+    "in_tree": true
   }
 ]

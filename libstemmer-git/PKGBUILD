@@ -1,0 +1,60 @@
+# in-tree 維護（2026-12-03）：libstemmer 的 -git 尖端版。
+#
+# 上游 = snowball（https://snowballstem.org/），main 分支尖端追新版；
+# AUR 的 libstemmer-git/snowball-git 還停在 2.2.0.r2.g3f8581b（2021 年），
+# 比本倉穩定版 3.2.1 還舊，所以不照抄 AUR，直接追上游 main。
+# 本 feed 只缺執行庫（libpsl / Xapian 等靠 libstemmer.so=0-64 解依賴），
+# 按本倉慣例簡化成單體 libstemmer-git，不出 snowball 編譯器那顆。
+#
+# 零 systemd 鐵律：純 C 函式庫，與 systemd/elogind 沒有任何接觸面。
+# 五最六最：不打 !lto、不設 NO_PGO，由 CI 全量插樁 + LTO。
+
+pkgbase=libstemmer-git
+pkgname=libstemmer-git
+pkgver=3.2.1.r0.gdfa0d1823b
+pkgrel=1
+pkgdesc="Stemming library supporting several languages (git)"
+url="https://snowballstem.org/"
+arch=('x86_64')
+license=(BSD-3-Clause)
+depends=('glibc')
+makedepends=('git')
+provides=('libstemmer.so' 'libstemmer.so=0-64')
+conflicts=('libstemmer')
+source=(
+  "snowball::git+https://github.com/snowballstem/snowball.git"
+  "0001-Make-libstemmer-a-shared-library.patch"
+)
+sha256sums=('SKIP'
+            'f155d28520dd6c567033572fb53614ee06c78471a262bea6515fee6108984bff')
+
+pkgver() {
+  cd snowball
+  git describe --long --tags | sed -e 's/\([^-]*-g\)/r\1/' -e 's/-/./g' -e 's/^v//g'
+}
+
+prepare() {
+  cd snowball
+  git apply -3 ../0001-Make-libstemmer-a-shared-library.patch
+}
+
+build() {
+  cd snowball
+  make
+}
+
+# No check - needs external test data
+
+package() {
+  cd snowball
+
+  install -Dm644 include/libstemmer.h -t "$pkgdir/usr/include"
+
+  install -Dm644 libstemmer.so.0 "$pkgdir/usr/lib/libstemmer.so.0.0.0"
+  ln -s libstemmer.so.0.0.0 "$pkgdir/usr/lib/libstemmer.so.0"
+  ln -s libstemmer.so.0 "$pkgdir/usr/lib/libstemmer.so"
+
+  install -Dm644 COPYING -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+# vim:set sw=2 sts=-1 et:
