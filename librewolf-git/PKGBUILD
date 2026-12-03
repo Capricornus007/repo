@@ -128,6 +128,68 @@ prepare() {
 
   mv mozconfig ../mozconfig
 
+  # --- 完全移除內建擴充（uBlock Origin） ---
+  # 上游用 enterprise policies 讓 uBlock 跟著瀏覽器出貨
+  # （patches/custom-ubo-assets-bootstrap-location.patch + settings/distribution/policies.json）
+  grep -q '"uBlock0@raymondhill.net"' lw/policies.json \
+    || die "uBlock 安裝政策已不在 lw/policies.json，請確認上游檔案結構是否改變"
+
+  # a. ExtensionSettings 移除 uBlock 的安裝項目（保留萬用字元項目）。
+  #    不用 sed 刪行：項目是 JSON 陣列元素，刪行會留下尾逗號讓 JSON 壞掉。
+  python3 -B /dev/stdin <<'POLICYFIX' || die "移除 uBlock 安裝政策失敗"
+import json, sys
+
+path = "lw/policies.json"
+s = open(path, encoding="utf-8").read()
+start = s.find('            "uBlock0@raymondhill.net": {')
+if start < 0:
+    sys.stderr.write("anchor not found\n")
+    sys.exit(1)
+i = s.find("{", start)
+depth = 0
+while i < len(s):
+    if s[i] == "{":
+        depth += 1
+    elif s[i] == "}":
+        depth -= 1
+        if depth == 0:
+            i += 1
+            break
+    i += 1
+head = s[:start]
+tail = s[i:]
+if tail.lstrip().startswith("}"):
+    # uBlock 是最後一個元素：前一個元素結尾的分隔逗號要一起去掉
+    stripped = head.rstrip()
+    if stripped.endswith(","):
+        head = stripped[:-1]
+new = head + tail
+json.loads(new)
+open(path, "w", encoding="utf-8").write(new)
+POLICYFIX
+
+  # b. uBlock 資產 bootstrap 路徑的 API 注入（ext-storage.js）整段移除
+  grep -q 'assetsBootstrapLocation' toolkit/components/extensions/parent/ext-storage.js \
+    || die "ext-storage.js 已無 assetsBootstrapLocation，請確認上游改動"
+  sed -i '/const assetsBootstrapLocation = Services.prefs.getStringPref(/,/^            }$/d' \
+    toolkit/components/extensions/parent/ext-storage.js
+  grep -q 'assetsBootstrapLocation' toolkit/components/extensions/parent/ext-storage.js \
+    && die "ext-storage.js 仍有 assetsBootstrapLocation 殘留"
+
+  # c. librewolf.cfg 移除 uBO 資產 pref（5 行區塊）與工具列上的 uBlock 按鈕
+  sed -i '/^defaultPref($/{N;/librewolf\.uBO\.assetsBootstrapLocation/{N;N;N;d}}' lw/librewolf.cfg
+  sed -i 's/,"ublock0_raymondhill_net-browser-action"//g
+          s/"ublock0_raymondhill_net-browser-action",//g
+          s/,""]/]/g' lw/librewolf.cfg
+
+  grep -q 'uBlock0@raymondhill.net\|uBOAssets\|assetsBootstrapLocation\|ublock0_raymondhill' \
+    lw/policies.json lw/librewolf.cfg \
+    toolkit/components/extensions/parent/ext-storage.js \
+    && die "移除內建擴充失敗：還有殘留參照"
+  python3 -c "import json; json.load(open('lw/policies.json'))" \
+    || die "移除 uBlock 後 lw/policies.json 不是合法 JSON"
+  echo "已移除內建擴充 uBlock Origin（政策、資產注入、cfg pref、工具列按鈕）"
+
   cat >>../mozconfig <<END
 mk_add_options MOZ_OBJDIR=${PWD@Q}/obj
 
@@ -195,10 +257,6 @@ build() {
   # LTO needs more open files
   ulimit -n 4096
 
-  # temporarily disable ublock-origin, interferes with profiling
-  cp "lw/policies.json" "$srcdir/policies.json"
-  jq 'del(.policies.Extensions.Install)' "$srcdir/policies.json" > "lw/policies.json"
-
   # Do 3-tier PGO
   echo "Building instrumented browser..."
   cat >.mozconfig ../mozconfig - <<END
@@ -221,9 +279,6 @@ END
 
   echo "Removing instrumented browser..."
   ./mach clobber objdir
-
-  # reenable ublock-origin
-  cp "$srcdir/policies.json" "lw/policies.json"
 
   echo "Building optimized browser..."
   cat >.mozconfig ../mozconfig - <<END
