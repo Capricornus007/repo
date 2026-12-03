@@ -4,7 +4,7 @@
 #   唯一無法編入的是 python 腳本綁定（python 3.15 頭檔 _Py_STDC_VERSION
 #   與本核心 perf 原始碼不相容，屬選用擴充，不影響採樣/tracepoint）。
 pkgname=perf-git
-pkgver=7.3
+pkgver=7.3.7
 pkgrel=1
 pkgdesc="Linux performance analysis tools (tools/perf, 完整功能+六最)"
 arch=('x86_64')
