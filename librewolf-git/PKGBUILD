@@ -190,6 +190,73 @@ POLICYFIX
     || die "移除 uBlock 後 lw/policies.json 不是合法 JSON"
   echo "已移除內建擴充 uBlock Origin（政策、資產注入、cfg pref、工具列按鈕）"
 
+  # 驗證 cfg 仍是合法 autoconfig JS 語法（括號與引號配平）
+  python3 -B /dev/stdin <<'CFGCHECK' || die "librewolf.cfg 語法檢查失敗"
+import sys
+
+s = open("lw/librewolf.cfg", encoding="utf-8").read()
+depth = 0
+quote = None
+for ch in s:
+    if quote:
+        if ch == quote:
+            quote = None
+        continue
+    if ch in "'\"":
+        quote = ch
+    elif ch == "{":
+        depth += 1
+    elif ch == "}":
+        depth -= 1
+        if depth < 0:
+            sys.stderr.write("unbalanced braces\n")
+            sys.exit(1)
+if quote is not None or depth != 0:
+    sys.stderr.write("cfg is not balanced JS\n")
+    sys.exit(1)
+CFGCHECK
+
+  # --- 深淺色主題從 RFP 解耦 ---
+  # 詳細理由見下面追加進 lw/librewolf.cfg 的繁體中文註解。
+  grep -q '^defaultPref("privacy.resistFingerprinting", true);' lw/librewolf.cfg \
+    || die "RFP 區段錨點不存在，pref 無處可插"
+
+  cat >> lw/librewolf.cfg <<'LWDECOUPLE'
+
+/** 深淺色主題從 RFP 解耦（本倉客製，追加於 RFP 區段）。
+ * RFP 的 CSSPrefersColorScheme 目標會把 content 的 prefers-color-scheme 一律強制成 light，
+ * 讓使用者無法自訂深色/淺色/跟隨系統。這裡只把這一個 target 排除，其餘 RFP 混淆保護照樣生效。
+ *
+ * 實作方式為何不是 privacy.resistFingerprinting.overrides：
+ * 那個舊 pref 名在 Firefox 161 源碼裡已完全不存在（grep 全樹只有本檔提到它），寫了是死設定。
+ * Firefox 161 的唯一 overrides 機制是 privacy.fingerprintingProtection.overrides，
+ * 但本檔沒有（也不該）把 privacy.fingerprintingProtection 打開 —— 那會把 LibreWolf
+ * 從「完整 RFP」降級成「弱一截的 FPP」。因此正確解法是讓 CSS 層直接繞過：
+ * 把 content 的 prefers-color-scheme 設回預設的「跟隨系統」，等同把 RFP 的 color scheme
+ * 偽造整個無效化，而不動到其他任何 RFP target。
+ *   layout.css.prefers-color-scheme.content-override:
+ *     0 = 永遠深色, 1 = 永遠淺色, 2 = 自動（跟隨系統／browser 主題），預設值就是 2。
+ * 使用者仍可在設定介面或 librewolf.overrides.cfg 覆寫成 0/1。
+ * 設定介面對應項：browser/components/preferences/config/appearance.mjs
+ *   （id: layout.css.prefers-color-scheme-content-override）。
+ */
+defaultPref("layout.css.prefers-color-scheme.content-override", 2);
+/** 新世代 pref 前瞻設定：Firefox 161 已把 RFP 改名為 FPP
+ * （privacy.fingerprintingProtection + privacy.fingerprintingProtection.overrides），
+ * 但 LibreWolf 目前並未啟用 FPP 本體（只啟用 RFP），所以現在這行還沒在生效。
+ * 寫在這裡是為了等上游哪天真的啟用 FPP 時能自動銜接，不會變成死設定。
+ * 屆時會把 CSSPrefersColorScheme 從 FPP 的清單裡排除，效果等同上面那行。
+ */
+defaultPref(
+  "privacy.fingerprintingProtection.overrides",
+  "+AllTargets,-CSSPrefersColorScheme"
+);
+LWDECOUPLE
+
+  grep -q 'layout.css.prefers-color-scheme.content-override' lw/librewolf.cfg \
+    || die "深淺色解耦 pref 未成功寫入 librewolf.cfg"
+  echo "深淺色主題已從 RFP 解耦（content-override=2 跟隨系統 + FPP overrides 前瞻）"
+
   cat >>../mozconfig <<END
 mk_add_options MOZ_OBJDIR=${PWD@Q}/obj
 
