@@ -272,6 +272,11 @@ ac_add_options --enable-hardening
 ac_add_options --enable-optimize
 export CFLAGS="$CFLAGS -march=znver3 -mtune=znver3 -O3"
 export CXXFLAGS="$CXXFLAGS -march=znver3 -mtune=znver3 -O3"
+# RUSTFLAGS 不可無條件覆寫：CI 的兩段式 PGO 經由命令字串注入 -fprofile-generate
+# （RUSTFLAGS 進不了 su/setpriv 子進程，makepkg.conf 的 RUSTFLAGS+= 也進不去）。
+# 寫死會把插樁旗標頂掉 → C 端插了樁、Rust 端沒有 → 連結器報
+# `undefined symbol: __llvm_profile_instrument_target`（run 47196516226 實測，
+# 失敗於 webrender build script）。因此有注入就用 CI 的，沒有才退回 znver3。
 export RUSTFLAGS="${RUSTFLAGS:--C target-cpu=znver3}"
 ac_add_options --enable-rust-simd
 ac_add_options --enable-linker=lld
