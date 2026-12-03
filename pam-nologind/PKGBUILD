@@ -6,7 +6,7 @@
 # Contributor: judd <jvinet@zeroflux.org>
 
 pkgname=pam-nologind
-pkgver=1.7.3
+pkgver=1.7.4
 pkgrel=1
 pkgdesc="PAM without logind/elogind (sd-bus free, utmp fallback)"
 conflicts=("pam")
