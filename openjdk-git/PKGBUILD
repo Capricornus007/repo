@@ -119,7 +119,15 @@ build() {
   # 走 makepkg 出來的環境一定帶 --jobserver → 直接 Stop（run 46963899641
   # 實測死在 PreInit.gmk:84）。並行度已由 `--with-jobs` 帶入，不靠 -j。
   unset MAKEFLAGS
-  make images
+  # GitHub 免費 runner 有 pid/processes 上限（ulimit -u / cgroup pids.max），
+  # OpenJDK 的 make 是「一個 C++ 檔案一個子行程」：runner 4 核預設會一次開
+  # 4+ 個 cc1plus 加一堆 helper，撞到上限後 bash/xargs 報
+  # `fork: Resource temporarily unavailable`，hotspot-server-libs 就編不过
+  # （run 47037918424 實測 31 次、最終 ERROR: Build failed for target 'images'）。
+  # JOBS=1 讓整棵 make 樹單線程編譯（較慢但穩定，OpenJDK 的 make/Init.gmk
+  # 依 JOBS 決定並行度，--with-jobs 只是 configure 的資源估算）。
+  export JOBS=1
+  make images JOBS=1
 }
 
 check() {
