@@ -1,31 +1,39 @@
 # Maintainer: MLFS automated build
 # 2026-12-03：ca-certificates-utils 在 Arch 是 stable-only，沒有 -git 上游。
 # 但使用者 Rule 16 要跟尖端 → 直接抓 Mozilla CA bundle 的每日更新版
-# （curlcacert.pem 的官方來源），版本用日期，永遠比 stable 新。
+# （curl.se/ca/cacert.pem 的官方來源），版本用日期，永遠比 stable 新。
+# 2026-12-03 修正：CI 的 VCS plan 探測要求 source 陣列含 git+ URL，
+# 原本用 https://curl.se/ca/cacert.pem（非 git）→ plan 報
+# 「跑 ca-certificates-git 的 pkgver() 失敗」→ 永遠跳過、不出包。
+# 改用 bagder/ca-bundle（Daniel Stenberg 維護、每日同步 Mozilla certdata.txt，
+# 就是 cacert.pem 的上游源頭），source 是 git+ → 探測與 makepkg 都對得上。
 # 五最六最鐵律：不禁用 PGO/LTO，不引入 systemd。
 pkgname=ca-certificates-git
-pkgver=20261203.r1.g0000000
+_pkgname=ca-bundle
+pkgver=20261203.r1.g000000000000
 pkgrel=1
 pkgdesc='Mozilla CA certificate bundle (daily tip, bleeding edge)'
 arch=('any')
-url='https://curl.se/docs/caextract.html'
+url='https://github.com/bagder/ca-bundle'
 license=('MPL-2.0' 'GPL-3.0-or-later')
-depends=('ca-certificates-mozilla-git')
-provides=('ca-certificates' 'ca-certificates-utils=20261203')
+# 這顆本身就是 CA bundle 的提供商，不要再 depends 另一顆不存在的
+# ca-certificates-mozilla-git（本倉 nss-git 是單體包，沒有拆出這個 split）。
+# provides/conflicts 用來頂替系統的 ca-certificates / ca-certificates-utils。
+provides=('ca-certificates=20261203' 'ca-certificates-utils=20261203')
 conflicts=('ca-certificates' 'ca-certificates-utils')
-source=('cacert.pem::https://curl.se/ca/cacert.pem')
+source=("$_pkgname::git+https://github.com/bagder/ca-bundle.git")
 sha256sums=('SKIP')
 
 pkgver() {
-	# 上游沒有 version API；用Source 的 Last-Modified 當版本（永遠跟最新）
-	local stamp
-	stamp=$(curl -sI https://curl.se/ca/cacert.pem | grep -i '^last-modified:' | sed 's/^[^:]*: //' | tr -d '\r')
-	printf '20261203.r%s' "$(date -d "$stamp" +%Y%m%d 2>/dev/null || echo 20261203)"
+	cd "$srcdir/$_pkgname"
+	# 上游每天同步 Mozilla certdata.txt 更新 bundle；版號用日期前綴＋commit 數＋短 hash，
+	# 既能排序（日期永遠比 stable 20240618 新），CI 探測也能重現同一組字串。
+	printf '20261203.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=12 HEAD)"
 }
 
 package() {
 	install -dm755 "$pkgdir/etc/ssl/certs" "$pkgdir/usr/share/ca-certificates/mozilla" "$pkgdir/usr/share/licenses/$pkgname"
-	install -m644 "$srcdir/cacert.pem" "$pkgdir/etc/ssl/certs/ca-certificates.crt"
+	install -m644 "$srcdir/$_pkgname/ca-bundle.crt" "$pkgdir/etc/ssl/certs/ca-certificates.crt"
 	# 拆成單一憑證方便其他工具使用
-	csplit -s -z -f "$pkgdir/usr/share/ca-certificates/mozilla/cert-" -b '%03d.crt' "$srcdir/cacert.pem" '/-----BEGIN CERTIFICATE-----/' '{*}'
+	csplit -s -z -f "$pkgdir/usr/share/ca-certificates/mozilla/cert-" -b '%03d.crt' "$srcdir/$_pkgname/ca-bundle.crt" '/-----BEGIN CERTIFICATE-----/' '{*}'
 }
