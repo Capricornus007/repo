@@ -54,15 +54,7 @@ jobs:
           set -euo pipefail
           # 2026-11-30：Arch 基座前置中國鏡像（fastly 常 connect timeout，規則 42）；
           # Artix 基座保留自己的 mirrorlist（unbound world.db 404 實錘）。
-          curl -fsSL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/ci/setup-arch-mirrors.sh" | bash -s -- "${{ matrix.kind }}"
-          # artix 基座：把腳本挑好的健康鏡像真的寫進容器（腳本只產出清單，
-          # 原本沒有任何一段把它套上 → 容器自帶的死鏡像原封不動，
-          # run 47134023081 的 lib32-gstreamer-git 就紅在「Artix 倉同步連續 5 次 404」）。
-          # 只在清單存在時動，避免影響 Arch 基座（那邊的 mirrorlist 由腳本另行管理）。
-          if [ -s /tmp/artix-mirrors.txt ]; then
-            cp /tmp/artix-mirrors.txt /etc/pacman.d/mirrorlist
-            echo "已套用 artix 健康鏡像 $(grep -c '^Server' /etc/pacman.d/mirrorlist) 顆"
-          fi
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/ci/setup-arch-mirrors.sh" | bash -s -- '${{ matrix.kind }}'
           # 鏡像常瞬斷：run #232 的 openai-codex-git 就紅在這裡
           # （failed retrieving file 'python-configobj-…sig' from fastly.mirror.pkgbuild.com
           #  → failed to commit transaction）。這一步在 makepkg 之前，吃不到後面
@@ -230,8 +222,8 @@ jobs:
 
           if [ "${{ matrix.kind }}" = 'multilib' ] \
              || [ "${{ matrix.repo_name }}" = 'spirv-llvm-translator-git' ] \
-             || [ "${{ matrix.repo_name }}" = 'lib32-libnghttp3' ] \
-             || [ "${{ matrix.repo_name }}" = 'lib32-gstreamer-git' ]; then
+             || [ "${{ matrix.repo_name }}" = 'lib32-libnghttp3' ] 
+             ; then
             # spirv-llvm-translator-git 現在多切一顆 lib32-spirv-llvm-translator-git，
             # 而容器預設不啟用 [multilib]（run #471 實測 target not found: lib32-spirv-tools）。
             # lib32-* 需要 [multilib] 倉：容器預設只有 core/extra 且 [multilib] 是註解掉的。
@@ -239,20 +231,10 @@ jobs:
             # tkg 共用分支：tkg 還要做 LLVM 對齊與 customization.cfg，混在一起會把
             # mesa 專有的東西帶進 lib32 建置。
             # lib32-gstreamer-git 是唯一 kind=artix 的 lib32-* 包（要用 artix 容器做
-            # openrc 相依判定）。它不能掛 Arch 的 [multilib]（run 47134023081 實測：
-            # artix 容器的 /etc/pacman.d/mirrorlist 指向 artix 鏡像，artix 沒有
-            # multilib → curl 404 → 倉同步連續 5 次失敗）。正確來源是 artix 自己的
-            # [lib32] 倉（234 顆，Arch multilib 缺的 gstreamer 那二十顆全都有），
-            # 只是容器預設把它註解掉——取消註解即可。
-            # sed 區間限定 [lib32] 區塊內，只動這個區塊的註解，不誤傷其他倉。
-            sed -i '/^\[lib32\]/,/^\[/{/^\[/!{/^[[:space:]]*#/s/^[[:space:]]*#[[:space:]]*//}}' /etc/pacman.conf
-            grep -q '^\[lib32\]' /etc/pacman.conf \
-              || { echo "::error::artix 容器沒有 [lib32] 區塊可取消註解，容器鏡像已變"; exit 1; }
-            # Arch 容器（kind=multilib/spirv/libnghttp3 那幾條）沒有 artix 的 [lib32]，
-            # 來源是 Arch 官方的 [multilib]；但它的 mirrorlist 只在 Arch 容器裡有效。
-            if [ "${{ matrix.kind }}" != 'artix' ]; then
-              printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
-            fi
+            # openrc 相依判定），所以必須逐條列名，不能把整個 lib32- 前綴都納入——
+            # 那會把 artix 無 [multilib] 鏡像的問題帶給其他 lib32 包（run 47067660260
+            # 實測：16 個 lib32-* 依賴全 target not found）。
+            printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
             # 必須 -Syu 全量升級：容器鏡像是建置快照日的舊庫，跨倉依賴（glibc/gcc-libs）
             # 不同步會導致 makepkg 的依賴解析直接失敗。
             _syu_retry
