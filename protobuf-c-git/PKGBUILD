@@ -5,7 +5,7 @@
 # patch 腳本把引用換成相同數值的常量，六最由 CI 注入。
 pkgname=protobuf-c-git
 pkgver=1.5.2.r0.g4719fdd
-pkgrel=1
+pkgrel=2
 pkgdesc="Protocol Buffers implementation in C (git head + protoc 36 compat)"
 arch=('x86_64')
 url="https://github.com/protobuf-c/protobuf-c"
