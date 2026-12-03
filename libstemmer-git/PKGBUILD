@@ -11,7 +11,7 @@
 
 pkgbase=libstemmer-git
 pkgname=libstemmer-git
-pkgver=3.2.1.r0.gdfa0d1823b
+pkgver=3.2.1.r0.gdfa0d1823b8d
 pkgrel=1
 pkgdesc="Stemming library supporting several languages (git)"
 url="https://snowballstem.org/"
@@ -30,7 +30,21 @@ sha256sums=('SKIP'
 
 pkgver() {
   cd snowball
-  git describe --long --tags | sed -e 's/\([^-]*-g\)/r\1/' -e 's/-/./g' -e 's/^v//g'
+  # 版號格式對齊靜態 pkgver（3.2.1.r0.gdfa0d1823b）與本倉 nss-git／gstreamer-git
+  # 慣例：hash 恆 12 字元。不能只用 `git describe --abbrev=12`——git 的 abbrev 是
+  # 「至少 N 位」，歧異時會吐 13 位，字串與靜態值不同 → makepkg 每輪都判版本變了
+  # → 每 3 小時白編一次。改 describe 取 tag 與距離、再 cut 到剛好 12 字元。
+  _d=$(git describe --long --tags 2>/dev/null) || _d=""
+  if [ -n "$_d" ]; then
+    _tag=${_d%%-*}
+    _rest=${_d#*-}
+    _n=${_rest%%-*}
+    _h=$(git rev-parse HEAD | cut -c1-12)
+    printf '%s.r%s.g%s\n' "${_tag#v}" "$_n" "$_h"
+  else
+    # 無 tag 的極端情形：退回靜態寫死的 pkgver
+    printf '%s\n' "$pkgver"
+  fi
 }
 
 prepare() {
