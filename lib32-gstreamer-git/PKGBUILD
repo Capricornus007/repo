@@ -134,6 +134,35 @@ source=(
   'git+https://gitlab.freedesktop.org/gstreamer/gstreamer.git'
 )
 b2sums=('SKIP')
+
+# in-tree 修（2026-12-03）：本檔原本沒有 pkgver()，makepkg 永遠退回第 50 行寫死的
+# 佔位 1.29.2.1.r0.ge1edc090bc07 —— CI plan 步偵測「已在 release 裡」永不命中，
+# 每 3 小時白編一次。這套算法與 64 位元 gstreamer-git 逐字對齊（同一個上游倉、
+# 同一支 meson.build 版號來源、同一組 r-count 語意），差別只在 repo 目錄名要放
+# ${_gitrepo}=gstreamer（CI 只會把 clone 結果軟鏈到 ${pkgname}/${pkgname%-git}/
+# ${_pkgname}/${_gitname}/${_base}/${_gitrepo}/${_pkgbase}/${pkgbase} 這些名字）。
+pkgver() {
+  # ⚠️ 同 librime-git／gstreamer-git 的防禦：CI「更新校验和」那步的 updpkgsums
+  #    會把 BUILDDIR 換成 mktemp 目錄並在退出時刪掉，緊接著的
+  #    `makepkg --printsrcinfo` 仍要跑 pkgver() → 這時 `cd gstreamer` 落空、
+  #    git 直接 fatal 退出 128。所以先確認拿得到一個真的是 git 倉庫的位置，
+  #    全部找不到就沿用 PKGBUILD 寫死的 pkgver。
+  local d v
+  for d in "$_gitrepo" "$SRCDEST/$_gitrepo" "$srcdir/$_gitrepo"; do
+    [[ -d $d ]] && git -C "$d" rev-parse -q --verify HEAD >/dev/null 2>&1 && break
+    d=
+  done
+  if [[ -z $d ]]; then
+    printf '%s\n' "$pkgver"
+    return 0
+  fi
+  # 版號基準吃 meson.build 的 project(... version : 'X')，用 `git show HEAD:`
+  # 讀檔 → 裸倉庫（SRCDEST）也能取到，不依賴工作區。
+  v=$(git -C "$d" show HEAD:meson.build \
+      | sed -n "s/^[[:space:]]*version : '\([0-9.]*\)'.*/\1/p" | head -1)
+  [[ -z "$v" ]] && v=0.0.0
+  printf '%s.r%s.g%s\n' "$v" "$(git -C "$d" rev-list --count HEAD)" "$(git -C "$d" rev-parse --short=12 HEAD)"
+}
 # 源是未簽名的 monorepo HEAD（上游那份是 `?signed#tag=`，我們不釘 tag），
 # 所以這裡不列 validpgpkeys —— 沒有可驗的簽章，列了只會讓人以為有把關。
 #
