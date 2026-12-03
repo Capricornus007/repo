@@ -99,6 +99,11 @@ case "$stage" in
     # （CI 實測硬編路徑寫進去後錯誤依舊 → 該 .a 在容器裡是壞的 symlink）。
     # 若找到 Static 檔，直接用 -l 名稱；同時加 -L 指向 resource lib/linux。
     _rt_dir="$(clang -print-resource-dir 2>/dev/null)/lib/linux"
+    # 2026-12-04 診斷：印出實際狀態，一輪就能判定 env 有無到達 / 分支有無進入。
+    # 過去兩輪（47196516226、47215717732）log 裡 -lclang_rt.profile 零命中，
+    # 卻仍報 __llvm_profile_instrument_target undefined —— 若此分支真的進去過，
+    # runtime 庫應該要被連結才對。這個 echo 是根因定位的判讀點。
+    echo "::notice::pgo-build rust 段：_rt_dir=${_rt_dir} exists=$([ -d "$_rt_dir" ] && echo yes || echo no) RUSTFLAGS(before)=${RUSTFLAGS:-<empty>}"
     if [ -d "$_rt_dir" ]; then
       printf 'LDFLAGS+=" -L%s -lclang_rt.profile-x86_64"\n' "$_rt_dir" >> /etc/makepkg.conf
       # 2026-11-27（shard4 #121 librewolf 實錘）：Rust 的 build script
@@ -166,6 +171,7 @@ case "$stage" in
     fi
     # pass1 只編插樁樹、不出包(--noarchive)；去掉 -f(force 重建由 rm src/pkg 保證)。
     p1flags=$(printf '%s' "$flags" | sed -E 's/ -f([ ]|$)/ /g')
+    echo "::notice::pgo-build pass1：RUSTFLAGS=${RUSTFLAGS:-<empty>}"
     if ! (cd "$pkgdir" && run_makepkg "$p1flags --noarchive") 2>&1 | tee /tmp/makepkg-pgo-pass1.log; then
       cp "$CONF_BAK" /etc/makepkg.conf
       echo "::error::PGO pass1 插樁編譯失敗：${name}（六最無豁免，修源頭）"
