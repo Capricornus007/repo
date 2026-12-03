@@ -69,17 +69,21 @@ prepare() {
 build() {
   cd "$pkgname"
 
-  # 六最無豁免：Rust native 明確 fat LTO + bitcode。PGO Flags 由 CI 注入
-  # RUSTFLAGS/LDFLAGS，這裡用 :- 保留，不覆蓋也不開任何 NO_PGO 旁路。
-  export RUSTFLAGS="${RUSTFLAGS:-} -C lto=fat -C embed-bitcode=yes"
+  # 六最無豁免。Rust LTO 走 **profile**（Cargo.toml [profile.release] = lto=fat,
+  # codegen-units=1），不走 RUSTFLAGS 的 -C lto：後者對 rlib 依賴一律
+  # 「lto can only be run for executables, cdylibs and static library
+  # outputs」直接紅（run 46998163916 實測）。PGO 由 CI 兩段式注入
+  # RUSTFLAGS/LDFLAGS 的 link-arg，這裡用 :- 保留，不覆蓋也不開任何旁路。
+  export RUSTFLAGS="${RUSTFLAGS:-} -C embed-bitcode=yes"
 
   bun install
-  # 上游 rust-toolchain.toml 釘了具體 nightly；本倉 pi-coding-agent-git 在同一套
-  # codebase 上用 generic nightly 已驗證可行（較新的 nightly 向下相容），且避開
-  # 具體日期 toolchain 被 yank 的風險。RUSTUP_TOOLCHAIN 覆蓋 rust-toolchain.toml。
+  # 上游 rust-toolchain.toml 釘具體 nightly；用 RUSTUP_TOOLCHAIN 覆寫成 generic
+  # nightly（同 pi-coding-agent-git，較新 nightly 向下相容，且不會被 yank）。
   rustup install nightly
   rustup default nightly
   export RUSTUP_TOOLCHAIN=nightly
+  # release profile：fat LTO 在 link stage 生效，不碰 rlib。
+  export OMP_NATIVE_CARGO_PROFILE=release
   bun run build:native
   bun --cwd=packages/coding-agent run build
 
