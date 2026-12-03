@@ -106,9 +106,14 @@ build() {
     --with-harfbuzz=system \
     --with-zlib=system \
     --enable-unlimited-crypto \
-    --with-extra-cflags="${CFLAGS} ${EXTRA_CFLAGS:-}" \
-    --with-extra-cxxflags="${CXXFLAGS} ${EXTRA_CXXFLAGS:-}" \
-    --with-extra-ldflags="${LDFLAGS} ${EXTRA_LDFLAGS:-}"
+    # OpenJDK 自己管最佳化與安全 flag（configure 會 Ignoring CFLAGS，但
+    # --with-extra-* 會被吃）。系統 CFLAGS 的 -D_FORTIFY_SOURCE 在 -O3 下會
+    # 把 hotspot 的 strncpy 判成「可能不 NUL 結尾」而編不過（os_posix.cpp:294），
+    # -fstack-protector-strong 也與 hotspot 自帶保護重疊。這裡只透傳 PGO 插樁
+    # 需要的 profile flags，其餘系統 flag 一律不過去。
+    --with-extra-cflags="-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector ${EXTRA_CFLAGS:-}" \
+    --with-extra-cxxflags="-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector ${EXTRA_CXXFLAGS:-}" \
+    --with-extra-ldflags="${EXTRA_LDFLAGS:-}"
   # images（＝product-images）建出 build/linux-x86_64-server-release/images/jdk。
   # ⚠️ 沒有 `make install` 這個 target——實查 make/Main.gmk 的 ALL_TARGETS
   # 全部清單，install 從未列在裡面（只有 install-hsdis）；原版 PKGBUILD 的
