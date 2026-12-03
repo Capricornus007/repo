@@ -2,7 +2,10 @@
 # 2026-11-30：protobuf-c-git in-tree 化，為 protoc 36+ 補相容 patch。
 # 上游 protobuf-c 1.5.2 (4719fdd) 仍在用 FieldDescriptor::LABEL_* 枚舉，而 protobuf 36
 # 已把該 enum 移除（descriptor.h 的 enum Label 變文件註解）→ 編譯紅。
-# patch 腳本把引用換成相同數值的常量，六最由 CI 注入。
+# 2026-12-03：patch 邏輯內嵌 build()——CI workflow 會在 PKGBUILD 尾端追加另一個
+# prepare()，後定義覆蓋前定義，讓「prepare 呼叫 compat-patch.sh」永遠跑不到；
+# 加上 raw.githubusercontent CDN 可能快取舊 compat-patch.sh，故直接在 build() 做，
+# 不依賴 prepare() 與外部 patch 檔。六最由 CI 注入。
 pkgname=protobuf-c-git
 pkgver=1.5.2.r0.g4719fdd
 pkgrel=2
@@ -29,11 +32,61 @@ pkgver() {
 
 prepare() {
   cd "protobuf-c"
-  bash "$srcdir/compat-patch.sh"
+  # 注意：CI workflow 會在 PKGBUILD 尾端再追加一個 prepare()，後定義覆蓋此處，
+  # 因此真正的相容 patch 放在 build() 開頭，不依賴 prepare()。
+  true
 }
 
 build() {
   cd "protobuf-c"
+
+  # protobuf 36 相容 patch（直接內嵌，避開 prepare 被覆寫／patch 檔被 CDN 快取問題）。
+  # 上游 protobuf-c 1.5.2 仍用 FieldDescriptor::LABEL_* 與 label()；protobuf 36
+  # 移除 FieldDescriptorLite 型別、LABEL_* enum 與 label() 存取子。
+  local _cc="protoc-gen-c/c_bytes_field.cc protoc-gen-c/c_enum_field.cc protoc-gen-c/c_field.cc protoc-gen-c/c_helpers.cc protoc-gen-c/c_message_field.cc protoc-gen-c/c_primitive_field.cc protoc-gen-c/c_string_field.cc"
+
+  # 0) FieldDescriptorLite 型別已合併進 FieldDescriptor
+  sed -i 's/google::protobuf::FieldDescriptorLite/google::protobuf::FieldDescriptor/g' $_cc
+
+  # 1) LABEL_* 常量 -> compat 常數
+  sed -i 's/google::protobuf::FieldDescriptor::LABEL_REQUIRED/protobuf_c::compat::kLabelRequired/g' $_cc
+  sed -i 's/google::protobuf::FieldDescriptor::LABEL_OPTIONAL/protobuf_c::compat::kLabelOptional/g' $_cc
+  sed -i 's/google::protobuf::FieldDescriptor::LABEL_REPEATED/protobuf_c::compat::kLabelRepeated/g' $_cc
+
+  # 2) label()/Label() 存取子已移除 -> compat::FieldLabel(d)
+  sed -i 's/switch (descriptor_->label())/switch (protobuf_c::compat::FieldLabel(descriptor_))/g' $_cc
+  sed -i 's/switch (descriptor_->Label())/switch (protobuf_c::compat::FieldLabel(descriptor_))/g' $_cc
+  sed -i 's/descriptor_->Label() == protobuf_c::compat::/protobuf_c::compat::FieldLabel(descriptor_) == protobuf_c::compat::/g' $_cc
+  sed -i 's/GetLabelName(descriptor_->Label())/GetLabelName(protobuf_c::compat::FieldLabel(descriptor_))/g' $_cc
+  sed -i 's/descriptor_->label() == protobuf_c::compat::/protobuf_c::compat::FieldLabel(descriptor_) == protobuf_c::compat::/g' $_cc
+  sed -i 's/GetLabelName(descriptor_->label())/GetLabelName(protobuf_c::compat::FieldLabel(descriptor_))/g' $_cc
+
+  # 3) GetLabelName 參數型別 enum -> int
+  sed -i 's/GetLabelName(google::protobuf::FieldDescriptor::Label label)/GetLabelName(int label)/g' $_cc protoc-gen-c/c_helpers.h
+
+  # 4) compat.h 補常數與 helper
+  python3 -c '
+p = "protoc-gen-c/compat.h"
+s = open(p).read()
+anchor = "namespace protobuf_c {\n\nnamespace compat {\n"
+assert anchor in s, "compat.h anchor not found"
+shim = (
+    "\n// protobuf 36 相容：LABEL_* 常量與 label() 存取子整組移除。\n"
+    "// kLabel* 復刻舊 enum 數值；FieldLabel() 由 is_required()/is_repeated() 映射。\n"
+    "static const int kLabelOptional = 1;\n"
+    "static const int kLabelRequired = 2;\n"
+    "static const int kLabelRepeated = 3;\n"
+    "inline int FieldLabel(const google::protobuf::FieldDescriptor* d) {\n"
+    "  return d->is_required() ? kLabelRequired : (d->is_repeated() ? kLabelRepeated : kLabelOptional);\n"
+    "}\n"
+)
+s = s.replace(anchor, anchor + shim, 1)
+open(p, "w").write(s)
+'
+  # 驗收：不該再有 FieldDescriptorLite 或未替換的 LABEL_ 命名空間
+  grep -rq 'FieldDescriptorLite' $_cc && { echo "::error::protobuf-c-git FieldDescriptorLite 殘留"; return 1; }
+  grep -rq 'FieldDescriptor::LABEL_' $_cc && { echo "::error::protobuf-c-git LABEL_ 常數殘留"; return 1; }
+
   ./autogen.sh
   CFLAGS="$CFLAGS -ffat-lto-objects" \
   CXXFLAGS="$CXXFLAGS -ffat-lto-objects" \
