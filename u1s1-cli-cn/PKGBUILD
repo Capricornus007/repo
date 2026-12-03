@@ -5,7 +5,7 @@
 # 用户实证：GUI 版 deb 在 /releases/app/latest/deb；CLI 版 tarball 在 /releases/u1s1-cli-{VER}-linux-x64.tar.gz，
 #     版本号从 /releases/LATEST 取（同样要浏览器 UA）。
 pkgname=u1s1-cli-cn
-pkgver=1.20.2
+pkgver=1.21.2
 pkgrel=1
 pkgdesc='u1s1 AI agent CLI (中国站版，自带 node 运行时，零 systemd 依赖)'
 arch=(x86_64)
