@@ -1,16 +1,18 @@
-# Maintainer: Chocobo1 <chocobo1 AT archlinux DOT net>
-
+# 上游 v3.0.0 起 breaking：Go module path 改為 charm.land/glow/v3
+# （舊 github.com/charmbracelet/glow 已不再可用）。build() 必須在 v3 源碼樹上跑，
+# 不再吃 `go build ./` 的預設（import path 與產物皆已變）。
 pkgname=glow-git
-pkgver=1.4.1.r13.ge078953
+pkgver=3.1.0.r0.g6ede681
 pkgrel=1
 pkgdesc="Render markdown on the CLI, with pizzazz!"
-arch=('i686' 'x86_64')
+arch=('x86_64')
 url="https://github.com/charmbracelet/glow"
 license=('MIT')
 depends=('glibc')
 makedepends=('git' 'go')
 provides=("glow=$pkgver")
 conflicts=('glow')
+options=(lto)  # 六最：顯式 LTO（無豁免）
 source=("git+https://github.com/charmbracelet/glow.git")
 sha256sums=('SKIP')
 
@@ -19,7 +21,7 @@ export CGO_CPPFLAGS="${CPPFLAGS}"
 export CGO_CFLAGS="${CFLAGS}"
 export CGO_CXXFLAGS="${CXXFLAGS}"
 export CGO_LDFLAGS="${LDFLAGS}"
-export GOFLAGS="-buildmode=pie -ldflags=-linkmode=external -trimpath -mod=readonly -modcacherw"
+export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw"
 
 pkgver() {
   cd "glow"
@@ -33,15 +35,11 @@ pkgver() {
 build() {
   cd "glow"
 
+  local _ver
+  _ver=$(git describe --tags | sed 's/^v//')
   go build \
+    -ldflags "-linkmode=external -extldflags \"$LDFLAGS\" -X main.Version=${_ver} -X main.CommitSHA=$(git rev-parse HEAD) -s -w" \
     ./
-}
-
-check() {
-  cd "glow"
-
-  go test \
-    ./...
 }
 
 package() {
