@@ -37,7 +37,7 @@ optdepends=('qt5-svg: to use SVG icon themes'
 conflicts=('qtchooser' 'qt5-base')
 groups=('qt5')
 _pkgfqn=qtbase
-source=(kde-$_pkgfqn::git+https://invent.kde.org/qt/qt/$_pkgfqn#branch=kde/5.15
+source=($_pkgfqn::git+https://invent.kde.org/qt/qt/$_pkgfqn#branch=kde/5.15
         0001-QSslCertificate-remove-manual-parsing-code-for-ASN.1.patch
         0002-Update-sources-to-support-OpenSSL-4.patch
         qmake-cflags.patch
@@ -49,12 +49,12 @@ sha256sums=('SKIP'
             '4abc22150fa3e06b2fdcec32146abc9be4e316692aa4d5bd5aa53b4b726783fa')
 
 pkgver() {
-  cd kde-$_pkgfqn
+  cd "$_pkgfqn"
   echo "$_basever+kde+r$(git rev-list --count v${_basever}-lts-lgpl..HEAD)" | sed -e 's|+kde+r0||'
 }
 
 prepare() {
-  cd kde-$_pkgfqn
+  cd "$_pkgfqn"
   patch -p1 < ../0001-QSslCertificate-remove-manual-parsing-code-for-ASN.1.patch
   patch -p1 < ../0002-Update-sources-to-support-OpenSSL-4.patch
   patch -p1 < ../qmake-cflags.patch # Use system CFLAGS in qmake
@@ -62,7 +62,7 @@ prepare() {
 }
 
 build() {
-  cd kde-$_pkgfqn
+  cd "$_pkgfqn"
 
   ./configure -confirm-license -opensource -v \
     -prefix /usr \
@@ -95,7 +95,7 @@ package() {
   pkgdesc='A cross-platform application and UI framework (git)'
   depends+=(qt5-translations)
 
-  cd kde-$_pkgfqn
+  cd "$_pkgfqn"
   make INSTALL_ROOT="${pkgdir}" install
 
   install -Dm644 LICENSE* -t "$pkgdir"/usr/share/licenses/$pkgbase
