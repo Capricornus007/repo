@@ -84,6 +84,12 @@ build() {
   export RUSTUP_TOOLCHAIN=nightly
   # release profile：fat LTO 在 link stage 生效，不碰 rlib。
   export OMP_NATIVE_CARGO_PROFILE=release
+  # 用系統 C 庫（depends 已宣告）：bundled onig/pcre2/zstd 在 fat LTO 下
+  # 其靜態庫符號不會被拉進最終 cdylib（run 47015588023 實測
+  # `undefined symbol: onig_region_free`）；AUR v19.4.1 也是這組旗標。
+  export PCRE2_SYS_STATIC=0
+  export ZSTD_SYS_USE_PKG_CONFIG=1
+  export RUSTONIG_SYSTEM_LIBONIG=1
   bun run build:native
   bun --cwd=packages/coding-agent run build
 
