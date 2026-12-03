@@ -18,6 +18,10 @@ files="protoc-gen-c/c_bytes_field.cc protoc-gen-c/c_enum_field.cc protoc-gen-c/c
 echo "protobuf-c compat: patching for protobuf 36"
 
 
+# 0) protobuf 36 把 FieldDescriptorLite 整個型別刪了（合併進 FieldDescriptor），
+#    先替換型別本身，再處理 LABEL_* 常數。
+sed -i 's/google::protobuf::FieldDescriptorLite/google::protobuf::FieldDescriptor/g' $files
+
 # 1) LABEL_* 常量 -> compat 常量（FieldDescriptor 與 FieldDescriptorLite 兩種寫法都要補）
 sed -i 's/google::protobuf::FieldDescriptor::LABEL_REQUIRED/protobuf_c::compat::kLabelRequired/g' $files
 sed -i 's/google::protobuf::FieldDescriptorLite::LABEL_REQUIRED/protobuf_c::compat::kLabelRequired/g' $files
