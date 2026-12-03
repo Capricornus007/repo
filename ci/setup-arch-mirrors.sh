@@ -21,7 +21,7 @@
 
 set -eu
 
-if [ "${1:-}" = "artix" ]; then
+if [ "${1:-}" = "artix" ] || grep -q '^ID=artix' /etc/os-release 2>/dev/null || [ -f /etc/artix-release ]; then
 	# 原本這支只印一行就離開，容器自帶的 mirrorlist 原封不動。
 	# run 47134023081 實測：那個 mirrorlist 裡有死鏡像 → lib32-gstreamer-git
 	# 的「Artix 倉同步」連續 5 次 curl 404、整輪紅（發生在裝 lib32 依賴之前，
