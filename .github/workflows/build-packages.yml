@@ -91,10 +91,6 @@ jobs:
             # kglobalaccel-git 都是第一次 pacman 失敗後 7 秒內結束、日誌 0 條 ::warning::）。
             # bash 會豁免這種寫法，所以本地測不出來。
             if [ "$_pi" -ge 4 ]; then
-              # 2026-12-03：29 顆同時死在這個 step 但 log 只有腳本大綱（until 把
-              # pacman 輸出吞在迴圈條件裡）。最後一次輸出重跑一次留下來供判讀。
-              echo "::error::初始化依賴 pacman 連續 4 次失敗，最後一次輸出："
-              pacman -Syu --noconfirm --disable-download-timeout --assume-installed libclang $_init_pkgs || true
               exit 1
             fi
             echo "::warning::鏡像瞬斷，初始化依賴重試（第 ${_pi} 次）"
