@@ -1,6 +1,5 @@
 # Maintainer: MLFS automated build
 # 2026-12-03 重寫（原 2026-11-30 版從未成功構建過，見下方逐條修正理由）。
-# OpenJDK git master（JDK 28 尖端）源頭構建，取代 jdk25-temurin stable。
 #
 # ── 為何這份是 in-tree（matrix 標 in_tree: true）─────────────────────────
 # AUR 上沒有 openjdk-git 這個包（實測 rpc/v5/info 回 resultcount=0）、
@@ -31,7 +30,6 @@ license=('GPL-2.0-only-with-classpath-exception')
 # 產物是 jlink 出來的 java.base 等模組映像，ldd 真正 NEEDED 的是
 # glibc/freetype/fontconfig/libjpeg/libpng/lcms2/harfbuzz/libgif/libcups，
 # 外加 Arch 的 java-runtime-common>=3（它提供 /usr/lib/jvm java.conf 整合
-# 與 profile.d JAVA_HOME 設定，沒有它 JAVA_HOME 不會被指向來）。
 depends=('java-runtime-common>=3' 'java-environment-common' 'glibc'
          'alsa-lib' 'freetype2' 'fontconfig' 'libcups' 'libjpeg-turbo'
          'libpng' 'lcms2' 'harfbuzz' 'giflib' 'libx11' 'libxext'
@@ -67,7 +65,6 @@ sha256sums=('SKIP')
 # !strip：jimage/CDS 檔案有自帶簽名與中繼資料，strip 會把 libjvm.so 的
 # 符號表砍掉導致 jstack/jcmd 沒辦法解析（Arch 同樣 !strip）。
 # !debug：--with-native-debug-symbols=none 已經不出 .debuginfo，再壓一層沒意義。
-# !lto：OpenJDK 的 build system 自己決定 -fprofile-use 等 PGO 階段，
 # 外面灌 LTO 只會干擾它的編譯鏈（六最零降級，不是關功能）。
 options=('!strip' '!debug' '!emptydirs' '!lto')
 
@@ -80,7 +77,6 @@ pkgver() {
 
 build() {
   cd openjdk
-  # OpenJDK 的 configure 對 CFLAGS 敏感：PGO 的 -fprofile-generate 會進何處
   # 由它的 build system 決定；保留完整注入（六最零降級），只清理已知的
   # -Werror 衝突（與 gcc 配方同一手法）。
   export CFLAGS="${CFLAGS} -Wno-error"
@@ -92,11 +88,6 @@ build() {
   # 外部函式庫全部吃系統版（理由見 makedepends 註解）。
   bash configure \
     --prefix=/usr/lib/jvm/java-openjdk-git \
-  # OpenJDK 自己管最佳化與安全 flag（configure 會 Ignoring CFLAGS，但
-  # --with-extra-* 會被吃）。系統 CFLAGS 的 -D_FORTIFY_SOURCE 在 -O3 下會
-  # 把 hotspot 的 strncpy 判成「可能不 NUL 結尾」而編不過（os_posix.cpp:294），
-  # -fstack-protector-strong 也與 hotspot 自帶保護重疊。這裡只透傳 PGO 插樁
-  # 需要的 profile flags，其餘系統 flag 一律不過去。
     --with-boot-jdk=/usr/lib/jvm/java-27-openjdk \
     --with-jobs=2 \
     --with-num-cores=2 \
@@ -144,7 +135,6 @@ package() {
   [ -d "$_img" ] || { echo "錯誤：找不到 $_img，`make images` 沒產出 jdk 映像" >&2; return 1; }
   install -dm755 "$pkgdir/usr/lib/jvm"
   cp -a "$_img" "$pkgdir/usr/lib/jvm/openjdk-git"
-  # 乾淨的 JAVA_HOME 路徑（java.conf／profile.d 都指這個）
   ln -s openjdk-git "$pkgdir/usr/lib/jvm/java-openjdk-git"
 
   # java-runtime-common 的整合：/etc/java{-openjdk}-<產線>.conf 讓
