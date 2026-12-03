@@ -92,6 +92,11 @@ build() {
   # 外部函式庫全部吃系統版（理由見 makedepends 註解）。
   bash configure \
     --prefix=/usr/lib/jvm/java-openjdk-git \
+  # OpenJDK 自己管最佳化與安全 flag（configure 會 Ignoring CFLAGS，但
+  # --with-extra-* 會被吃）。系統 CFLAGS 的 -D_FORTIFY_SOURCE 在 -O3 下會
+  # 把 hotspot 的 strncpy 判成「可能不 NUL 結尾」而編不過（os_posix.cpp:294），
+  # -fstack-protector-strong 也與 hotspot 自帶保護重疊。這裡只透傳 PGO 插樁
+  # 需要的 profile flags，其餘系統 flag 一律不過去。
     --with-boot-jdk=/usr/lib/jvm/java-27-openjdk \
     --with-jobs=2 \
     --with-num-cores=2 \
@@ -106,11 +111,6 @@ build() {
     --with-harfbuzz=system \
     --with-zlib=system \
     --enable-unlimited-crypto \
-    # OpenJDK 自己管最佳化與安全 flag（configure 會 Ignoring CFLAGS，但
-    # --with-extra-* 會被吃）。系統 CFLAGS 的 -D_FORTIFY_SOURCE 在 -O3 下會
-    # 把 hotspot 的 strncpy 判成「可能不 NUL 結尾」而編不過（os_posix.cpp:294），
-    # -fstack-protector-strong 也與 hotspot 自帶保護重疊。這裡只透傳 PGO 插樁
-    # 需要的 profile flags，其餘系統 flag 一律不過去。
     --with-extra-cflags="-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector ${EXTRA_CFLAGS:-}" \
     --with-extra-cxxflags="-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -fno-stack-protector ${EXTRA_CXXFLAGS:-}" \
     --with-extra-ldflags="${EXTRA_LDFLAGS:-}"
