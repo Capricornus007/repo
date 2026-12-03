@@ -106,7 +106,13 @@ case "$stage" in
       # __llvm_profile_instrument_target/_memop undefined。與 gcc 側
       # __gcov_* 對稱：同一個 compiler-rt 也經 RUSTFLAGS link-arg 注入。
       # append（不覆蓋 librewolf 的 -C target-cpu、sccache 的 allow-shlib）。
-      export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-L$_rt_dir -Clink-arg=-lclang_rt.profile-x86_64"
+      # 2026-12-04（run 47210100221 librewolf 再實錘）：只補 link-arg 不夠，
+      # 還要補編譯期的插樁旗標。rustc 不讀 CFLAGS/CXXFLAGS，所以 C 端插了樁
+      # 而 Rust 端沒有 → 上面那個 undefined 還是出現（link-arg 拉進了 profile
+      # runtime，卻沒有插樁物件去引用它，符號照樣 unresolvable）。
+      # -Cprofile-generate 是 rustc 對應 -fprofile-generate 的旗標，
+      # 純 Rust 包同樣需要（否則那一端根本沒有 .gcda，PGO 訓練拿不到資料）。
+      export RUSTFLAGS="${RUSTFLAGS:-} -Cprofile-generate=$pd -Cprofile-update=atomic -Clink-arg=-L$_rt_dir -Clink-arg=-lclang_rt.profile-x86_64"
     fi
     # 2026-11-26（rustup / shard4 #113 實錘）：混合工具鏈包——Rust 的
     # cc crate 用系統 gcc 編 C 依賴（aws-lc-sys/zstd-sys 等），gcc 插樁產生
