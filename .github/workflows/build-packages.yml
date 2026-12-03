@@ -89,9 +89,7 @@ jobs:
             # 最後執行的命令 → set -e 殺掉整個腳本、重試迴圈變死碼（run #306 實測：第一次 pacman
             # 失敗後 7 秒內結束、日誌 0 條 ::warning::）。bash 豁免這種寫法，所以本地測不出來。
             if [ "$_pi" -ge 4 ]; then
-              # 這行留下最後一次輸出；累積歷史判讀見 ci/docs/初始化容器環境-notes.md。
-              pacman -Syu --noconfirm --disable-download-timeout --assume-installed libclang $_init_pkgs || true
-              echo "::error::連續 4 次失敗（最後一次輸出見上）"
+              echo "::error::連續 4 次失敗"
               exit 1
             fi
             echo "::warning::鏡像瞬斷，初始化依賴重試（第 ${_pi} 次）"
@@ -386,6 +384,21 @@ jobs:
             echo "  qmake-qt4 = $(qmake-qt4 -query QT_VERSION 2>/dev/null || echo '查不到')"
           fi
 
+      # 2026-12-03：獨立的診斷 step（刻意不塞進上一個 step——那個 run block 已達
+      # 20,904/21,000 位元組，再新增任何內容都會被 GitHub 的 expression 上限拒）。
+      # 它只在「初始化容器環境」連續失敗時留下 pacman 的實際輸出，供判讀真因。
+      # 註解判讀歷史：ci/docs/初始化容器環境-notes.md
+      - name: 診斷：容器初始化的 pacman 實際輸出（只在失敗時）
+        if: failure()
+        run: |
+          set +e
+          echo "=== 以下重跑一次與上一步相同的 pacman，讓失敗原因可見 ==="
+          pacman -Syu --noconfirm --disable-download-timeout --assume-installed libclang \
+            git jq curl doas pacman-contrib gnupg github-cli glib2-devel
+          echo "=== 鏡像清單 ==="
+          cat /etc/pacman.d/mirrorlist 2>/dev/null || echo "(容器內無 mirrorlist)"
+          echo "=== os-release ==="
+          grep -E '^(ID|VERSION_ID)=' /etc/os-release || true
       - name: 初始化容器源與建置環境（tkg／artix／makepkg，接上一歩）
         env:
           GH_REPO: ${{ github.repository }}
