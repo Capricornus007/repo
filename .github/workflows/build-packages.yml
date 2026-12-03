@@ -222,13 +222,18 @@ jobs:
 
           if [ "${{ matrix.kind }}" = 'multilib' ] \
              || [ "${{ matrix.repo_name }}" = 'spirv-llvm-translator-git' ] \
-             || [ "${{ matrix.repo_name }}" = 'lib32-libnghttp3' ]; then
+             || [ "${{ matrix.repo_name }}" = 'lib32-libnghttp3' ] \
+             || [ "${{ matrix.repo_name }}" = 'lib32-gstreamer-git' ]; then
             # spirv-llvm-translator-git 現在多切一顆 lib32-spirv-llvm-translator-git，
             # 而容器預設不啟用 [multilib]（run #471 實測 target not found: lib32-spirv-tools）。
             # lib32-* 需要 [multilib] 倉：容器預設只有 core/extra 且 [multilib] 是註解掉的。
             # 與 kind:tkg 那段同一手法（mesa-tkg 早就在吃 lib32-* 依賴），但這裡不跟
             # tkg 共用分支：tkg 還要做 LLVM 對齊與 customization.cfg，混在一起會把
             # mesa 專有的東西帶進 lib32 建置。
+            # lib32-gstreamer-git 是唯一 kind=artix 的 lib32-* 包（要用 artix 容器做
+            # openrc 相依判定），所以必須逐條列名，不能把整個 lib32- 前綴都納入——
+            # 那會把 artix 無 [multilib] 鏡像的問題帶給其他 lib32 包（run 47067660260
+            # 實測：16 個 lib32-* 依賴全 target not found）。
             printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
             # 必須 -Syu 全量升級：容器鏡像是建置快照日的舊庫，跨倉依賴（glibc/gcc-libs）
             # 不同步會導致 makepkg 的依賴解析直接失敗。
