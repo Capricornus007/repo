@@ -19,7 +19,12 @@ sha256sums=('SKIP')
 
 build() {
   cd "linux-${pkgver}/tools/perf"
-  . /etc/profile.d/mlfs-znver3.sh
+  # mlfs-znver3.sh 只存在於本機開發殼；CI 容器（archlinux:base-devel）沒有它。
+  # 以前無條件 source → CI 直接 "No such file or directory" 讓 build() 退出
+  # （run 47067676127 實測：`PKGBUILD: line 22: /etc/profile.d/mlfs-znver3.sh:
+  #  No such file or directory`）。改成存在才 source：本機照拿 znver3 旗標，
+  # CI 走 /etc/makepkg.conf 的六最 CFLAGS（同樣全開，不構成豁免）。
+  if [ -r /etc/profile.d/mlfs-znver3.sh ]; then . /etc/profile.d/mlfs-znver3.sh; fi
   export CFLAGS CXXFLAGS LDFLAGS
   # NO_LIBBPF=1：AutoFDO 不需 BPF；其餘功能全開。
   # NO_PYTHON=1：python 3.15 頭檔 _Py_STDC_VERSION 與本核心 perf 不相容，
