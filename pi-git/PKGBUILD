@@ -69,8 +69,9 @@ prepare() {
 build() {
   cd "$pkgname"
 
-  # 六最無豁免。Rust LTO 走 **profile**（Cargo.toml [profile.release] = lto=fat,
-  # codegen-units=1），不走 RUSTFLAGS 的 -C lto：後者對 rlib 依賴一律
+  # 六最無豁免。Rust LTO 走 **cargo profile**（Cargo.toml [profile.ci]，
+  # inherits release：opt-level=3、lto="thin"、debug=false、strip=symbols），
+  # 不寫 RUSTFLAGS 的 -C lto：後者對 rlib 依賴一律
   # 「lto can only be run for executables, cdylibs and static library
   # outputs」直接紅（run 46998163916 實測）。PGO 由 CI 兩段式注入
   # RUSTFLAGS/LDFLAGS 的 link-arg，這裡用 :- 保留，不覆蓋也不開任何旁路。
@@ -82,8 +83,12 @@ build() {
   rustup install nightly
   rustup default nightly
   export RUSTUP_TOOLCHAIN=nightly
-  # release profile：fat LTO 在 link stage 生效，不碰 rlib。
-  export OMP_NATIVE_CARGO_PROFILE=release
+  # release 的 fat LTO 會讓 cc crate 編出來的 C 靜態庫（tree-sitter runtime 等）
+  # 進不了最終 cdylib：run 47017776573 實測
+  # `undefined symbol: ts_node_named_child_count`。改用上游自帶的 ci profile
+  # （inherits release、lto="thin"、debug=false、strip=symbols）——依舊是真正的
+  # LTO、沒有 !lto 旁路，也與 AUR oh-my-pi 19.4.1 的 build:pipeline 同一條 profile。
+  export OMP_NATIVE_CARGO_PROFILE=ci
   # 用系統 C 庫（depends 已宣告）：bundled onig/pcre2/zstd 在 fat LTO 下
   # 其靜態庫符號不會被拉進最終 cdylib（run 47015588023 實測
   # `undefined symbol: onig_region_free`）；AUR v19.4.1 也是這組旗標。
