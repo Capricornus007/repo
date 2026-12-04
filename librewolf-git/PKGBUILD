@@ -336,6 +336,26 @@ build() {
   CFLAGS="${CFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"
   CXXFLAGS="${CXXFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"
 
+  # 2026-12-04：cc-rs 的 host 編譯不能插樁（webrender build script 就是 host）
+  #   · Firefox 上游 rust_commands.py 的 _compiler_flags() 只在 `not host` 時套
+  #     RUST_PGO_CFLAGS（那組的用途正是把 -fprofile-generate 從 host 拿掉），
+  #     註解原文 "it can instrument host build scripts ... and cause link
+  #     failures" —— 上游自己知道 host 不能插樁。
+  #   · cc-rs 的 get_var() 有退回 plain CFLAGS 的後門（suffixed 都不存在時），
+  #     所以 CI 注入的 plain -fprofile-generate 可能從那個後門滲進 host 編譯。
+  #   · 這裡把 plain 的插樁旗標移到 suffixed（target triple）變數：只進 target
+  #     編譯、不再有 plain 值可退回。C 端 PGO 完全不動（還是同一組旗標）。
+  _triple="$(./mach python -c 'import sysconfig;print(sysconfig.get_config_var("HOST_GNU_TYPE") or "")' 2>/dev/null || true)"
+  if [ -n "$_triple" ] && [ "${CFLAGS#*profile-generate}" != "$CFLAGS" ]; then
+    export CFLAGS_${_triple}="${CFLAGS_${_triple}:+${CFLAGS_${_triple}} }${CFLAGS}"
+    export CXXFLAGS_${_triple}="${CXXFLAGS_${_triple}:+${CXXFLAGS_${_triple}} }${CXXFLAGS}"
+    # 淨空要連旗標的值（路徑）一起拿掉，否則孤兒路徑會被當成輸入檔。
+    # 用 sed 而非參數展開：旗標可能出現在字串中段，展開的 %/## 會砍掉不該砍的。
+    CFLAGS="$(printf '%s' "$CFLAGS" | sed -E 's/ ?-fprofile-(generate|update)=[^ ]+//g')"
+    CXXFLAGS="$(printf '%s' "$CXXFLAGS" | sed -E 's/ ?-fprofile-(generate|update)=[^ ]+//g')"
+    echo "::notice::插樁旗標已移到 suffixed（triple=$_triple），plain 已淨空"
+  fi
+
   # Breaks compilation since https://bugzilla.mozilla.org/show_bug.cgi?id=1896066
   CFLAGS="${CFLAGS/-fexceptions/}"
   CXXFLAGS="${CXXFLAGS/-fexceptions/}"
