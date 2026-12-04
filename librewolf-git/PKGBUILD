@@ -272,19 +272,19 @@ ac_add_options --enable-hardening
 ac_add_options --enable-optimize
 export CFLAGS="$CFLAGS -march=znver3 -mtune=znver3 -O3"
 export CXXFLAGS="$CXXFLAGS -march=znver3 -mtune=znver3 -O3"
-# RUSTFLAGS **只給最佳化旗標，不碰任何 PGO 相關旗標**。
-# 上游 Firefox 內建 Rust 端 PGO：build/moz.configure/lto-pgo.configure 的
-# moz_pgo_rust() 在「MOZ_PGO + --enable-profile-generate=cross + clang」時啟用，
-# 接著 build/moz.configure/rust.configure 的 rust_pgo_flags() 自動補上
-# `-C profile-generate=<topobjdir>`（指向建置目錄，不是 CI 的暫存目錄）。
-# 同檔的 rust_pgo_cflags() 註解更明說：
+# RUSTFLAGS 只給最佳化旗標，不碰任何 PGO 相關旗標。
+# 上游 Firefox 內建 Rust 端 PGO（build/moz.configure/lto-pgo.configure 的
+# moz_pgo_rust()：MOZ_PGO + --enable-profile-generate=cross + clang 時啟用），
+# 接著 rust.configure 的 rust_pgo_flags() 自動補 -C profile-generate=<topobjdir>，
+# 指向建置目而非 CI 暫存目錄。同檔 rust_pgo_cflags() 的上游註解更明說：
 #   Exclude -fprofile-generate because it can instrument host build scripts
 #   on native builds and cause link failures. No Rust directory opts out of PGO.
-# 也就是上游刻意避開「host build script 被插樁卻缺 profile runtime」這個失敗
-# 模式——正是 webrender build script 的 __llvm_profile_instrument_target undefined。
-# 所以這邊任何手動注入 -Cprofile-generate 不但是多餘，還會蓋掉上游指向
-# topobjdir 的值使兩邊對不起來（452626c/2ab0cac/308e438/36fc073 已實測無效）。
-# CI 注入的 RUSTFLAGS 一併不覆寫，讓上游機制全權處理。
+# 上游刻意避開「host build script 被插樁卻缺 profile runtime」——正是 webrender
+# build script 報 __llvm_profile_instrument_target undefined 的失敗模式。
+# 故手動注入 profile-generate 不唯一，還會蓋掉上游指向 topobjdir 的值使兩邊
+# 對不起來（452626c/2ab0cac/308e438/36fc073 已實測無效）。此處只給 znver3，
+# CI 有注入就不覆寫，讓上游機制全權處理。
+# 注意：本段位於未加引號的 <<END heredoc 內，註解不可用反引號或 $。
 export RUSTFLAGS="${RUSTFLAGS:--C target-cpu=znver3}"
 ac_add_options --enable-rust-simd
 ac_add_options --enable-linker=lld
