@@ -99,7 +99,8 @@ case "$stage" in
     # （CI 實測硬編路徑寫進去後錯誤依舊 → 該 .a 在容器裡是壞的 symlink）。
     # 若找到 Static 檔，直接用 -l 名稱；同時加 -L 指向 resource lib/linux。
     _rt_dir="$(clang -print-resource-dir 2>/dev/null)/lib/linux"
-    # 保留這行診斷輸出：它抓出了三輪都沒人發現的真根因（見下方無條件注入段）。
+    # 診斷輸出保留：run 47227793324 靠它抓出 _rt_dir 在容器退化、整個 if
+    # 從未進入，是連續三輪 undefined 都沒被發現的原因。
     echo "::notice::pgo-build rust 段：_rt_dir=${_rt_dir} exists=$([ -d "$_rt_dir" ] && echo yes || echo no) RUSTFLAGS(before)=${RUSTFLAGS:-<empty>}"
     if [ -d "$_rt_dir" ]; then
       printf 'LDFLAGS+=" -L%s -lclang_rt.profile-x86_64"\n' "$_rt_dir" >> /etc/makepkg.conf
@@ -110,15 +111,15 @@ case "$stage" in
       # append（不覆蓋 librewolf 的 -C target-cpu、sccache 的 allow-shlib）。
       export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-L$_rt_dir -Clink-arg=-lclang_rt.profile-x86_64"
     fi
-    # 2026-12-04（run 47227793324 診斷實錘）插樁旗標必須放在 if[ -d _rt_dir ]
-    # 之外：該輪 notice 印出 `_rt_dir=/lib/linux exists=no` ——
-    # clang -print-resource-dir 在容器回空字串，路徑退化，整個 if 從未進入，
-    # 於是 -Cprofile-generate 從未被注入過（先前三輪的 undefined 全是這個原因）。
-    # rustc 不讀 CFLAGS/CXXFLAGS，C 端插了樁而 Rust 端沒有 → webrender
-    # build script 連結時 __llvm_profile_instrument_target undefined。
-    # -Cprofile-generate 是 rustc 對應 -fprofile-generate 的旗標；
-    # 純 Rust 包同樣需要（否則那一端根本沒有 .gcda，PGO 訓練拿不到資料）。
-    export RUSTFLAGS="${RUSTFLAGS:-} -Cprofile-generate=$pd -Cprofile-update=atomic"
+    # Rust 端 PGO 由 Firefox 內建機制全權處理，不在此手動注入：
+    #   build/moz.configure/lto-pgo.configure 的 moz_pgo_rust() 在
+    #   「MOZ_PGO + --enable-profile-generate=cross + clang」時啟用，
+    #   rust.configure 的 rust_pgo_flags() 自動補 -C profile-generate=<topobjdir>；
+    #   rust_pgo_cflags() 更刻意濾掉 -fprofile-generate，理由（上游註解原文）：
+    #     Exclude -fprofile-generate because it can instrument host build
+    #     scripts on native builds and cause link failures.
+    #     No Rust directory opts out of PGO.
+    # 手動注入會蓋掉上游指向 topobjdir 的值，使兩邊對不起來，故此段已移除。
     # 2026-11-26（rustup / shard4 #113 實錘）：混合工具鏈包——Rust 的
     # cc crate 用系統 gcc 編 C 依賴（aws-lc-sys/zstd-sys 等），gcc 插樁產生
     # __gcov_* 符號，但最終連結由 rustc 掌控：`gcc -fuse-ld=lld -nodefaultlibs`
