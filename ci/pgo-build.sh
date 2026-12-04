@@ -99,10 +99,7 @@ case "$stage" in
     # （CI 實測硬編路徑寫進去後錯誤依舊 → 該 .a 在容器裡是壞的 symlink）。
     # 若找到 Static 檔，直接用 -l 名稱；同時加 -L 指向 resource lib/linux。
     _rt_dir="$(clang -print-resource-dir 2>/dev/null)/lib/linux"
-    # 2026-12-04 診斷：印出實際狀態，一輪就能判定 env 有無到達 / 分支有無進入。
-    # 過去兩輪（47196516226、47215717732）log 裡 -lclang_rt.profile 零命中，
-    # 卻仍報 __llvm_profile_instrument_target undefined —— 若此分支真的進去過，
-    # runtime 庫應該要被連結才對。這個 echo 是根因定位的判讀點。
+    # 保留這行診斷輸出：它抓出了三輪都沒人發現的真根因（見下方無條件注入段）。
     echo "::notice::pgo-build rust 段：_rt_dir=${_rt_dir} exists=$([ -d "$_rt_dir" ] && echo yes || echo no) RUSTFLAGS(before)=${RUSTFLAGS:-<empty>}"
     if [ -d "$_rt_dir" ]; then
       printf 'LDFLAGS+=" -L%s -lclang_rt.profile-x86_64"\n' "$_rt_dir" >> /etc/makepkg.conf
@@ -111,14 +108,17 @@ case "$stage" in
       # __llvm_profile_instrument_target/_memop undefined。與 gcc 側
       # __gcov_* 對稱：同一個 compiler-rt 也經 RUSTFLAGS link-arg 注入。
       # append（不覆蓋 librewolf 的 -C target-cpu、sccache 的 allow-shlib）。
-      # 2026-12-04（run 47210100221 librewolf 再實錘）：只補 link-arg 不夠，
-      # 還要補編譯期的插樁旗標。rustc 不讀 CFLAGS/CXXFLAGS，所以 C 端插了樁
-      # 而 Rust 端沒有 → 上面那個 undefined 還是出現（link-arg 拉進了 profile
-      # runtime，卻沒有插樁物件去引用它，符號照樣 unresolvable）。
-      # -Cprofile-generate 是 rustc 對應 -fprofile-generate 的旗標，
-      # 純 Rust 包同樣需要（否則那一端根本沒有 .gcda，PGO 訓練拿不到資料）。
-      export RUSTFLAGS="${RUSTFLAGS:-} -Cprofile-generate=$pd -Cprofile-update=atomic -Clink-arg=-L$_rt_dir -Clink-arg=-lclang_rt.profile-x86_64"
+      export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-L$_rt_dir -Clink-arg=-lclang_rt.profile-x86_64"
     fi
+    # 2026-12-04（run 47227793324 診斷實錘）插樁旗標必須放在 if[ -d _rt_dir ]
+    # 之外：該輪 notice 印出 `_rt_dir=/lib/linux exists=no` ——
+    # clang -print-resource-dir 在容器回空字串，路徑退化，整個 if 從未進入，
+    # 於是 -Cprofile-generate 從未被注入過（先前三輪的 undefined 全是這個原因）。
+    # rustc 不讀 CFLAGS/CXXFLAGS，C 端插了樁而 Rust 端沒有 → webrender
+    # build script 連結時 __llvm_profile_instrument_target undefined。
+    # -Cprofile-generate 是 rustc 對應 -fprofile-generate 的旗標；
+    # 純 Rust 包同樣需要（否則那一端根本沒有 .gcda，PGO 訓練拿不到資料）。
+    export RUSTFLAGS="${RUSTFLAGS:-} -Cprofile-generate=$pd -Cprofile-update=atomic"
     # 2026-11-26（rustup / shard4 #113 實錘）：混合工具鏈包——Rust 的
     # cc crate 用系統 gcc 編 C 依賴（aws-lc-sys/zstd-sys 等），gcc 插樁產生
     # __gcov_* 符號，但最終連結由 rustc 掌控：`gcc -fuse-ld=lld -nodefaultlibs`
