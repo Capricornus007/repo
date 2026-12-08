@@ -37,7 +37,7 @@
 #   與本包無關，這邊 pkgrel 從 1 起算，不照搬。
 
 pkgname=qoder-gui-cn
-pkgver=0.6.2
+pkgver=0.6.6
 pkgrel=4
 pkgdesc="Qoder - agent workbench for human and AI software teams (GUI, China build)"
 url="https://qoder.com.cn"
@@ -87,7 +87,7 @@ sha256sums=('SKIP')
 
 source_x86_64=("Qoder-CN-linux-x86_64-${pkgver}.rpm::https://static.qoder.com.cn/qoder-app/releases/${pkgver}/Qoder-CN-linux-x86_64.rpm")
 # 校驗和取自上面 manifest.json 中 id=linux-rpm-x64 的 sha256 欄位；CI 升版時同步改寫。
-sha256sums_x86_64=('bf7f78931024f5b29ac9f8402e0cde25c9032166760bf0cfea692a3c0cd2da85')
+sha256sums_x86_64=('a655767306378c49db43690f7c69f7e0cefd9c89357b45165cf7f58d926652c0')
 
 package() {
   local rpm="Qoder-CN-linux-x86_64-${pkgver}.rpm"
