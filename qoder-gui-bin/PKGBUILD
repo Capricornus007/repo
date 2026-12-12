@@ -52,7 +52,7 @@
 #   空格），因此不需要 CN 包那套目錄改名 + desktop Exec 重寫 + 殘留掃描。
 
 pkgname=qoder-gui-bin
-pkgver=0.6.8
+pkgver=0.6.9
 pkgrel=2
 # 2026-09-19 本包從「Qoder IDE」改裝成「Qoder 桌面端」，版號因此從 IDE 的 1.31.0
 # 掉回桌面端的 0.4.2；DB 裡那顆 1.31.0-1 被 vercmp 判成比較新，repo-add 每輪都回
@@ -107,7 +107,7 @@ sha256sums=('SKIP')
 
 source_x86_64=("Qoder-linux-x86_64-${pkgver}.rpm::https://download.qoder.com/qoder-app/releases/${pkgver}/Qoder-linux-x86_64.rpm")
 # 校驗和取自上面 manifest.json 中 id=linux-rpm-x64 的 sha256 欄位；CI 升版時同步改寫。
-sha256sums_x86_64=('116633bdfd44e2ad823cd9553d0c5305a9c33fca406e3224e696d7fda8f47403')
+sha256sums_x86_64=('1f18b244f3a5edf0b403a52836489fb6280dc097a216e3efbc8ebbb96e1838c1')
 
 package() {
   local rpm="Qoder-linux-x86_64-${pkgver}.rpm"
