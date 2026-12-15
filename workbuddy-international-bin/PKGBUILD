@@ -4,8 +4,8 @@
 # project (see LICENSE.port-tool). Not affiliated with Tencent. See DISCLAIMER.
 
 pkgname=workbuddy-international-bin
-_pkgver=5.12.4.46031840
-_build=59e2205b
+_pkgver=5.12.5.46571376
+_build=fa32a818
 _electronver=37.10.3
 pkgver=${_pkgver}_${_build}
 # pkgrel 3: 5.9.4 payload verification sync — upstream dropped better-sqlite3
@@ -17,6 +17,7 @@ pkgver=${_pkgver}_${_build}
 # pkgrel 1: upstream 5.11.7.44923190-525fde10 (workbuddy-update.yml auto-bump)
 # pkgrel 1: upstream 5.12.3.45607466-0c00400a (workbuddy-update.yml auto-bump)
 # pkgrel 1: upstream 5.12.4.46031840-59e2205b (workbuddy-update.yml auto-bump)
+# pkgrel 1: upstream 5.12.5.46571376-fa32a818 (workbuddy-update.yml auto-bump)
 pkgrel=1
 pkgdesc="AI Agent for everyday office work (international edition, unofficial Linux port)"
 arch=('x86_64')
@@ -32,12 +33,12 @@ options=(!strip !debug)
 # canonical source. Version and DMG sha256 are published by the official update
 # API:  curl 'https://www.workbuddy.ai/v2/update?platform=workbuddy-darwin-x64'
 # The Electron runtime version matches the one bundled in the DMG.
-_dmg="WorkBuddy-darwin-x64-5.12.4.46031840-59e2205b.zip"
+_dmg="WorkBuddy-darwin-x64-5.12.5.46571376-fa32a818.zip"
 _electronzip="electron-v${_electronver}-linux-x64.zip"
-source=("WorkBuddy-darwin-x64-5.12.4.46031840-59e2205b.zip::https://download.codebuddy.ai/workbuddy/saas/darwin-x64/WorkBuddy-darwin-x64-5.12.4.46031840-59e2205b.zip"
+source=("WorkBuddy-darwin-x64-5.12.5.46571376-fa32a818.zip::https://download.codebuddy.ai/workbuddy/saas/darwin-x64/WorkBuddy-darwin-x64-5.12.5.46571376-fa32a818.zip"
         "${_electronzip}::https://github.com/electron/electron/releases/download/v${_electronver}/${_electronzip}"
         "workbuddy-international.desktop")
-sha256sums=('666d2ceacf18d4124bb92363fa5c88b026beb572b834152c40ea3416beb13a7b'
+sha256sums=('fefe23448763c71365f8531d9d5a5b4551cc31d65562ef3187898402981d2687'
             'c0b4edd6bd9858cda4cf7ab299e69a2d3ecd2e5fcca78507bc0851ba35614660'
             '6fcbfa4cba8e730e603b68fcca484c7963aacdaf56a3f6c5c47ff320a5189e85')
 
