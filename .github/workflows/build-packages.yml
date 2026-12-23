@@ -667,7 +667,7 @@ jobs:
           # ---- 六最（znver3/O3/LTO/PGO，遇衝突修源頭不降旗標）----
           # 主體抽到 ci/setup-sixmax.sh（本 workflow 無 checkout step，需從 raw URL 抓）。
           # 抽離原因：此 setup step 的 run 塊已撞 GitHub 21000 表達式上限。
-          curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/master/ci/setup-sixmax.sh" \
+          curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/pacman/ci/setup-sixmax.sh" \
             -o /tmp/setup-sixmax.sh && [ -s /tmp/setup-sixmax.sh ] \
             || { echo "::error::抓不到 ci/setup-sixmax.sh"; exit 1; }
           install -m755 /tmp/setup-sixmax.sh /usr/local/bin/setup-sixmax
@@ -795,7 +795,7 @@ jobs:
           # in_tree：本倉同名目錄提供 PKGBUILD + 附屬檔（Contents API 抓齊）。
           if [ "${{ matrix.in_tree }}" = 'true' ]; then
             mkdir -p pkg_dir
-            _api="https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/${{ matrix.repo_name }}?ref=master"
+            _api="https://api.github.com/repos/${GITHUB_REPOSITORY}/contents/${{ matrix.repo_name }}?ref=pacman"
             if curl -sfL -H "Accept: application/vnd.github+json" \
                  -H "Authorization: Bearer ${{ github.token }}" \
                  "$_api" -o /tmp/_in_tree_files.json \
@@ -807,7 +807,7 @@ jobs:
                   done
             else
               echo "::warning::Contents API 取不到 ${{ matrix.repo_name }}，退回只抓 PKGBUILD"
-              curl -sfL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/master/${{ matrix.repo_name }}/PKGBUILD" \
+              curl -sfL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pacman/${{ matrix.repo_name }}/PKGBUILD" \
                 -o pkg_dir/PKGBUILD
             fi
             [ -s pkg_dir/PKGBUILD ] || { echo "::error::${{ matrix.repo_name }} 的 PKGBUILD 沒抓下來"; exit 1; }
@@ -822,7 +822,7 @@ jobs:
               ;;
             kew-git)
               mkdir pkg_dir
-              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/kew-git/PKGBUILD" \
+              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/pacman/kew-git/PKGBUILD" \
                 -o pkg_dir/PKGBUILD ;;
             llvm-git)
               # 七顆 split 包出自同一份 PKGBUILD，所以只取這一個檔（無 install hook、無 patch）。
@@ -830,21 +830,21 @@ jobs:
               # llvm-git 停在 18.0.0_r484887（2024-04）、llvm-minimal-git 停在 21.0.0_r537041
               # （2025-05）→ 照抄是「假尖端真降級」。逐包理由見 docs/in-tree-packages.md。
               mkdir pkg_dir
-              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/llvm-git/PKGBUILD" \
+              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/pacman/llvm-git/PKGBUILD" \
                 -o pkg_dir/PKGBUILD ;;
             oh-my-pi-git)
               # 已退役：由 pi-coding-agent-git 取代
               skip "oh-my-pi-git 已退役，改用 pi-coding-agent-git" ;;
             protonvpn-cli-community-git)
               mkdir pkg_dir
-              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/${{ matrix.repo_name }}/PKGBUILD" \
+              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/pacman/${{ matrix.repo_name }}/PKGBUILD" \
                 -o pkg_dir/PKGBUILD ;;
             dae-git)
               # 同 mpv-git：打包文件维护在本仓库 dae-git/ 目录。
               # PKGBUILD 的上游 url 指向维护者自己的 fork（Capricornus007/dae），
               # 不能取 AUR 版
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/dae-git"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/dae-git"
               for f in PKGBUILD dae.install; do
                 curl -sfL "$base/$f" -o "pkg_dir/$f"
               done ;;
@@ -855,9 +855,9 @@ jobs:
               git clone "https://github.com/${{ github.repository_owner }}/u1s1-bin.git" pkg_dir ;;
             mpv-git)
               # 本 workflow 没有 checkout step（其他包都是 clone 来的），
-              # mpv-git 的三个打包文件直接从本仓库 master 分支的 raw URL 抓
+              # mpv-git 的三个打包文件直接从本仓库 pacman 分支的 raw URL 抓
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/mpv-git"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/mpv-git"
               for f in PKGBUILD find-deps.py mpv.install; do
                 curl -sfL "$base/$f" -o "pkg_dir/$f"
               done
@@ -872,7 +872,7 @@ jobs:
               # deb 中的 build-info.json 確定，CI 無法完整重現，因此僅在
               # 發布關卡檢查是否已有相同版本。
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/codex-desktop-git"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/codex-desktop-git"
               for f in PKGBUILD codex-desktop-git.install LicenseRef-OpenAI-Terms; do
                 curl -sfL "$base/$f" -o "pkg_dir/$f"
               done ;;
@@ -880,7 +880,7 @@ jobs:
               # 從本倉庫獲取 PKGBUILD 和腳本。
               # 版本號從 packages.element.io 的 nightly 目錄獲取。
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/element-desktop-nightly-bin"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/element-desktop-nightly-bin"
               for f in PKGBUILD element-desktop-nightly.sh; do
                 curl -sfL "$base/$f" -o "pkg_dir/$f"
               done
@@ -890,13 +890,13 @@ jobs:
               # in-tree 維護在本倉 moregram-git/，只有 PKGBUILD 一個檔。
               # 產物取自 moregram 倉 CI 發的 rolling release（moregram-linux-dev）。
               mkdir pkg_dir
-              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/moregram-git/PKGBUILD" \
+              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/pacman/moregram-git/PKGBUILD" \
                 -o pkg_dir/PKGBUILD ;;
             nashira-git)
               # 從本倉庫獲取 PKGBUILD（in-tree 模式）；源是 Nashira 主倉
               # master HEAD，build 時 gradle 從源碼構建桌面 app image
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/nashira-git"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/nashira-git"
               curl -sfL "$base/PKGBUILD" -o "pkg_dir/PKGBUILD" ;;
             free-claude-code-git|openai-codex-git|alacritty-sixel-git|bash-git|nodejs-better-sqlite3|qalculate-gtk-git|ttf-jetbrains-maple-mono-nf-xx-xx-xx|adguardhome-git|tar-git|make-git|cmake-git|jq-git|multitail-git|amd-debug-tools-git|nano-git|pi-coding-agent-git|fsearch-git|lmdb-git|jbr25|serein-git|qt6ct-git|brotli-git|nodejs-git|nodejs-better-sqlite3-git|npm-git|pnpm-git|fcitx5-chinese-addons-git|go-git|fzf-git|git-lfs-git|gdu-git|gh-git|glab-git|actionlint-git|warp-plus-git|nwg-look-git|nvidia-utils-openrc|pysolfc-git|gstreamer-git|lib32-glib2-git|lib32-glib2|lib32-gstreamer-git|linux-firmware-nfp-git|librime-git|tcl-git|tk-git|ccache-git|spirv-llvm-translator-git|lib32-llvm-git|spirv-headers-git|spirv-tools-git|doxygen-git|tty-solitaire-git|opencc-git|crave|topgrade-git|xorg-server-git|afdko-git|htop-git|chafa-git|xtitle-git|downgrade-git|pacman-git|meson-git|python2-git|qt4-git|expac-git|shiboken6-git|zcode-ce-git|openvpn|tcpdump|libplacebo-git|omnirush-cli|libjpeg-turbo-git|lib32-libjpeg-turbo-git|svt-jpeg-xs-git|bzip2-git|dhcpcd-git|expat-git|gdbm-git|glibc-git|libarchive-git|libffi-git|libpsl-git|ncurses-git|openrc-git|readline-git|zlib-git|zstd-git|brightnessctl-git)
               # 這批包為什麼走本倉目錄版（逐包理由）：見 docs/in-tree-packages.md。
@@ -905,7 +905,7 @@ jobs:
               mkdir pkg_dir
               _it_repo="${{ github.repository }}"
               _it_pkg="${{ matrix.repo_name }}"
-              _it_base="https://raw.githubusercontent.com/${_it_repo}/master/${_it_pkg}"
+              _it_base="https://raw.githubusercontent.com/${_it_repo}/pacman/${_it_pkg}"
               _it_api="https://api.github.com/repos/${_it_repo}/contents/${_it_pkg}"
               _it_list=$(curl -sfL -H "Accept: application/vnd.github+json" \
                 -H "Authorization: Bearer ${{ github.token }}" "$_it_api" 2>/dev/null \
@@ -922,7 +922,7 @@ jobs:
               # in-tree 維護（本倉 unicode-emoji/）：PKGBUILD + license-from-upstream
               # 兩個檔都要取（授權檔是 source 陣列裡的本地檔，缺了 makepkg 直接紅）。
               mkdir pkg_dir
-              _ue_base="https://raw.githubusercontent.com/${{ github.repository }}/master/unicode-emoji"
+              _ue_base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/unicode-emoji"
               for _f in PKGBUILD license-from-upstream; do
                 curl -sfL "$_ue_base/$_f" -o "pkg_dir/$_f"
               done ;;
@@ -932,7 +932,7 @@ jobs:
               # 走 pkgver=latest+滾動址追不了版，或路徑與官方不同。
               # Qoder IDE（VS Code fork）與 *-gui-* 不同，2026-09-22 已移出（c3a217e）。
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/${{ matrix.repo_name }}"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/${{ matrix.repo_name }}"
               curl -sfL "$base/PKGBUILD" -o "pkg_dir/PKGBUILD" ;;
             mesa-tkg-git)
               # chaotic-aur 的 tkg mesa（Tk-Glitch 版 = AUR Lone_Wolf 基底 + tkg patches）。
@@ -947,7 +947,7 @@ jobs:
               done
               # 本倉自帶的源碼級補丁（不在 source 陣列裡，走 PKGBUILD 自己的 $_where，
               # 也就是本目錄＝startdir；注入點見下方「改写 PKGBUILD」的 mesa-tkg-git 分支）。
-              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/mesa-tkg-git/passbuilder-llvm-context.patch" \
+              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/pacman/mesa-tkg-git/passbuilder-llvm-context.patch" \
                 -o pkg_dir/passbuilder-llvm-context.patch \
                 || { echo "::error::拿不到 mesa-tkg-git/passbuilder-llvm-context.patch"; exit 1; }
               # 上游 mesa 已把 anti-lag 從 vulkan-layers 的允許值移除，tkg 那串的判定條件
@@ -960,11 +960,11 @@ jobs:
               # 後段硬閘仍會檢查產物，真有 systemd 檔還是會攔，不降標準。
               printf '\n# 通用清除 systemd 死檔案（mesa-tkg 動態分包，改由硬閘檢查）\n' >> pkg_dir/PKGBUILD ;;
             iwgtk-git)
-              # 本倉 in-tree 維護的自建包：用戶自建的 AUR 無同名包。取本倉 master 的 PKGBUILD。
+              # 本倉 in-tree 維護的自建包：用戶自建的 AUR 無同名包。取本倉 pacman 的 PKGBUILD。
               # （2026-11-01 刪掉同分支上的 wlroots-git：它從來沒進矩陣、倉庫也沒出貨過，
               #  留個目錄只會讓人以為 HiDPI/HDR 那版 wlroots 在 feed 裡。真要那版得自己建。）
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/${{ matrix.repo_name }}"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/${{ matrix.repo_name }}"
               curl -sfL "$base/PKGBUILD" -o "pkg_dir/PKGBUILD" ;;
             android-ndk-30)
               # 本倉 in-tree 維護（2026-10-20，用戶指定放自動構建倉）。
@@ -974,7 +974,7 @@ jobs:
               # dl.google.com，不再多養一個鏡像倉。
               # 三個檔案都要抓：PKGBUILD 的 source=() 引了同目錄的 profile.d 腳本與 .install。
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/${{ matrix.repo_name }}"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/${{ matrix.repo_name }}"
               curl -sfL "$base/PKGBUILD"                -o "pkg_dir/PKGBUILD"
               curl -sfL "$base/android-ndk-30.sh"       -o "pkg_dir/android-ndk-30.sh"
               curl -sfL "$base/android-ndk-30.install"  -o "pkg_dir/android-ndk-30.install" ;;
@@ -983,7 +983,7 @@ jobs:
               # ALHP／lilac 的高 pkgrel 版（消「local is newer」警告）。in-tree 維護，
               # 版本跟官方源同步（plan 對靜態 PKGBUILD 以 release 資產存在與否判斷）。
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/${{ matrix.repo_name }}"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/${{ matrix.repo_name }}"
               curl -sfL "$base/PKGBUILD" -o "pkg_dir/PKGBUILD" ;;
             xorg-xwayland-git)
               # 本倉 in-tree 維護（比照 iwgtk-git）：xserver 的 xwayland-24.1 分支
@@ -991,7 +991,7 @@ jobs:
               # -D systemd_notify=false 做純 Artix（免 libsystemd）版。PKGBUILD 有
               # 輔助檔 hidpi.patch，兩個都要抓進 pkg_dir。
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/${{ matrix.repo_name }}"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/${{ matrix.repo_name }}"
               curl -sfL "$base/PKGBUILD"    -o "pkg_dir/PKGBUILD"
               curl -sfL "$base/hidpi.patch" -o "pkg_dir/hidpi.patch" ;;
             fcitx5-qt-git)
@@ -1002,7 +1002,7 @@ jobs:
               # 那三顆進矩陣後連紅（run 39516944880），且紅在
               # `git clone aur... SSL_read: unexpected eof` 這種瞬斷，多一顆多一個斷點。
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/${{ matrix.repo_name }}"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/${{ matrix.repo_name }}"
               curl -sfL "$base/PKGBUILD" -o "pkg_dir/PKGBUILD" ;;
             fcitx5-git)
               # 本倉 in-tree 維護（2026-09-17）：AUR 版 build() 的
@@ -1014,7 +1014,7 @@ jobs:
               # "error while loading shared libraries"。in-tree 版改用
               # -DEVENT_LOOP_BACKEND=libuv -DUSE_SYSTEMD=OFF 真正切走 libuv。
               mkdir pkg_dir
-              base="https://raw.githubusercontent.com/${{ github.repository }}/master/${{ matrix.repo_name }}"
+              base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/${{ matrix.repo_name }}"
               curl -sfL "$base/PKGBUILD" -o "pkg_dir/PKGBUILD" ;;
             nvidia-utils-beta|nvidia-beta-dkms)
               # NVIDIA -beta：來源就是 AUR（Artix／Arch 全部啟用的倉都沒有 -beta 這條，
@@ -1056,7 +1056,7 @@ jobs:
                 mkdir pkg_dir
                 _pkgbase="${{ matrix.pkgbase }}"
                 [ -n "$_pkgbase" ] || _pkgbase="${{ matrix.repo_name }}"
-                curl -sfL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/master/ci/arch-fetch.sh" -o /tmp/arch-fetch.sh
+                curl -sfL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pacman/ci/arch-fetch.sh" -o /tmp/arch-fetch.sh
                 bash /tmp/arch-fetch.sh pkg_dir "$_pkgbase"
             elif echo "${{ matrix.repo_name }}" | grep -qE '^(sway|wlroots|waybar|i3status)'; then
                 # 官方穩定版包（無 -git 後綴）：從 Arch 官方 GitLab 取 PKGBUILD
@@ -1360,7 +1360,7 @@ jobs:
               sed -i "s/^makedepends=('git')/makedepends=('git' 'giflib')/" pkg_dir/PKGBUILD
               # ── 自帶 --screenshot（i3lock-color 歷史上沒這選項；實測與動機在
               # i3lock-color-git/screenshot-option.patch 檔頭）
-              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/i3lock-color-git/screenshot-option.patch" \
+              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/pacman/i3lock-color-git/screenshot-option.patch" \
                 -o pkg_dir/screenshot-option.patch \
                 || { echo "::error::拿不到 i3lock-color-git/screenshot-option.patch"; exit 1; }
               sed -i '/^source=/a source+=("screenshot-option.patch")' pkg_dir/PKGBUILD
@@ -1784,8 +1784,8 @@ jobs:
           # 本 workflow 沒有 checkout step（其他包一律 clone／curl raw 取得，line 690 同訓）：
           # 自有倉的 i3lock-color-git/i3lock-fancy 不在工作區，cp 必 `No such file`
           # （run 40093454739 實測）。比照 screenshot-option.patch（上一 step 用 curl 抓）、
-          # kew/llvm/dae/mpv 等 in-tree 檔的同一手法，從 master raw 抓進 pkg_dir。
-          curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/master/i3lock-color-git/i3lock-fancy" \
+          # kew/llvm/dae/mpv 等 in-tree 檔的同一手法，從 pacman raw 抓進 pkg_dir。
+          curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/pacman/i3lock-color-git/i3lock-fancy" \
             -o pkg_dir/i3lock-fancy \
             || { echo "::error::拿不到 i3lock-color-git/i3lock-fancy 包裝腳本"; exit 1; }
           chmod +x pkg_dir/i3lock-fancy
@@ -2107,7 +2107,7 @@ jobs:
               # LibreWolf 版本權威 = librewolf.dev Forgejo source tags API（Arch nvchecker 同源）。
               # tag 格式 160.0.1-1 -> pkgver 160.0.1_1；round release 160.0-1 -> 160.0.0_1
               # （補 .0 避免 vercmp 比較問題，見 Arch README）。
-              curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/master/ci/librewolf-version.py" \
+              curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/pacman/ci/librewolf-version.py" \
                 -o /tmp/lw-version.py || skip "抓不到 ci/librewolf-version.py"
               _lw_tags=$(curl -sfL --connect-timeout 20 --retry 3 \
                 "https://librewolf.dev/api/v1/repos/librewolf/source/tags" || true)
@@ -2126,7 +2126,7 @@ jobs:
               # 先從 AUR 最新 PKGBUILD 的 source 取得下游址（AUR 更新下載址較快），
               # 再拆該 deb 讀真實 Version 當 pkgver。
               # workflow 無 checkout，從 raw URL 抓 deb-version.sh（與六最配置同手法）
-              curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/master/ci/deb-version.sh" \
+              curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/pacman/ci/deb-version.sh" \
                 -o /tmp/deb-version.sh || skip "抓不到 ci/deb-version.sh"
               chmod +x /tmp/deb-version.sh
               case "$PKG" in
@@ -3408,7 +3408,7 @@ jobs:
                       | jq -r '.[].name' || true)
               # 用獨立腳本挑補丁：本線精確 > 本線 rc > 不高於目標的最大版本
               # （舊邏輯 sort -V|tail 會對 7.3 選到 7.4-rc1，字體數據補丁套不上而 prepare() 死）
-              curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/master/ci/cjktty-pick.sh" \
+              curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/pacman/ci/cjktty-pick.sh" \
                 -o /tmp/cjktty-pick.sh || { echo "::error::抓不到 ci/cjktty-pick.sh"; exit 1; }
               chmod +x /tmp/cjktty-pick.sh
               pick=$(printf '%s\n' "$avail" | /tmp/cjktty-pick.sh "$series" || true)
@@ -3438,7 +3438,7 @@ jobs:
                 "https://raw.githubusercontent.com/Capricornus007/cjktty-patches/master/v${series%%.*}.x/$pick"
               # CachyOS 的 fbcon.h 用命名 struct fbcon_rotated（vanilla 是匿名），
               # 補丁 Hunk#1 對不上 → 用本機驗證過的腳本改寫 Hunk#1 context。
-              curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/master/ci/cjktty-fix-patch.py" \
+              curl -sfL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/pacman/ci/cjktty-fix-patch.py" \
                 -o /tmp/cjktty-fix-patch.py || { echo "::error::抓不到 ci/cjktty-fix-patch.py"; exit 1; }
               python3 /tmp/cjktty-fix-patch.py 0001-cjktty.patch || exit 1
               sed -i -E 's|^[[:space:]]*"\$\{_cjktty_source\}/v[0-9]+\.x/cjktty-[^"]+\.patch"[[:space:]]*$|    "0001-cjktty.patch"|' PKGBUILD
@@ -3774,9 +3774,9 @@ jobs:
         # 一遍只是白燒一次頻寬）。這裡只把新版本號與校驗和回推到本倉庫，讓 plan 的版本
         # 比對下一輪直接命中；通用回推步驟會把 PKGBUILD 推到不存在的獨立倉庫，所以都在
         # 排除清單裡。[skip ci] 避免 push 再觸發一輪全量建構。同輪多個 job 併發回推會
-        # 撞 master 的 ref 鎖
-        # （自己 clone 之後 master 被對方推進，push 被拒而整個 job 變紅）——
-        # 各個包改的檔案不相交，失敗就重新克隆最新 master 重放提交，
+        # 撞 pacman 的 ref 鎖
+        # （自己 clone 之後 pacman 被對方推進，push 被拒而整個 job 變紅）——
+        # 各個包改的檔案不相交，失敗就重新克隆最新 pacman 重放提交，
         # 隨機退避重試，最多 5 次
         if: (matrix.repo_name == 'element-desktop-nightly-bin' || matrix.repo_name == 'ttf-jetbrains-maple-mono-nf-xx-xx-xx' || matrix.repo_name == 'nashira-git' || matrix.repo_name == 'qoder-cli' || matrix.repo_name == 'qoder-cli-cn' || matrix.repo_name == 'qoder-gui-bin' || matrix.repo_name == 'qoder-gui-cn' || matrix.repo_name == 'crave') && steps.plan.outputs.build == 'true'
         env:
@@ -3792,7 +3792,7 @@ jobs:
           pushed=false
           for attempt in 1 2 3 4 5; do
             rm -rf /tmp/repo-push
-            git clone --depth=1 "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" /tmp/repo-push
+            git clone --depth=1 --branch pacman "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" /tmp/repo-push
             cp pkg_dir/PKGBUILD "/tmp/repo-push/${PKG}/PKGBUILD"
             git -C /tmp/repo-push config user.name "github-actions[bot]"
             git -C /tmp/repo-push config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -3804,12 +3804,12 @@ jobs:
             git -C /tmp/repo-push add "${PKG}/PKGBUILD"
             git -C /tmp/repo-push commit -m "chore: ${PKG} auto update to ${NEW_PKGVER} [skip ci]"
             if git -C /tmp/repo-push push; then
-              echo "已回推 PKGBUILD 到本仓库 master"
+              echo "已回推 PKGBUILD 到本仓库 pacman"
               pushed=true
               break
             fi
-            echo "回推失败（第 ${attempt}/5 次）：master 多半刚被同轮其他 in-tree job 推进，"
-            echo "重新克隆最新 master 重放本轮改动（两个包的文件不相交，不会冲突）"
+            echo "回推失败（第 ${attempt}/5 次）：pacman 多半刚被同轮其他 in-tree job 推进，"
+            echo "重新克隆最新 pacman 重放本轮改动（两个包的文件不相交，不会冲突）"
             if [ "$attempt" -lt 5 ]; then
               # 随机退避加 PID 抖动，错开竞争方的重试节奏，避免节拍同步反复对撞
               sleep $(( ((RANDOM + $$) % 10) + 5 ))
@@ -3817,7 +3817,7 @@ jobs:
           done
 
           if [ "$pushed" != true ]; then
-            echo "::error::回推 PKGBUILD 到本仓库 master 连续 5 次失败"
+            echo "::error::回推 PKGBUILD 到本仓库 pacman 连续 5 次失败"
             exit 1
           fi
 
@@ -5090,8 +5090,8 @@ jobs:
         run: |
           set -euo pipefail
           cd deploy
-          # 從目前已 checkout 的 commit 取腳本（不能用 raw/master：PR／rollback
-          # 跑的是舊 commit，抓 master 會拿到不同版本）。Python 逐頁列舉
+          # 從目前已 checkout 的 commit 取腳本（不能用 raw/pacman：PR／rollback
+          # 跑的是舊 commit，抓 pacman 會拿到不同版本）。Python 逐頁列舉
           # asset，白名單＝新 DB %FILENAME% + 本輪 deploy + db/files；其餘
           # .pkg.tar.zst 都是 DB 不再指向的死資產（舊版本／已退役包）。
           gh api "repos/${GH_REPO}/contents/ci/prune-release-assets.py?ref=${GITHUB_SHA}" \
@@ -5123,7 +5123,7 @@ jobs:
           REPO_RELEASE_TAG: current-repo
         run: |
           set -euo pipefail
-          _base="https://raw.githubusercontent.com/${GH_REPO}/master/ci"
+          _base="https://raw.githubusercontent.com/${GH_REPO}/pacman/ci"
           _fixed=""
           for _try in 1 2 3; do
             if curl -sfL --retry 2 "$_base/fix-db-checksums.py" -o /tmp/fix-db-checksums.py \

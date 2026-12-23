@@ -3,7 +3,7 @@ name: Build Git Packages (shard 2)
 # 各自讀自己的 matrix/packages-2.json（≤250）、獨立 run／concurrency／deploy。
 on:
   push:
-    branches: [master]
+    branches: ['**']
     paths:
       - 'matrix/packages-2.json'
       - '.github/workflows/build-git-packages-2.yml'
@@ -20,6 +20,8 @@ jobs:
       packages: ${{ steps.read.outputs.packages }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: pacman
       - id: read
         name: 讀取 matrix/packages-2.json 輸出為 job output
         run: |
