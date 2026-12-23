@@ -1,0 +1,65 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# nodejs-better-sqlite3 的源碼直出 -git 版：追 WiseLibs/better-sqlite3 的
+# 預設分支，node-gyp 就地編譯（實測 node 26.11 / node-addon-api 可編過）。
+# 與固定版 nodejs-better-sqlite3（npm tarball + prebuilds）互斥，安裝本包
+# 會取代它。pkgver 由 pkgver() 現算，CI 的 plan 走 -git 探測。
+pkgname="nodejs-better-sqlite3-git"
+_pkgname=better-sqlite3
+# 原 Arch pkgver=13.0.3.r0.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="13.0.3_p0"
+pkgrel="2"
+pkgdesc="The fastest and simplest library for SQLite3 in Node.js (upstream git)"
+arch="x86_64"
+url="https://github.com/WiseLibs/better-sqlite3"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：nodejs-better-sqlite3 better-sqlite3
+depends="nodejs !nodejs-better-sqlite3 !better-sqlite3"
+makedepends="git npm node-gyp python make gcc"
+provides="nodejs-better-sqlite3 better-sqlite3"
+replaces="nodejs-better-sqlite3"
+options="!strip"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   better-sqlite3::git+https://github.com/WiseLibs/better-sqlite3.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$_pkgname"
+  _tag=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  printf "%s.r%s.g%s" "${_tag:-0}" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "$_pkgname"
+  npm install --ignore-scripts --no-audit --no-fund
+  node-gyp rebuild
+}
+
+package() {
+  cd "$_pkgname"
+  # npm install -g . 會把「本地目錄」裝成 symlink，build/Release/*.node 不會進包
+  # （實測 2026-10-22 的 1-1 資產只有 3.4K、require 直接 MODULE_NOT_FOUND）。
+  # 手動搬 package.json/lib/build，並在沒有 native 模組時硬失敗，堵住假綠。
+  install -dm755 "$pkgdir/usr/lib/node_modules/$_pkgname"
+  cp -a package.json lib build "$pkgdir/usr/lib/node_modules/$_pkgname/"
+  find "$pkgdir" -name 'better_sqlite3.node' | grep -q . || {
+    echo "better_sqlite3.node 沒進包，拒絕產出空殼" >&2
+    return 1
+  }
+  find "$pkgdir" -name package.json -print0 | xargs -r -0 sed -i '/_where/d'
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：better-sqlite3::git+https://github.com/WiseLibs/better-sqlite3.git
+	if [ ! -d "$srcdir/better-sqlite3/.git" ]; then
+		git clone --no-progress "https://github.com/WiseLibs/better-sqlite3.git" "$srcdir/better-sqlite3" || return 1
+	else
+		git -C "$srcdir/better-sqlite3" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/better-sqlite3" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,13 @@
+#!/bin/sh
+# 由 Arch 的 post.install 的 post_upgrade() 轉換成 apk 的 post-upgrade script。
+# apk 會直接執行整個 script；這裡保留原 .install 全文（含輔助變數與函式），最後呼叫原函式。
+post_install() {
+	echo "You may need to run rustup update stable"
+	echo "and possibly also rustup self upgrade-data"
+}
+
+post_upgrade() {
+	echo "You may need to run rustup self upgrade-data"
+}
+
+post_upgrade "$@"

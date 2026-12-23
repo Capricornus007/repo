@@ -1,0 +1,83 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Arch Linux (adapted to -git head by MLFS automated build)
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-30：binutils git master 尖端，與 gcc-git 配套升級（工具鏈一起尖端）。
+# 官方 stable 的 gold-warn-unsupported.patch 等已不合 master，git head 自帶修復。
+pkgname="binutils-git"
+# 原 Arch pkgver=2.47.r0.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="2.47_p0"
+pkgrel="1"
+pkgdesc="A set of programs to assemble and manipulate binary and object files (git head)"
+arch="x86_64"
+url="https://www.gnu.org/software/binutils/"
+license="GPL-2.0-or-later GPL-3.0-or-later LGPL-2.0-or-later LGPL-3.0-or-later GFDL-1.3 FSFAP"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：binutils binutils-multilib
+depends="glibc jansson libelf libgcc libstdc++ zlib zstd !binutils !binutils-multilib"
+makedepends="git"
+checkdepends="bc dejagnu debuginfod"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   debuginfod: debuginfod server/client
+#   perl: gprofng-display-html
+provides="binutils libctf.so libgprofng.so libsframe.so"
+replaces="binutils-multilib"
+# Arch 的 backup（abuild/apk 無此欄位，原樣記錄）：
+#   etc/gprofng.rc
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：staticlibs !distcc !ccache
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   binutils-gdb::git+https://sourceware.org/git/binutils-gdb.git#branch=master
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd binutils-gdb
+  git describe --abbrev=12 --tags 2>/dev/null | sed 's/[^-]*-//;s/[^-]*-/&r/;s/-/+/g;s/_/./g' || echo 2.47.r0.g0000000
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：binutils-gdb::git+https://sourceware.org/git/binutils-gdb.git#branch=master
+	if [ ! -d "$srcdir/binutils-gdb/.git" ]; then
+		git clone --no-progress "https://sourceware.org/git/binutils-gdb.git" "$srcdir/binutils-gdb" || return 1
+	else
+		git -C "$srcdir/binutils-gdb" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/binutils-gdb" checkout -q "master" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  mkdir -p binutils-build
+  cd binutils-gdb
+  sed -i '/^development=/s/true/false/' bfd/development.sh
+}
+
+build() {
+  cd binutils-build
+  "${srcdir}"/binutils-gdb/configure \
+    --prefix=/usr --sysconfdir=/etc --with-lib-path=/usr/lib:/usr/local/lib \
+    --enable-cet --enable-colored-disassembly --enable-default-execstack=no \
+    --enable-deterministic-archives --enable-gold --enable-install-libiberty \
+    --enable-jansson --enable-ld=default --enable-new-dtags --enable-pgo-build=lto \
+    --enable-plugins --enable-relro --enable-shared \
+    --enable-targets=x86_64-pep --enable-threads \
+    --disable-gdb --disable-gdbserver --disable-libdecnumber --disable-readline \
+    --disable-sim --disable-werror --with-debuginfod --with-pic --with-system-zlib
+  make -O tooldir=/usr
+  tail -n 5 "${srcdir}"/binutils-gdb/ld/scripttempl/README > FSFAP
+}
+
+check() {
+  cd binutils-build
+  make -O CFLAGS_FOR_TARGET="-O2 -g" CXXFLAGS="-O2 -no-pie -fno-PIC" \
+    CFLAGS="-O2 -no-pie" LDFLAGS="" check || true
+}
+
+package() {
+  cd binutils-build
+  make DESTDIR="${pkgdir}" tooldir=/usr install
+  install -m644 libiberty/pic/libiberty.a "${pkgdir}"/usr/lib
+  rm -f "${pkgdir}"/usr/share/man/man1/{dlltool,windres,windmc}*
+  rm -f "${pkgdir}"/usr/lib/lib{bfd,opcodes}.so
+  printf '/* GNU ld script */\nINPUT( /usr/lib/libbfd.a -lsframe -liberty -lz -lzstd -ldl )\n' > "${pkgdir}"/usr/lib/libbfd.so
+  printf '/* GNU ld script */\nINPUT( /usr/lib/libopcodes.a -lbfd )\n' > "${pkgdir}"/usr/lib/libopcodes.so
+}

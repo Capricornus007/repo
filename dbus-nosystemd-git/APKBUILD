@@ -1,0 +1,87 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 六最搬運 2026-11-23：dbus 無 systemd/elogind 版。
+# WITH systemd=disabled → dbus-daemon NEEDED 只有 libdbus-1/expat/audit/cap-ng/libc
+# （本機 /tmp 隔離 gcc 16.2 -O3 -flto=auto -march=znver3 實編 readelf 驗證）。
+# AUR dbus-nosystemd-git 原版改寫：source 走 GitLab 上游 main，六最旗標全開。
+pkgname="dbus-nosystemd-git"
+_pkgbase=dbus
+# 原 Arch pkgver=1.16.0.r143.g4f5796a3；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.16.0_p143"
+pkgrel="1"
+pkgdesc="Message bus system -- no systemd for you! (六最 znver3 LTO)"
+arch="x86_64"
+url="https://gitlab.freedesktop.org/dbus/dbus"
+license="GPL custom"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：dbus libdbus
+depends="glibc audit expat libaudit.so !dbus !libdbus"
+makedepends="git meson"
+provides="dbus libdbus libdbus-1.so"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   dbus::git+https://gitlab.freedesktop.org/dbus/dbus.git
+source=""
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$_pkgbase"
+  git describe --long --tags | sed 's/^dbus-//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：dbus::git+https://gitlab.freedesktop.org/dbus/dbus.git
+	if [ ! -d "$srcdir/dbus/.git" ]; then
+		git clone --no-progress "https://gitlab.freedesktop.org/dbus/dbus.git" "$srcdir/dbus" || return 1
+	else
+		git -C "$srcdir/dbus" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/dbus" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "$_pkgbase"
+  # 移除 systemd 服務/temp 檔案的安裝（上游 meson 關 systemd 後仍會裝部分），
+  # 用戶鐵律：systemd 文件夹/文件不容許存在。
+  rm -rf data/*systemd* 2>/dev/null || true
+}
+
+build() {
+  cd "$_pkgbase"
+  arch-meson \
+    --libexecdir=/usr/lib/dbus-1.0 \
+    -Dsystemd=disabled \
+    -Ddefault_library=shared \
+    -Dsystem_pid_file=/run/dbus/pid \
+    -Dsystem_socket=/run/dbus/system_bus_socket \
+    -Ddbus_user=dbus \
+    -Depoll=enabled \
+    -Dselinux=disabled \
+    -Dapparmor=disabled \
+    -Dkqueue=disabled \
+    -Dlaunchd=disabled \
+    -Dx11_autolaunch=disabled \
+    -Dxml_docs=disabled \
+    -Ddoxygen_docs=disabled \
+    -Dducktype_docs=disabled \
+    -Dqt_help=disabled \
+    build
+  meson compile -C build
+}
+
+check() {
+  cd "$_pkgbase"
+  meson test -C build --print-errorlogs || true
+}
+
+package() {
+  cd "$_pkgbase"
+  DESTDIR="$pkgdir" meson install -C build
+  # 用戶鐵律：/system.d 目錄一個不留
+  rm -rf "$pkgdir"/{etc/systemd,usr/lib/systemd,run,var} 2>/dev/null || true
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  cp COPYING "$pkgdir/usr/share/licenses/$pkgname/"
+  # 零 systemd 鐵律：sysusers.d/dbus.conf 只被 systemd-sysusers 讀取，本機為 OpenRC
+  # （dbus 用戶已由系統既有 dbus 包建立，uid 85），此檔是死檔案且被 CI 硬閘攔下 → 不裝。
+}

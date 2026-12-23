@@ -1,0 +1,63 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：修 shard4 殘包。AUR 配方把 ZXING_UNIT_TESTS 開著，configure 階段
+# 就要 GTest（checkdepends 不會被 makepkg -s 提前裝），導致 CMake 找不到 GTest。
+# 本倉不跑 check（kind:aur 一律 --nocheck），所以直接把單元測試關掉。
+_pkgname="zxing-cpp"
+pkgname="zxing-cpp-git"
+# 原 Arch pkgver=2.2.1.r288.g39ebe724；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="2.2.1_p288"
+pkgrel="2"
+pkgdesc="A C++ library to decode QRCode"
+url="https://github.com/zxing-cpp/zxing-cpp"
+license="Apache-2.0"
+arch="x86_64"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：zxing-cpp
+depends="gcc-libs !zxing-cpp"
+makedepends="cmake git ninja"
+provides="zxing-cpp=2.2.1_p288"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   zxing-cpp::git+https://github.com/zxing-cpp/zxing-cpp.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：zxing-cpp::git+https://github.com/zxing-cpp/zxing-cpp.git
+	if [ ! -d "$srcdir/zxing-cpp/.git" ]; then
+		git clone --no-progress "https://github.com/zxing-cpp/zxing-cpp.git" "$srcdir/zxing-cpp" || return 1
+	else
+		git -C "$srcdir/zxing-cpp" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/zxing-cpp" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  # zint 是 git submodule；makepkg 只 clone 主倉，不 init 子模組，
+  # 編到 core/src/libzint/*.c 會找不到 ../../../zint/backend/*。
+  cd "$_pkgname"
+  git submodule update --init --recursive
+}
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$_pkgname"
+  git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  cmake \
+    -B build \
+    -S "$_pkgname" \
+    -G Ninja \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DZXING_DEPENDENCIES=GITHUB \
+    -DZXING_EXAMPLES=OFF \
+    -DZXING_UNIT_TESTS=OFF \
+    -Wno-dev
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}

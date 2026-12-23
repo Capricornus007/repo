@@ -1,0 +1,75 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：復活自 2f00ff2 的剔除清單。
+# 原 AUR 版 depends=(systemd)，在 Artix+OpenRC 上裝不了（本機沒有 libsystemd.so.0）。
+# 這裡改用 elogind（Artix 的 logind 實作，提供 libelogind.so=0-64），
+# 並用 -Dsystemdsystemunitdir=no 關掉 systemd unit 安裝；不跑上游測試（只驗打包）。
+pkg=accountsservice
+pkgname="accountsservice-git"
+pkgver="26.32.44"
+pkgrel="3"
+pkgdesc="D-Bus interface for user account query and manipulation"
+url="https://gitlab.freedesktop.org/accountsservice/accountsservice"
+arch="x86_64"
+license="GPL-3.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：accountsservice
+depends="gcc-libs glib2 glibc libxcrypt polkit shadow elogind !accountsservice"
+makedepends="git glib2-devel gobject-introspection meson"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://gitlab.freedesktop.org/accountsservice/accountsservice.git
+source="accounts-daemon-restart.hook"
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums="SKIP  accounts-daemon-restart.hook"
+
+provides="accountsservice libaccountsservice.so"
+# 2026-11-02：補 replaces，裝機時直接頂替世界倉的 accountsservice。
+replaces="accountsservice"
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd $pkg
+  # 上游 meson.build 的 version 是 generate-version.sh 從 git describe 算的；
+  # 直接用它，避免 AUR 那份靜態 23.13.9 把本機 26.x 降級。
+  ./generate-version.sh 2>/dev/null | head -1 \
+    || git describe --tags --long | sed 's/-/.r/;s/-/./g'
+}
+
+build() {
+  meson setup $pkg build \
+    --prefix=/usr --libdir=lib --buildtype=plain --auto-features=enabled \
+    -Dadmin_group=wheel \
+    -Ddocbook=false \
+    -Dgtk_doc=false \
+    -Delogind=true \
+    -Dvapi=false \
+    -Dsystemdsystemunitdir=no
+  meson compile -C build
+}
+
+package() {
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends+=(
+#     libcrypt.so
+#     libg{lib,object,io}-2.0.so
+#     libelogind.so
+#   )
+  :  # 佔位：避免分支被註解後變成空分支
+
+  meson install -C build --destdir "$pkgdir"
+
+  install -Dt "$pkgdir/usr/share/libalpm/hooks" -m644 *.hook
+  install -d "$pkgdir/usr/share/accountsservice/interfaces"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://gitlab.freedesktop.org/accountsservice/accountsservice.git
+	if [ ! -d "$srcdir/accountsservice/.git" ]; then
+		git clone --no-progress "https://gitlab.freedesktop.org/accountsservice/accountsservice.git" "$srcdir/accountsservice" || return 1
+	else
+		git -C "$srcdir/accountsservice" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/accountsservice" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,60 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Arch Linux (adapted to -git head by MLFS automated build)
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-30：GNU bison git main 尖端，取代 stable bison。
+# 官方 glr2.patch 是 3.8.2 的 GLR regression 修正，git head 已含上游修復，不再套。
+pkgname="bison-git"
+# 原 Arch pkgver=3.8.2.r0.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="3.8.2_p0"
+pkgrel="1"
+pkgdesc="The GNU general-purpose parser generator (git head)"
+arch="x86_64"
+license="GPL-3.0-or-later"
+url="https://www.gnu.org/software/bison/bison.html"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：bison
+depends="gettext glibc m4-git sh !bison"
+makedepends="git"
+provides="bison=3.8.2_p0"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   bison::git+https://git.savannah.gnu.org/git/bison.git#branch=main
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd bison
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=3.8.2
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：bison::git+https://git.savannah.gnu.org/git/bison.git#branch=main
+	if [ ! -d "$srcdir/bison/.git" ]; then
+		git clone --no-progress "https://git.savannah.gnu.org/git/bison.git" "$srcdir/bison" || return 1
+	else
+		git -C "$srcdir/bison" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/bison" checkout -q "main" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd bison
+  ./bootstrap
+}
+
+build() {
+  cd bison
+  CFLAGS+=' -ffat-lto-objects' ./configure --prefix=/usr --datadir=/usr/share
+  make
+}
+
+check() {
+  cd bison
+  make check
+}
+
+package() {
+  cd bison
+  make DESTDIR="${pkgdir}" install
+}

@@ -1,0 +1,61 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# License: The Better WTFPL (TBWTFPL) v114514 - https://github.com/Capricornus007/tbwtfpl/blob/main/LICENSE
+# 本倉 in-tree 維護版（2026-11-15）。基底：Arch 官方 core/libnsl 2.0.1-2
+# （release tarball），改成 thkukuk/libnsl 的 git HEAD。
+# AUR 上雖有 libnsl-git，但那份的 pkgver() 直接把 commit hash 當版號
+# （printf '%s.r%s.%s' "$(_commit)" 只傳一個參數），版號既不可排序又可能
+# 小於 2.0.1 → 會造成版本回退，故不取 AUR 版，本倉自行現算。
+# epoch=1 雙保險：1:2.0.1.rN.gHASH 嚴格大於 2.0.1-2。
+# ⚠️ 版號由 pkgver() 現算 ⇒ kind: aur 借道排除「校驗和回推」。
+
+pkgname="libnsl-git"
+# 原 Arch pkgver=2.0.1.r1.gd4b22e54；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="2.0.1_p1"
+pkgrel="1"
+# Arch 的 epoch=1：abuild/apk 無 epoch 欄位，不參與版本比較。
+epoch="1"
+pkgdesc="Public client interface library for NIS(YP) (git)"
+arch="x86_64"
+url="https://github.com/thkukuk/libnsl"
+license="LGPL-2.1-only"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：libnsl
+depends="glibc libtirpc !libnsl"
+makedepends="git autoconf automake libtool gettext"
+provides="libnsl libnsl.so"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/thkukuk/libnsl.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd libnsl
+  git describe --long --tags --abbrev=7 | sed -E 's/^v//;s/([^-]*-g)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/thkukuk/libnsl.git
+	if [ ! -d "$srcdir/libnsl/.git" ]; then
+		git clone --no-progress "https://github.com/thkukuk/libnsl.git" "$srcdir/libnsl" || return 1
+	else
+		git -C "$srcdir/libnsl" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/libnsl" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd libnsl
+  autoreconf -fiv
+}
+
+build() {
+  cd libnsl
+  ./configure --prefix=/usr --disable-static
+  make
+}
+
+package() {
+  make DESTDIR="$pkgdir" install -C libnsl
+  install -vDm644 libnsl/{AUTHORS,NEWS,README} -t "$pkgdir/usr/share/doc/$pkgname/"
+}

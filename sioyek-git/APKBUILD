@@ -1,0 +1,64 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 六最搬運 2026-11-25：Sioyek（PDF 查看器，用戶終選——暗色模式硬需求下的最強匹配）。
+# 上游 ahrm/sioyek：F8 一鍵暗色 + preserve_image_colors_in_dark_mode（正文反色、圖像保留原色），
+# vim 鍵位、智能跳轉、portal 分屏對照；開發活躍（2026-11 仍有提交）但 release 慢 → -git 跟尖端。
+# 借用 AUR sioyek-git 配方（Qt6 + libmupdf + standard-path 補丁），補丁存本目錄。
+# 用戶系統 Qt6 全庫在裝（qt6-* 全套），依賴無縫。
+pkgname="sioyek-git"
+# 原 Arch pkgver=2.0.0.r1170.g1e2f8037；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="2.0.0_p1170"
+pkgrel="1"
+pkgdesc="PDF viewer for research papers and technical books (F8 dark mode, image-color preserving)"
+arch="x86_64"
+license="GPL3"
+url="https://github.com/ahrm/sioyek"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：sioyek
+depends="libmupdf qt6-speech qt6-declarative qt6-svg !sioyek"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   qt6-wayland
+makedepends="git qt6-3d"
+provides="sioyek"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/ahrm/sioyek.git#branch=development
+source="standard-path-mupdf-build.patch"
+sha256sums="3f781450b34cf06bb3d9f5499c197f8be1fb6b9d25a77f98b03a226149a096c1  standard-path-mupdf-build.patch"
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "sioyek"
+  git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/ahrm/sioyek.git#branch=development
+	if [ ! -d "$srcdir/sioyek/.git" ]; then
+		git clone --no-progress "https://github.com/ahrm/sioyek.git" "$srcdir/sioyek" || return 1
+	else
+		git -C "$srcdir/sioyek" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/sioyek" checkout -q "development" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "sioyek"
+
+  patch --forward --strip=1 --input="${srcdir}/standard-path-mupdf-build.patch"
+  sed -i 's/<C-S-o>$/<C-S-O>/' pdf_viewer/keys.config
+}
+
+build() {
+  cd sioyek
+  qmake6 "CONFIG+=linux_app_image" pdf_viewer_build_config.pro
+  make
+}
+
+package() {
+  cd "sioyek"
+  make INSTALL_ROOT="${pkgdir}/" install
+  install -D tutorial.pdf -t "${pkgdir}/usr/share/sioyek"
+  install -Dm644 -t "${pkgdir}/usr/share/sioyek" pdf_viewer/keys.config pdf_viewer/prefs.config
+  install -Dm644 -t "${pkgdir}/usr/share/man/man1" resources/sioyek.1
+  install -d "${pkgdir}/usr/share/sioyek/shaders"
+  cp -r pdf_viewer/shaders/* "${pkgdir}/usr/share/sioyek/shaders"
+}

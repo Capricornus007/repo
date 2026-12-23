@@ -1,0 +1,54 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Arch Linux (adapted to -git head by MLFS automated build)
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-30：debugedit git master 尖端，取代 stable debugedit。
+pkgname="debugedit-git"
+# 原 Arch pkgver=5.4.r0.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="5.4_p0"
+pkgrel="1"
+pkgdesc="Tool to mangle source locations in .debug files (git head)"
+arch="x86_64"
+url="https://sourceware.org/debugedit/"
+license="GPL-3.0-or-later GPL-2.0-or-later LGPL-2.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：debugedit
+depends="glibc libelf xxhash cpio elfutils gdb !debugedit"
+makedepends="git autoconf automake"
+provides="debugedit=5.4_p0"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   debugedit::git+https://sourceware.org/git/debugedit.git#branch=master
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd debugedit
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^debugedit-//;s/^v//')
+  [ -n "$_v" ] || _v=5.4
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：debugedit::git+https://sourceware.org/git/debugedit.git#branch=master
+	if [ ! -d "$srcdir/debugedit/.git" ]; then
+		git clone --no-progress "https://sourceware.org/git/debugedit.git" "$srcdir/debugedit" || return 1
+	else
+		git -C "$srcdir/debugedit" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/debugedit" checkout -q "master" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd debugedit
+  autoreconf -fiv
+}
+
+build() {
+  cd debugedit
+  ./configure --prefix=/usr
+  make
+}
+
+package() {
+  cd debugedit
+  make DESTDIR="${pkgdir}" install
+}

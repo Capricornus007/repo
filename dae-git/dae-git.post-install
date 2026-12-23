@@ -1,0 +1,10 @@
+#!/bin/sh
+# 由 Arch 的 dae.install 的 post_install() 轉換成 apk 的 post-install script。
+# apk 會直接執行整個 script；這裡保留原 .install 全文（含輔助變數與函式），最後呼叫原函式。
+post_install() {
+	echo "-------------------------------------------------------------------------"
+	echo "After installation, run \"sudo systemctl enable --now dae\" to start up on boot."
+	echo "-------------------------------------------------------------------------"
+}
+
+post_install "$@"

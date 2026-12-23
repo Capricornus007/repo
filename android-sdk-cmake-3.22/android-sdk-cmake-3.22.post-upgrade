@@ -1,0 +1,14 @@
+#!/bin/sh
+# 由 Arch 的 android-sdk-cmake.install 的 post_upgrade() 轉換成 apk 的 post-upgrade script。
+# apk 會直接執行整個 script；這裡保留原 .install 全文（含輔助變數與函式），最後呼叫原函式。
+post_install() {
+    cat <<EOF
+I've agreed the Android SDK license for you. If you don't agree that, please uninstall this package.
+EOF
+}
+
+post_upgrade() {
+    post_install
+}
+
+post_upgrade "$@"

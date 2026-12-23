@@ -1,0 +1,63 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 本倉 in-tree 維護版（2026-11-04）。
+# 為什麼不直接用 AUR那份：AUR seahorse-git 的 depends 帶 'libsoup'——
+#   libsoup 2.x 已從 Arch 倉刪除（只剩 libsoup3），容器裡 pacman 直接
+#   `target not found`（run 41750761615 實測）。seahorse master 的 meson.build
+#   早就不查 soup（pgp/ssh 密鑰管理器不聯網下載），刪掉聲明即可。
+# 其餘與 AUR 版逐字一致。
+
+pkgname="seahorse-git"
+# 原 Arch pkgver=41.0+41+g8bbc1f48；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="41.0_p41"
+pkgrel="1"
+pkgdesc="GNOME application for managing encryption keys and passwords in the GNOME Keyring."
+url="https://wiki.gnome.org/Apps/Seahorse"
+arch="x86_64"
+license="GPL"
+options="!strip"
+# 以下 Arch options 在 abuild 沒有對應，已忽略：debug
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：seahorse
+depends="gtk3 gcr libsecret gpgme gnome-keyring libpwquality libhandy !seahorse"
+makedepends="libldap yelp-tools gobject-introspection vala git meson gtk4"
+provides="seahorse x11-ssh-askpass"
+
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://gitlab.gnome.org/GNOME/seahorse.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd ${pkgname%-git}
+  git describe --tags | sed 's/-/+/g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://gitlab.gnome.org/GNOME/seahorse.git
+	if [ ! -d "$srcdir/seahorse/.git" ]; then
+		git clone --no-progress "https://gitlab.gnome.org/GNOME/seahorse.git" "$srcdir/seahorse" || return 1
+	else
+		git -C "$srcdir/seahorse" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/seahorse" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd ${pkgname%-git}
+}
+
+build() {
+  rm -rf build
+  meson --prefix /usr --buildtype=plain seahorse build -D manpage=true
+  meson compile -C build
+}
+
+check() {
+  cd build
+  meson test --print-errorlogs
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

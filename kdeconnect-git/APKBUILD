@@ -1,0 +1,61 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：envoltion
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# Contributor: l-koehler <lorenz.koehler@posteo.de>
+# Contributor: Rihards Skuja <rhssk at posteo dot eu>
+# Contributor: Vojtech Kral <vojtech_kral^hk>
+# Contributor: Antonio Rojas <arojas@archlinux.org>
+# Contributor: Kuba Serafinowski <zizzfizzix(at)gmail(dot)com>
+
+pkgname="kdeconnect-git"
+_pkgname=kdeconnect
+# 原 Arch pkgver=24.12.1+r4763+g132a372a8；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="24.12.1_p4763"
+pkgrel="1"
+pkgdesc="Adds communication between KDE and your smartphone"
+arch="x86_64"
+url="https://kdeconnect.kde.org/"
+license="GPL-2.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：kdeconnect
+depends="dbus gcc-libs glibc kcmutils kconfig kcoreaddons kdbusaddons kdeclarative kguiaddons ki18n kiconthemes kio kirigami kirigami-addons kjobwidgets knotifications kpeople kservice kstatusnotifieritem kwidgetsaddons kwindowsystem libfakekey libx11 libxkbcommon libxtst modemmanager-qt openssl pulseaudio-qt qqc2-desktop-style qt6-base qt6-connectivity qt6-declarative qt6-multimedia qt6-wayland solid wayland !kdeconnect"
+makedepends="extra-cmake-modules kdoctools kpackage wayland-protocols git"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   python-nautilus: Nautilus integration
+#   qt6-tools: for some runcommand plugin actions
+#   sshfs: remote filesystem browser
+provides="kdeconnect"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://invent.kde.org/network/kdeconnect-kde.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/${_pkgname}-kde"
+  git describe --long --tags | sed -E 's/^v//;s/([^-]*-g)/r\1/;s/-/./g'
+}
+
+build() {
+	cmake -B build -S "${_pkgname}-kde" \
+		-DBUILD_TESTING=OFF
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+# vim: ts=2 sw=2 et:
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://invent.kde.org/network/kdeconnect-kde.git
+	if [ ! -d "$srcdir/kdeconnect-kde/.git" ]; then
+		git clone --no-progress "https://invent.kde.org/network/kdeconnect-kde.git" "$srcdir/kdeconnect-kde" || return 1
+	else
+		git -C "$srcdir/kdeconnect-kde" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/kdeconnect-kde" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

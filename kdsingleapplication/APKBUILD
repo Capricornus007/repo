@@ -1,0 +1,42 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-22 in-tree（MLFS 系统装 flameshot-git 的依赖链）：官方 extra 1.2.1 原样转发。
+# AUR 无此包（官方静态包）。依赖 qt6-base 由同批 in-tree 的 qt6-base-git 提供。
+pkgname="kdsingleapplication"
+pkgver="1.2.1"
+pkgrel="1"
+pkgdesc="KDAB's helper class for single-instance policy applications"
+arch="x86_64"
+url="https://github.com/KDAB/KDSingleApplication"
+license="MIT"
+depends="glibc libgcc libstdc++ qt6-base"
+makedepends="cmake git"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/KDAB/KDSingleApplication#tag=v1.2.1
+source=""
+sha256sums=""
+
+build() {
+  cmake -B build -S KDSingleApplication \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DKDSingleApplication_QT6=ON
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 KDSingleApplication/LICENSE.txt -t "$pkgdir"/usr/share/licenses/$pkgname
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/KDAB/KDSingleApplication#tag=v1.2.1
+	if [ ! -d "$srcdir/KDSingleApplication/.git" ]; then
+		git clone --no-progress "https://github.com/KDAB/KDSingleApplication" "$srcdir/KDSingleApplication" || return 1
+	else
+		git -C "$srcdir/KDSingleApplication" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/KDSingleApplication" checkout -q "v1.2.1" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

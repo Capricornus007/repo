@@ -1,0 +1,85 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 用戶 2026-10-06 指令「所有跟 go 有關的項目全去最尖端」：Artix 官方那顆是用
+# Go 1.27.1（最新**正式**版）編的穩定版，這顆改吃上游分支尖端、並由本倉 CI 用
+# 自有 go-git（1.28-devel）建置。取代穩定版靠 provides/conflicts/replaces 三件套
+# （與 lmdb-git、qt6ct-git 同一手法），用戶 `pacman -Syu` 即平順換檔。
+# ⚠️ 這是 in-tree 包：必須同時列進 build-packages.yml 的 in-tree 攔截分支，
+#    否則通用規則見 '-git$' 會去 clone AUR（這幾個 AUR 全查無對應 -git 包）。
+
+pkgname="actionlint-git"
+# 原 Arch pkgver=1.7.12.r0.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.7.12_p0"
+pkgrel="1"
+# epoch=1 是必要的：本倉矩陣**本來就有一條 actionlint-git（kind:aur，aminvakil 那份，
+# 產物 actionlint-git-r2388.011a6d1-1-any）**，我改成 in-tree 之後包名不變，
+# 若不抬 epoch，repo-add 會判「不比現有條目新」而拒收，feed 裡那條會永遠停在舊的 -any 產物。
+# Arch 的 epoch=1：abuild/apk 無 epoch 欄位，不參與版本比較。
+epoch="1"
+pkgdesc="Static checker for GitHub Actions workflow files"
+arch="x86_64"
+url="https://github.com/rhysd/actionlint"
+license="MIT"
+makedepends="go git"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   python-pyflakes
+#   shellcheck
+provides="actionlint"
+replaces="actionlint"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   actionlint::git+https://github.com/rhysd/actionlint.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd actionlint
+  git describe --tags --long | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  cd actionlint
+  export CGO_CPPFLAGS="${CPPFLAGS}" CGO_CFLAGS="${CFLAGS}" CGO_CXXFLAGS="${CXXFLAGS}" CGO_LDFLAGS="${LDFLAGS}"
+  export GOFLAGS="-buildmode=pie -trimpath -ldflags=-linkmode=external -mod=readonly -modcacherw"
+  # ⚠️ 必須寫死 -o build/actionlint：Arch 那份靠 prepare() 先 mkdir build/，
+  # 改成 -git 時若漏掉 prepare()，`go build -o build` 在目錄不存在時會產出一個
+  # **名叫 build 的檔案**，接著 package() 的 install build/actionlint 必炸
+  # （run #374 實測：==> ERROR: A failure occurred in package()）。
+  go build -ldflags "-X github.com/rhysd/actionlint.version=$(git describe --tags)" -o build/actionlint ./cmd/actionlint
+}
+
+check() {
+  cd actionlint
+  # actionlint 靠 .git 找倉庫根，缺目錄測試會紅（Arch 官方配方同一招）。
+  mkdir -p .git
+  # 排除 scripts/* 那三個**上游維護用腳本**的測試：
+  #   · scripts/check-checks          要比對一段編進 URL hash 的 playground 連結，
+  #                                    本機實測 diff 只差在編碼尾部（環境相關，非代碼問題）
+  #   · scripts/generate-popular-actions  會真打 GitHub API 期待拿到 400；
+  #                                    Arch 的 chroot 沒網路所以「恰好」通過，
+  #                                    我們的建置環境有網路 → TestDetectErrorBadRequest 必紅
+  # 真正的 linter 本體（根套件 + cmd/actionlint）照樣跑完整測試。
+  local pkgs
+  pkgs=$(go list ./... | grep -v '/scripts/')
+  go test $pkgs
+}
+
+package() {
+  cd actionlint
+  install -Dm755 build/actionlint "$pkgdir/usr/bin/actionlint"
+  install -Dm644 README.md -t "$pkgdir/usr/share/doc/actionlint"
+  install -Dm644 LICENSE.txt -t "$pkgdir/usr/share/licenses/actionlint"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：actionlint::git+https://github.com/rhysd/actionlint.git
+	if [ ! -d "$srcdir/actionlint/.git" ]; then
+		git clone --no-progress "https://github.com/rhysd/actionlint.git" "$srcdir/actionlint" || return 1
+	else
+		git -C "$srcdir/actionlint" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/actionlint" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

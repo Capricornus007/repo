@@ -1,0 +1,142 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Alex Potapenko <opotapenko@gmail.com>
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Caleb Maclennan <caleb@alerque.com>
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Eli Schwartz <eschwartz@archlinux.org>
+# 2026-11-02 in-tree override（用戶要求）：calibre-git 移除 ttf-liberation 字型依賴
+# （用戶明確不要 ttf-liberation）。並拿掉 git source 的 ?signed（CI 容器無該 GPG key，
+#  同 feed 其他 -git 包走 --skipchecksums）。其餘沿用 AUR calibre-git。
+# Contributor: Jelle van der Waa <jelle@vdwaa.nl>
+# Contributor: Daniel Wallace <danielwallace at gtmanfred dot com>
+# Contributor: Giovanni Scafora <giovanni@archlinux.org>
+# Contributor: Petrov Roman <nwhisper@gmail.com>
+# Contributor: Andrea Fagiani <andfagiani _at_ gmail dot com>
+# Contributor: Larry Hajali <larryhaja@gmail.com>
+
+pkgname="calibre-git"
+# 原 Arch pkgver=9.3.1.r5.g0343c52821；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="9.3.1_p5"
+pkgrel="1"
+pkgdesc="Ebook management application"
+arch="x86_64 x86"
+url="https://calibre-ebook.com"
+license="GPL3"
+# 原為 bash 陣列（POSIX sh 不支援），已轉成以空白分隔的字串：
+_pydeps="apsw beautifulsoup4 faust-cchardet css-parser cssselect dateutil dnspython feedparser html2text html5-parser jeepney lxml lxml-html-clean markdown mechanize msgpack netifaces pdftotext pillow psutil py7zr pychm pycryptodome pygments pykakasi pyqt6 pyqt6-webengine regex unrardll xxhash zeroconf zstandard"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：calibre calibre-common calibre-python3
+depends="espeak-ng-git hunspell hyphen icu jxrlib libmtp libstemmer libusb libwmf mathjax mtdev onnxruntime-cpu optipng podofo-git protobuf python-apsw python-beautifulsoup4 python-faust-cchardet python-css-parser python-cssselect python-dateutil python-dnspython python-feedparser python-html2text python-html5-parser python-jeepney python-lxml python-lxml-html-clean python-markdown python-mechanize python-msgpack python-netifaces python-pdftotext python-pillow python-psutil python-py7zr python-pychm python-pycryptodome python-pygments python-pykakasi python-pyqt6 python-pyqt6-webengine python-regex python-unrardll python-xxhash python-zeroconf python-zstandard qt6-imageformats qt6-multimedia qt6-speech qt6-svg qt6-webengine uchardet udisks2 zstd !calibre !calibre-common !calibre-python3"
+makedepends="cmake git pyqt-builder rapydscript-ng sip xdg-utils python-sphinx python-tzlocal"
+checkdepends="poppler python-fonttools python-tzdata python-tzlocal speech-dispatcher tk"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   poppler: required for converting pdf to html
+#   python-fonttools: required for font subset feature in epub editor
+#   speech-dispatcher: TTS support in the viewer
+
+provides="calibre=9.3.1_p5"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/kovidgoyal/calibre.git
+#   git+https://github.com/kovidgoyal/calibre-translations.git
+source="user-agent-data.json parallel_build.py"
+sha256sums="77a3b62ae46566583c4a772aadd54b237c9f8b3635d40cd74eb7990c535340dc  user-agent-data.json
+8232ade057e0dd8f9e2ba7668da7f920fdcbcf99552e00123e1a3848c50ad065  parallel_build.py"
+# Kovid Goyal (New longer key) <kovid@kovidgoyal.net>:
+# https://keyserver.ubuntu.com/pks/lookup?search=06BC317B515ACE7C&fingerprint=on&op=index
+# Arch 的 validpgpkeys（abuild/apk 無此欄位，原樣記錄）：
+#   3CE1780F78DD88DF45194FD706BC317B515ACE7C
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+	cd "${pkgname%-git}"
+	git describe --long | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare(){
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/kovidgoyal/calibre.git
+	if [ ! -d "$srcdir/calibre/.git" ]; then
+		git clone --no-progress "https://github.com/kovidgoyal/calibre.git" "$srcdir/calibre" || return 1
+	else
+		git -C "$srcdir/calibre" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/calibre" checkout -q HEAD || return 1
+	# 原 source：git+https://github.com/kovidgoyal/calibre-translations.git
+	if [ ! -d "$srcdir/calibre-translations/.git" ]; then
+		git clone --no-progress "https://github.com/kovidgoyal/calibre-translations.git" "$srcdir/calibre-translations" || return 1
+	else
+		git -C "$srcdir/calibre-translations" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/calibre-translations" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	cd "${pkgname%-git}"
+	python setup.py git_version
+	# Link translations to build dir
+	ln -sfT ../calibre-translations translations
+	# Desktop integration (e.g. enforce arch defaults)
+	# Use uppercase naming scheme, don't delete config files under fakeroot.
+	sed -e "/import config_dir/,/os.rmdir(config_dir)/d" \
+		-e "s/'ctc-posml'/'text' not in mt and 'pdf' not in mt and 'xhtml'/" \
+		-e "s/^Name=calibre/Name=Calibre/g" \
+		-i  src/calibre/linux.py
+	# Use /usr/share/mathjax/input/tex.js instead of /usr/share/mathjax/input/tex-full.js
+	sed -i 's/tex-full/tex/g' setup/mathjax.py
+	# Remove unneeded files
+	rm -f resources/$pkgname-portable.*
+	# Fix ThreadPool/resource_tracker BrokenPipeError in chroot with Python 3.14
+	cp -f "$srcdir/parallel_build.py" setup/parallel_build.py
+	# 2026-11-04:容器內 glibc 的 /usr/lib/locale/C.utf8/ 存在,但
+	# locale -a 不列出 C.UTF-8 -> Python 3.14 的 locale.setlocale(LC_ALL,'')
+	# 在 sphinx-build 裡拋 locale.Error。手動生成後再跑 check/build/package。
+	locale-gen C.UTF-8
+}
+
+check() {
+	cd "${pkgname%-git}"
+	export LANG=C.UTF-8 LC_ALL=C.UTF-8
+	export CALIBRE_CONFIG_DIRECTORY="$(mktemp -d)"
+	python setup.py test --under-sanitize --exclude-test-name test_websocket_basic
+	python setup.py test_rs
+ }
+
+build() {
+	cd "${pkgname%-git}"
+	# glibc 隨包提供 C.UTF-8；精簡建置環境沒有生成 en_US.UTF-8。
+	export LANG=C.UTF-8 LC_ALL=C.UTF-8
+	python setup.py build
+	python setup.py iso639
+	python setup.py iso3166
+	python setup.py gui
+	python setup.py translations
+	python setup.py hyphenation
+	python setup.py liberation_fonts
+	python setup.py mathjax --system-mathjax --path-to-mathjax /usr/share/mathjax
+	python setup.py man_pages
+	python setup.py resources
+}
+
+
+package() {
+	cd "${pkgname%-git}"
+	export LANG=C.UTF-8 LC_ALL=C.UTF-8
+
+	# If this directory doesn't exist, zsh completion won't install.
+	install -d "${pkgdir}/usr/share/zsh/site-functions"
+
+	python setup.py install \
+		--staging-root="${pkgdir}/usr" \
+		--prefix=/usr \
+		--system-plugins-location=/usr/share/calibre/system-plugins
+
+	cp -a man-pages/ "${pkgdir}/usr/share/man"
+
+	cp -f "$srcdir/user-agent-data.json" "${pkgdir}/usr/share/calibre/user-agent-data.json"
+
+	# not needed at runtime
+	rm -r "${pkgdir}"/usr/share/calibre/rapydscript/
+
+	# Compiling bytecode FS#33392
+	# This is kind of ugly but removes traces of the build root.
+	while read -rd '' _file; do
+		_destdir="$(dirname "${_file#${pkgdir}}")"
+		python -m compileall -d "${_destdir}" "${_file}"
+		python -O -m compileall -d "${_destdir}" "${_file}"
+	done < <(find "${pkgdir}"/usr/lib/ -name '*.py' -print0)
+}

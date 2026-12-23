@@ -1,0 +1,58 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 本倉 in-tree 維護版（2026-11-04）。
+# 為什麼不直接用 AUR那份：AUR xfburn-git 的 makedepends 只有 (meson git)，
+#   但上游 meson.build:43 `dependency('exo-2')` 是硬依賴——exo-2.pc 由 exo 包
+#   提供，而 depends 裡的 libxfce4ui 只保證裝了它自己的 .so，不保證 exo 的
+#   pkg-config 檔在構建容器裡可見（run 41750761615 實測 NOT FOUND）。
+# 其餘與 AUR 版逐字一致。
+
+pkgname="xfburn-git"
+_pkgname=xfburn
+# 原 Arch pkgver=0.8.0+4+g59e4f19；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.8.0_p4"
+pkgrel="1"
+pkgdesc="A simple CD/DVD burning tool based on libburnia libraries (git checkout)"
+arch="x86_64 x86 armv7 aarch64"
+url="http://goodies.xfce.org/projects/applications/xfburn"
+license="GPL"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   xfce4-goodies
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：xfburn
+depends="libburn libisofs gtk3 libxfce4ui gst-plugins-base-libs libgudev desktop-file-utils !xfburn"
+makedepends="meson git exo libxslt"
+provides="xfburn=0.8.0_p4"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   xfburn::git+https://gitlab.xfce.org/apps/xfburn
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "${_pkgname}"
+  git describe --long --tags | sed -r "s:^${_pkgname}.::;s/^v//;s/^xfce-//;s/-/+/g"
+}
+
+build() {
+  local meson_options='-D gstreamer=enabled -D gudev=enabled'
+
+  arch-meson "${_pkgname}" build $meson_options
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：xfburn::git+https://gitlab.xfce.org/apps/xfburn
+	if [ ! -d "$srcdir/xfburn/.git" ]; then
+		git clone --no-progress "https://gitlab.xfce.org/apps/xfburn" "$srcdir/xfburn" || return 1
+	else
+		git -C "$srcdir/xfburn" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/xfburn" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

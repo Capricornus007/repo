@@ -1,0 +1,61 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# lib32-libngtcp2-git：上游 ngtcp2 master，32 位版裝到 /usr/lib32。
+# 目的：libngtcp2_crypto_ossl 改鏈 openssl 4（libssl.so.4），讓 lib32-curl-git 不再間接帶入 openssl 3。
+pkgname="lib32-libngtcp2-git"
+_pkgname=libngtcp2
+# 原 Arch pkgver=1.26.0.r6758.ge82176c8；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.26.0_p6758"
+pkgrel="1"
+pkgdesc="IETF QUIC protocol library (32-bit, git)"
+arch="x86_64"
+url="https://github.com/ngtcp2/ngtcp2"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：lib32-libngtcp2
+depends="lib32-glibc libcrypto.so libssl.so !lib32-libngtcp2"
+makedepends="git autoconf automake libtool pkgconf"
+provides="lib32-libngtcp2 libngtcp2.so libngtcp2_crypto_ossl.so libngtcp2.so=16-r32 libngtcp2_crypto_ossl.so=0-r32"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/ngtcp2/ngtcp2.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd ngtcp2
+  printf '1.26.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd ngtcp2
+  : "${OPENSSL4_LIBDIR:=/tmp/lib32-openssl-git-build/sysroot/usr/lib32}"
+  export CC="gcc -m32" CXX="g++ -m32"
+  autoreconf -fi
+  ./configure --prefix=/usr --libdir=/usr/lib32 --disable-static \
+    --with-openssl --without-gnutls --without-libev --without-libbrotli --without-jemalloc
+  # libtool install 會 relink libngtcp2_crypto_ossl.la；relink 時 -lssl 若搜到系統的
+  # openssl 3（/usr/lib32/libssl.so -> .so.3）就會把 NEEDED 鎖成 .so.3。
+  # 這裡把 LDFLAGS 固定指向 openssl 4 的 sysroot（與構建期 pkg-config 一致），
+  # 讓 relink 與 make 都只看見 .so.4。
+  make LDFLAGS="-L${OPENSSL4_LIBDIR} -Wl,-rpath-link,${OPENSSL4_LIBDIR}"
+}
+
+package() {
+  cd ngtcp2
+  make DESTDIR="$pkgdir" install
+  rm -rf "$pkgdir/usr/bin" "$pkgdir/usr/include" "$pkgdir/usr/share/doc"
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/ngtcp2/ngtcp2.git
+	if [ ! -d "$srcdir/ngtcp2/.git" ]; then
+		git clone --no-progress "https://github.com/ngtcp2/ngtcp2.git" "$srcdir/ngtcp2" || return 1
+	else
+		git -C "$srcdir/ngtcp2" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/ngtcp2" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

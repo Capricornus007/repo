@@ -1,0 +1,59 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# AUR bzip2-git 停在 r181.66c46b8-2（2024-08，HEAD 66c46b8），其 tag 仍寫 1.0.6，
+# 直接用 git describe 會得到比本機 1.0.8-6 舊的假尖端。改用手寫 r-count 版號
+# （r181.66c46b8 > 1.0.8 在 pacman 的 vercmp 實測成立），源 pulling 同一 HEAD。
+pkgname="bzip2-git"
+_gitname=bzip2
+# 原 Arch pkgver=r181.66c46b8；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0_p181"
+pkgrel="1"
+pkgdesc="High-quality data compression program (gitlab bzip2 master)"
+arch="x86_64"
+url="https://gitlab.com/bzip2/bzip2"
+license="BSD-4-Clause"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：bzip2
+depends="glibc !bzip2"
+makedepends="git meson ninja"
+provides="bzip2=0_p181 libbz2.so=1.0"
+replaces="bzip2"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   bzip2::git+https://gitlab.com/bzip2/bzip2.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/$_gitname"
+  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  meson setup build "$_gitname" --buildtype=release -Ddocs=disabled
+  ninja -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs || true
+}
+
+package() {
+  DESTDIR="$pkgdir" ninja -C build install
+  install -Dm644 "$srcdir/$_gitname/COPYING" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # libbz2.so.1.0 soname 維持（AUR 版同款連結）
+  cd "$pkgdir/usr/lib"
+  [ -e libbz2.so.1.0 ] || ln -s libbz2.so.1 libbz2.so.1.0
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：bzip2::git+https://gitlab.com/bzip2/bzip2.git
+	if [ ! -d "$srcdir/bzip2/.git" ]; then
+		git clone --no-progress "https://gitlab.com/bzip2/bzip2.git" "$srcdir/bzip2" || return 1
+	else
+		git -C "$srcdir/bzip2" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/bzip2" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

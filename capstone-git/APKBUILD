@@ -1,0 +1,88 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02 in-tree override：AUR 版 makedepends 缺 cmake，capstone 的 Makefile
+# 內部呼叫 cmake（run 41338311663 實測 sh: cmake: command not found → 產物缺 libcapstone.so.6）。補 cmake。
+# 2026-11-26：python 子包退出——獨立的 python-capstone-git（in-tree）已接管
+# python 綁定；兩個來源同時產出 python-capstone-git 會讓 repo-add 撞同名
+# 不同版本號（20261125.5542 vs 5.0.9.r2827），整批部署被拒
+# （run 45702340540 deploy 實錘「Package database was not modified」）。
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="capstone-git"
+pkgname="capstone-git"
+# 原 Arch pkgver=20250730.5302.ccbc41d3d；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="20250730.5302"
+pkgrel="2"
+pkgdesc="A lightweight multi-platform, multi-architecture disassembly framework."
+arch="x86 x86_64"
+url="http://www.capstone-engine.org/"
+license="BSD-3-Clause"
+makedepends="glibc cmake git"
+# if you want the bindings uncomment the appropriae line below, and
+# comment out the line above
+#makedepends=('git' 'python')
+
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   capstone-git::git+https://github.com/capstone-engine/capstone.git#branch=next
+source=""
+# 原 PKGBUILD 使用 md5sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver () {
+  cd "${srcdir}/${pkgname}"
+  # 2026-11-25 修根因：原寫法 `git rev-list --count makepkg` 引用名為 makepkg 的
+  # 本地分支——makepkg 根本不會建這個 ref，pkgver() 必炸（run 45666987811 實測
+  # capstone-git 進不了 feed 的根因）。改用 HEAD，版本格式不變：日期.提交數.短hash。
+  _date=`date +"%Y%m%d"`
+  echo "$_date.$(git rev-list --count HEAD).$(git rev-parse --short HEAD)"
+  #git log -1 --date=short --format="%cd.%h" | tr -d -
+}
+
+
+
+build() {
+  cd "${srcdir}/${pkgname}"
+  CFLAGS+=" ${CPPFLAGS} -ffat-lto-objects"
+  make V=1
+}
+
+check() {
+  cd "${srcdir}/${pkgname}"
+  #make check
+}
+
+# 原 package_capstone-git() -> package()（abuild 主套件的 split 函式必須叫 package）
+package() {
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(glibc)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=(capstone libcapstone.so)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=(capstone)
+  :  # 佔位：避免分支被註解後變成空分支
+  cd "${srcdir}/${pkgname}"
+  make DESTDIR="${pkgdir}" install
+  # 2026-11-02：上游把 docs/README 改成了 docs/README.md（實測 next 分支 docs/ 下是
+  # README.md／ARCHITECTURE.md／cs_v6_release_guide.md），照舊路徑 install 直接
+  # 「cannot stat 'docs/README'」。這裡按實際存在的那份裝，兩邊都沒有就跳過不致命。
+  local _doc
+  for _doc in docs/README.md docs/README README.md; do
+    [[ -f $_doc ]] && { install -Dm644 "$_doc" -t "${pkgdir}/usr/share/doc/${pkgname}"; break; }
+  done
+  install -Dm 644 LICENSES/LICENSE.TXT -t "${pkgdir}/usr/share/licenses/${pkgname}"
+}
+
+# vim:set ts=2 sw=2 et:
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：capstone-git::git+https://github.com/capstone-engine/capstone.git#branch=next
+	if [ ! -d "$srcdir/capstone-git/.git" ]; then
+		git clone --no-progress "https://github.com/capstone-engine/capstone.git" "$srcdir/capstone-git" || return 1
+	else
+		git -C "$srcdir/capstone-git" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/capstone-git" checkout -q "next" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

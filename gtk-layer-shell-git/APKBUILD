@@ -1,0 +1,60 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 原 PKGBUILD 沒有 license；abuild 需要，以下為轉換器補上的值：
+license="custom"
+# 本倉 in-tree 維護版（2026-11-04）。
+# 為什麼不直接用 AUR那份：AUR gtk-layer-shell-git 的 makedepends 漏了
+#   'wayland-protocols'——上游 meson.build:24 `dependency('wayland-protocols')`
+#   是硬依賴，pkg-config 找不到就 `ERROR: Dependency "wayland-protocols" not
+#   found`（run 41750761615 實測）。上游自 2024 起還用 wayland-scanner private-code，
+#   wayland 包 Provides wayland-protocols 沒有那個 .pc，必須單獨列。
+# 其餘與 AUR 版逐字一致。
+
+pkgname="gtk-layer-shell-git"
+_pkgname=gtk-layer-shell
+# 原 Arch pkgver=r583.577b2f0；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0_p583"
+pkgrel="1"
+provides="gtk-layer-shell"
+pkgdesc="A library to create desktop components for Wayland using the Layer Shell protocol"
+arch="x86_64"
+url="https://github.com/wmww/gtk-layer-shell"
+# 原 git+ source 需要在 prepare() 裡 git clone，已補 makedepends=git
+makedepends="meson wayland wayland-protocols gtk3 gobject-introspection vala git"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/wmww/gtk-layer-shell.git
+source=""
+# 原 PKGBUILD 使用 md5sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$_pkgname"
+  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/wmww/gtk-layer-shell.git
+	if [ ! -d "$srcdir/gtk-layer-shell/.git" ]; then
+		git clone --no-progress "https://github.com/wmww/gtk-layer-shell.git" "$srcdir/gtk-layer-shell" || return 1
+	else
+		git -C "$srcdir/gtk-layer-shell" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/gtk-layer-shell" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd $_pkgname
+}
+
+build() {
+  arch-meson $_pkgname build --prefix=/usr
+  ninja -C build
+}
+
+package() {
+  DESTDIR="$pkgdir" meson install -C build
+}
+
+# vim:set sw=2 et:

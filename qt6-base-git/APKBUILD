@@ -1,0 +1,70 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-22 in-tree（MLFS 系统装 flameshot-git 的依赖链）：基于 AUR qt6-base-git 改造。
+# 改造点（MLFS 无 systemd / libproxy）：
+#  1. depends 去 systemd-libs、libproxy
+#  2. CMake: -DFEATURE_journald=OFF -DFEATURE_libproxy=OFF
+pkgname="qt6-base-git"
+# 原 Arch pkgver=6.12.0.dev；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="6.12.0_git"
+pkgrel="1"
+pkgdesc="A cross-platform application and UI framework (Qt6 base, dev branch)"
+arch="x86_64"
+url="https://www.qt.io"
+license="GPL-2.0-only LGPL-3.0-only"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：qt6-base
+depends="bzip2 double-conversion glibc gcc-libs glib2 glu libdrm libgl libice libsm libx11 libxkbcommon-x11 openssl pcre2 sqlite xcb-util xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-wm zlib zstd !qt6-base"
+makedepends="git cmake ninja"
+# kdeconnect-git 等下游 depends 寫裸名 qt6-base，沒這行 pacman 解析不到
+provides="qt6-base"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   gtk3: GTK platform theme support
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/qt/qtbase.git#branch=dev
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd qtbase
+  _v=$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null | sed 's/^v//;s/-.*//')
+  echo "${_v:-6.12.0}.dev"
+}
+
+build() {
+  cmake -B build -S qtbase -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DINSTALL_ARCHDATADIR=lib/qt6 \
+    -DINSTALL_BINDIR=lib/qt6/bin \
+    -DINSTALL_LIBEXECDIR=lib/qt6 \
+    -DINSTALL_PLUGINSDIR=lib/qt6/plugins \
+    -DINSTALL_QMLDIR=lib/qt6/qml \
+    -DINSTALL_SYSCONFDIR=/etc/xdg \
+    -DQT_BUILD_TESTS=OFF \
+    -DFEATURE_journald=OFF \
+    -DFEATURE_libproxy=OFF \
+    -DFEATURE_system_sqlite=ON \
+    -DQT_FEATURE_openssl_linked=ON
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+
+  install -d "$pkgdir"/usr/share/licenses
+  ln -s /usr/share/licenses/qt6-base "$pkgdir"/usr/share/licenses/$pkgname
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/qt/qtbase.git#branch=dev
+	if [ ! -d "$srcdir/qtbase/.git" ]; then
+		git clone --no-progress "https://github.com/qt/qtbase.git" "$srcdir/qtbase" || return 1
+	else
+		git -C "$srcdir/qtbase" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/qtbase" checkout -q "dev" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

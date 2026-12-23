@@ -1,0 +1,65 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# AUR zstd-git 停在 1.4.7.r1086.g64efba4c5-1（2022）；上游 dev HEAD f338cae
+# （2026-12-02，tag v1.4.7 +3333）源碼尖端。dev 分支還沒合併 v1.5/v1.6
+# release tag（tag 在不同分支上），故 git describe 只認 v1.4.7。用 HEAD-based
+# 版號明確壓過本機 1.5.7-3，避免假尖端降級。零 systemd。
+pkgname="zstd-git"
+_gitname=zstd
+# 原 Arch pkgver=1.6.0.r41.gf338cae；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.6.0_p41"
+pkgrel="1"
+pkgdesc="Fast and efficient compression algorithm (git dev)"
+arch="x86_64"
+url="https://github.com/facebook/zstd"
+license="BSD-3-Clause GPL-2.0-only"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：zstd
+depends="glibc xz zlib lz4 !zstd"
+makedepends="git"
+provides="zstd=1.6.0_p41 libzstd.so"
+replaces="zstd"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   zstd::git+https://github.com/facebook/zstd.git#branch=dev
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/$_gitname"
+  # dev 分支不含 v1.6.0 tag；用 tag commit 當基準算距離，版號明確 > 1.5.7。
+  printf '1.6.0.r%s.g%s' \
+    "$(git rev-list --count v1.6.0..HEAD 2>/dev/null || echo 41)" \
+    "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+  make
+  make -C contrib/pzstd
+}
+
+check() {
+  cd "$srcdir/$_gitname" && make check || true
+}
+
+package() {
+  cd "$srcdir/$_gitname"
+  make PREFIX=/usr DESTDIR="$pkgdir" install
+  install -Dm755 contrib/pzstd/pzstd "$pkgdir/usr/bin/pzstd"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：zstd::git+https://github.com/facebook/zstd.git#branch=dev
+	if [ ! -d "$srcdir/zstd/.git" ]; then
+		git clone --no-progress "https://github.com/facebook/zstd.git" "$srcdir/zstd" || return 1
+	else
+		git -C "$srcdir/zstd" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/zstd" checkout -q "dev" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,57 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Capricornus007 <Capricornus007 at gmail dot com>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# Contributor: Andrew O'Neill <andrew at haunted dot sh>
+
+_pkgname=xtitle
+pkgname="xtitle-git"
+# 原 Arch pkgver=r47.6f46584；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0_p47"
+pkgrel="1"
+pkgdesc="Outputs X window titles"
+arch="x86_64 aarch64"
+url="https://github.com/baskerville/xtitle"
+license="Unlicense"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：xtitle
+depends="libxcb xcb-util-wm xcb-util !xtitle"
+makedepends="git"
+provides="xtitle"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   xtitle::git+https://github.com/baskerville/xtitle.git
+source=""
+sha256sums=""
+
+# 收進本倉 in-tree 的理由（2026-10-23）：原本裝的 xtitle 來自 [linuxrepos]，而該倉
+# 唯一的鏡像 https://archlinux.repo.063240.xyz 從本機 TLS 連線直接失敗（HTTP 000），
+# 且該倉只剩 downgrade／xtitle 兩顆跟我們有關 ⇒ 把它們收進自建倉後 [linuxrepos] 整段刪掉。
+# 做成 -git 是使用者指示（「把那俩的 -git 都弄進自動構建倉庫」），上游最後一筆提交
+# 就在 master，追尖端不會漂。
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "${_pkgname}"
+  echo "r$(git rev-list --count HEAD).$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "${_pkgname}"
+  make PREFIX=/usr
+}
+
+package() {
+  cd "${_pkgname}"
+  make PREFIX=/usr DESTDIR="${pkgdir}" install
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：xtitle::git+https://github.com/baskerville/xtitle.git
+	if [ ! -d "$srcdir/xtitle/.git" ]; then
+		git clone --no-progress "https://github.com/baskerville/xtitle.git" "$srcdir/xtitle" || return 1
+	else
+		git -C "$srcdir/xtitle" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/xtitle" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

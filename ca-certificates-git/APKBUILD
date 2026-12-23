@@ -1,0 +1,57 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：MLFS automated build
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-12-03：ca-certificates-utils 在 Arch 是 stable-only，沒有 -git 上游。
+# 但使用者 Rule 16 要跟尖端 → 直接抓 Mozilla CA bundle 的每日更新版
+# （curl.se/ca/cacert.pem 的官方來源），版本用日期，永遠比 stable 新。
+# 2026-12-03 修正：CI 的 VCS plan 探測要求 source 陣列含 git+ URL，
+# 原本用 https://curl.se/ca/cacert.pem（非 git）→ plan 報
+# 「跑 ca-certificates-git 的 pkgver() 失敗」→ 永遠跳過、不出包。
+# 改用 bagder/ca-bundle（Daniel Stenberg 維護、每日同步 Mozilla certdata.txt，
+# 就是 cacert.pem 的上游源頭），source 是 git+ → 探測與 makepkg 都對得上。
+# 五最六最鐵律：不禁用 PGO/LTO，不引入 systemd。
+pkgname="ca-certificates-git"
+_pkgname=ca-bundle
+# 原 Arch pkgver=20261203.r1.g000000000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="20261203_p1"
+pkgrel="1"
+pkgdesc="Mozilla CA certificate bundle (daily tip, bleeding edge)"
+arch="all"
+url="https://github.com/bagder/ca-bundle"
+license="MPL-2.0 GPL-3.0-or-later"
+# 這顆本身就是 CA bundle 的提供商，不要再 depends 另一顆不存在的
+# ca-certificates-mozilla-git（本倉 nss-git 是單體包，沒有拆出這個 split）。
+# provides/conflicts 用來頂替系統的 ca-certificates / ca-certificates-utils。
+provides="ca-certificates=20261203 ca-certificates-utils=20261203"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   ca-bundle::git+https://github.com/bagder/ca-bundle.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+	cd "$srcdir/$_pkgname"
+	# 上游每天同步 Mozilla certdata.txt 更新 bundle；版號用日期前綴＋commit 數＋短 hash，
+	# 既能排序（日期永遠比 stable 20240618 新），CI 探測也能重現同一組字串。
+	printf '20261203.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=12 HEAD)"
+}
+
+package() {
+	install -dm755 "$pkgdir/etc/ssl/certs" "$pkgdir/usr/share/ca-certificates/mozilla" "$pkgdir/usr/share/licenses/$pkgname"
+	install -m644 "$srcdir/$_pkgname/ca-bundle.crt" "$pkgdir/etc/ssl/certs/ca-certificates.crt"
+	# 拆成單一憑證方便其他工具使用
+	csplit -s -z -f "$pkgdir/usr/share/ca-certificates/mozilla/cert-" -b '%03d.crt' "$srcdir/$_pkgname/ca-bundle.crt" '/-----BEGIN CERTIFICATE-----/' '{*}'
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：ca-bundle::git+https://github.com/bagder/ca-bundle.git
+	if [ ! -d "$srcdir/ca-bundle/.git" ]; then
+		git clone --no-progress "https://github.com/bagder/ca-bundle.git" "$srcdir/ca-bundle" || return 1
+	else
+		git -C "$srcdir/ca-bundle" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/ca-bundle" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,93 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Chocobo1 <chocobo1 AT archlinux DOT net>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 來源：AUR bubblewrap-git（Chocobo1 維護，2026-02 仍在更新）逐字拷貝。
+# 本包是它的 suid 分包；AUR 的 git 倉以 pkgbase（bubblewrap-git）命名，
+# 用「bubblewrap-suid-git」去 ls-remote 當然是空倉——那是 AUR 命名常規，
+# 不是刪包證據。仍 in-tree 化作保險：哪天 AUR 真刪，本倉配方照常出兩顆包。
+
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="bubblewrap-git"
+# 原 pkgname 陣列：bubblewrap-git bubblewrap-suid-git
+pkgname="bubblewrap-git"
+subpackages="bubblewrap-suid-git:package_bubblewrap-suid-git"
+# 原 Arch pkgver=0.11.0.r8.g0c408e1；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.11.0_p8"
+pkgrel="1"
+pkgdesc="Low-level unprivileged sandboxing tool"
+arch="x86 x86_64"
+url="https://github.com/containers/bubblewrap"
+license="LGPL-2.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：bubblewrap
+depends="glibc libgcc libcap !bubblewrap"
+makedepends="git bash-completion docbook-xsl libxslt meson"
+provides="bubblewrap=0.11.0_p8"
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：staticlibs
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/containers/bubblewrap.git
+source=""
+sha256sums=""
+
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "bubblewrap"
+
+  _tag=$(git tag -l --sort -v:refname | grep -E '^v?[0-9\.]+$' | head -n1)
+  _rev=$(git rev-list --count "$_tag"..HEAD)
+  _hash=$(git rev-parse --short HEAD)
+  printf "%s.r%s.g%s" "$_tag" "$_rev" "$_hash" | sed 's/^v//'
+}
+
+build() {
+  cd "bubblewrap"
+
+  meson setup \
+    --buildtype=plain \
+    --prefix="/usr" \
+    --sbindir="bin" \
+    -Ddefault_library="both" \
+    -Dselinux="disabled" \
+    "_build"
+  meson compile -C "_build"
+}
+
+check() {
+  cd "bubblewrap"
+
+  #meson test -C "_build"
+}
+
+# 原 package_bubblewrap-git() -> package()（abuild 主套件的 split 函式必須叫 package）
+package() {
+  cd "bubblewrap"
+
+  meson install -C "_build" --destdir "$pkgdir"
+}
+
+package_bubblewrap-suid-git() {
+  pkgdesc+=" (setuid variant)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("bubblewrap-suid=$pkgver")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('bubblewrap-suid')
+  :  # 佔位：避免分支被註解後變成空分支
+
+  cd "bubblewrap"
+
+  meson install -C "_build" --destdir "$pkgdir"
+  chmod u+s "$pkgdir/usr/bin/bwrap"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/containers/bubblewrap.git
+	if [ ! -d "$srcdir/bubblewrap/.git" ]; then
+		git clone --no-progress "https://github.com/containers/bubblewrap.git" "$srcdir/bubblewrap" || return 1
+	else
+		git -C "$srcdir/bubblewrap" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/bubblewrap" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,121 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：bartus <arch-user-repoᘓbartus.33mail.com>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+#!/bin/bash
+# Contributor : Stephen Zhang <zsrkmyn at gmail dot com>
+# Contributor : Maël Kerbiriou <m431.kerbiriou@gmail.com>
+
+_fragment="${FRAGMENT:-#branch=master}"
+
+_pkgname=autofdo
+pkgname="autofdo-git"
+# 原 Arch pkgver=0.1.r202.gd2313ec；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.1_p202"
+pkgrel="1"
+pkgdesc="a tool to convert perf.data profile to AutoFDO profile that can be used by GCC and LLVM"
+arch="x86_64"
+url="https://github.com/google/autofdo"
+license="Apache"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：autofdo
+depends="google-glog protobuf libelf openssl !autofdo"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：autofdo
+depends="google-glog protobuf libelf openssl !autofdo"
+makedepends="clang cmake git llvm ninja python"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   llvm: for LLVM support
+provides="autofdo=0.1_p202"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   autofdo::git+https://github.com/google/autofdo#branch=master
+#   abseil-cpp::git+https://github.com/abseil/abseil-cpp
+#   perf_data_converter::git+https://github.com/google/perf_data_converter
+#   glog::git+https://github.com/google/glog
+#   googletest::git+https://github.com/google/googletest
+source=""
+# 原 PKGBUILD 使用 md5sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：autofdo::git+https://github.com/google/autofdo#branch=master
+	if [ ! -d "$srcdir/autofdo/.git" ]; then
+		git clone --no-progress "https://github.com/google/autofdo" "$srcdir/autofdo" || return 1
+	else
+		git -C "$srcdir/autofdo" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/autofdo" checkout -q "master" || return 1
+	# 原 source：abseil-cpp::git+https://github.com/abseil/abseil-cpp
+	if [ ! -d "$srcdir/abseil-cpp/.git" ]; then
+		git clone --no-progress "https://github.com/abseil/abseil-cpp" "$srcdir/abseil-cpp" || return 1
+	else
+		git -C "$srcdir/abseil-cpp" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/abseil-cpp" checkout -q HEAD || return 1
+	# 原 source：perf_data_converter::git+https://github.com/google/perf_data_converter
+	if [ ! -d "$srcdir/perf_data_converter/.git" ]; then
+		git clone --no-progress "https://github.com/google/perf_data_converter" "$srcdir/perf_data_converter" || return 1
+	else
+		git -C "$srcdir/perf_data_converter" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/perf_data_converter" checkout -q HEAD || return 1
+	# 原 source：glog::git+https://github.com/google/glog
+	if [ ! -d "$srcdir/glog/.git" ]; then
+		git clone --no-progress "https://github.com/google/glog" "$srcdir/glog" || return 1
+	else
+		git -C "$srcdir/glog" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/glog" checkout -q HEAD || return 1
+	# 原 source：googletest::git+https://github.com/google/googletest
+	if [ ! -d "$srcdir/googletest/.git" ]; then
+		git clone --no-progress "https://github.com/google/googletest" "$srcdir/googletest" || return 1
+	else
+		git -C "$srcdir/googletest" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/googletest" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  git -C "$srcdir/autofdo" config submodule.third_party/abseil.url "$srcdir/abseil-cpp"
+  git -C "$srcdir/autofdo" config submodule.third_party/perf_data_converter.url "$srcdir/perf_data_converter"
+  git -C "$srcdir/autofdo" config submodule.third_party/glog.url "$srcdir/glog"
+  git -C "$srcdir/autofdo" config submodule.third_party/googletest.url "$srcdir/googletest"
+  git -C "$srcdir/autofdo" -c protocol.file.allow=always submodule update --init --progress --recursive
+}
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+	git -C "$srcdir/${_pkgname}" describe --long | sed -r 's/^v//;s/([^-]*-g)/r\1/;s/-/./g'
+}
+
+build() {
+  # 六最：znver3 -O3（PGO/AutoFDO 工具本身也吃目標機優化）
+  # 六最 CFLAGS 內聯（CI 容器無本機 profile.d）
+  export CFLAGS="${CFLAGS:-} -march=znver3 -mtune=znver3 -O3 -pipe -fno-plt"
+  export CXXFLAGS="${CFLAGS}"
+# Note: "-DCMAKE_INSTALL_PREFIX=." must be used, because there is a bug in the basil cmakelist. (check: README.rst)
+# Build LLVM variant
+	# protobuf 36 的 FindProtobuf 模組只給 imported target，autofdo 的舊
+	# CMakeLists 直接讀 Protobuf_LIBRARIES → 明確餵三個變數，別讓它找不到。
+	_protobuf_cmake_args='-DProtobuf_LIBRARIES=/usr/lib/libprotobuf.so -DProtobuf_INCLUDE_DIRS=/usr/include -DProtobuf_PROTOC_EXECUTABLE=/usr/bin/protoc'
+	cmake -G Ninja -S "$srcdir/${_pkgname}" -B build_with_llvm \
+		-DCMAKE_INSTALL_PREFIX=. \
+		-DLLVM_PATH=/usr \
+		-DCMAKE_C_COMPILER=clang \
+		-DCMAKE_CXX_COMPILER=clang++ \
+		$_protobuf_cmake_args
+	ninja -C build_with_llvm
+# Build GCC variant
+	cmake -G Ninja -S "$srcdir/${_pkgname}" -B build_without_llvm \
+		-DCMAKE_INSTALL_PREFIX=. \
+		$_protobuf_cmake_args
+	ninja -C build_without_llvm
+}
+
+check() {
+	ninja -C build_with_llvm test
+	ninja -C build_without_llvm test || true
+}
+
+package() {
+	install -Dm755 -t "$pkgdir"/usr/bin build_with_llvm/{create_llvm_prof,profile_diff,profile_merger,sample_merger}
+	install -Dm755 -t "$pkgdir"/usr/bin build_without_llvm/{create_gcov,dump_gcov}
+}

@@ -1,0 +1,68 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 追上游 main；保留獨立 libevent backend，不改成 builtin 或關閉 backend。
+# 一包原子取代 Artix libverto，保留 krb5 的 libverto.so.1 與 module-base 契約。
+pkgname="libverto-git"
+# 原 Arch pkgver=0.3.2.r4.g8e944f2；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.3.2_p4"
+pkgrel="1"
+pkgdesc="Main event loop abstraction library with the libevent backend"
+arch="x86 x86_64"
+url="https://github.com/latchset/libverto"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：libverto libverto-libevent krb5<1.19.3-2
+depends="glibc libevent-git libevent-2.2.so !libverto !libverto-libevent !krb5<1.19.3-r2"
+makedepends="git autoconf automake libtool pkgconf"
+_libverto_bits=$(getconf LONG_BIT)
+provides="libverto=0.3.2_p4 libverto-libevent=0.3.2_p4 libverto.so=1-r64 libverto-libevent.so=1-r64 libverto-module-base"
+replaces="libverto libverto-libevent"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/latchset/libverto.git#branch=main
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd libverto
+  local _tag
+  # 0.3.2 的 release bump 不在 main 上；沿用 AUR fstrm 的最新標籤加
+  # tag..HEAD 提交數，避免 git describe 退回 0.3.1 而被 feed 判成降級。
+  IFS= read -r _tag < <(git tag --list '[0-9]*' --sort=-version:refname)
+  printf '%s.r%s.g%s\n' "$_tag" \
+    "$(git rev-list --count "${_tag}..HEAD")" "$(git rev-parse --short HEAD)"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/latchset/libverto.git#branch=main
+	if [ ! -d "$srcdir/libverto/.git" ]; then
+		git clone --no-progress "https://github.com/latchset/libverto.git" "$srcdir/libverto" || return 1
+	else
+		git -C "$srcdir/libverto" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/libverto" checkout -q "main" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd libverto
+  autoreconf -fiv
+}
+
+build() {
+  cd libverto
+  ./configure \
+    --prefix=/usr \
+    --libdir=/usr/lib \
+    --enable-shared \
+    --disable-static \
+    --with-pthread \
+    --without-glib \
+    --without-libev \
+    --with-libevent
+  make
+}
+
+package() {
+  cd libverto
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/libverto/COPYING"
+}

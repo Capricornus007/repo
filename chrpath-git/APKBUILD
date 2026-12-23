@@ -1,0 +1,61 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Chocobo1 <chocobo1 AT archlinux DOT net>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02 in-tree override：AUR 版 makedepends 缺 python-docutils，build 期產生
+# chrpath.1 man page 要 rst2man（run 41338311663 實測 rst2man: No such file）。補 python-docutils。
+
+pkgname="chrpath-git"
+# 原 Arch pkgver=0.17.r2.g594b5ff；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.17_p2"
+pkgrel="1"
+pkgdesc="Tool to adjust the RPATH or RUNPATH of ELF binaries"
+arch="x86 x86_64"
+url="https://codeberg.org/pere/chrpath"
+license="GPL-2.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：chrpath
+depends="glibc !chrpath"
+makedepends="git python-docutils"
+provides="chrpath=0.17_p2"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://codeberg.org/pere/chrpath.git
+source=""
+sha256sums=""
+
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "chrpath"
+
+  _tag=$(git tag -l --sort -v:refname | grep -E '^release-[0-9\.]+$' | head -n1)
+  _rev=$(git rev-list --count $_tag..HEAD)
+  _hash=$(git rev-parse --short HEAD)
+  printf "%s.r%s.g%s" "$_tag" "$_rev" "$_hash" | sed 's/^release-//'
+}
+
+build() {
+  cd "chrpath"
+
+  ./bootstrap
+  ./configure \
+    --prefix="/usr"
+  make
+}
+
+package() {
+  cd "chrpath"
+
+  make DESTDIR="$pkgdir" docdir="/usr/share/doc/chrpath" install
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://codeberg.org/pere/chrpath.git
+	if [ ! -d "$srcdir/chrpath/.git" ]; then
+		git clone --no-progress "https://codeberg.org/pere/chrpath.git" "$srcdir/chrpath" || return 1
+	else
+		git -C "$srcdir/chrpath" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/chrpath" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,5805 @@
+[
+  {
+    "pkgdir": "accountsservice-git",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "accountsservice-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "26.32.44",
+    "pkgver_apk": "26.32.44",
+    "git_sources": [
+      "git+https://gitlab.freedesktop.org/accountsservice/accountsservice.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2795
+  },
+  {
+    "pkgdir": "actionlint-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.7.12.r0.g0000000 -> 1.7.12_p0"
+    ],
+    "pkgname": "actionlint-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.7.12.r0.g0000000",
+    "pkgver_apk": "1.7.12_p0",
+    "git_sources": [
+      "actionlint::git+https://github.com/rhysd/actionlint.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3385
+  },
+  {
+    "pkgdir": "adguardhome-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.108.0.b.82.r8.g4c1dcfe -> 0.108.0_beta82_p8",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "adguardhome-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.108.0.b.82.r8.g4c1dcfe",
+    "pkgver_apk": "0.108.0_beta82_p8",
+    "git_sources": [
+      "git+https://github.com/AdguardTeam/AdGuardHome.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3538
+  },
+  {
+    "pkgdir": "adwaita-cursors-git",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "adwaita-cursors-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "51.0",
+    "pkgver_apk": "51.0",
+    "git_sources": [
+      "git+https://gitlab.gnome.org/GNOME/adwaita-icon-theme.git#tag=51.0"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1770
+  },
+  {
+    "pkgdir": "adwaita-icon-theme-git",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "adwaita-icon-theme-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "51.0",
+    "pkgver_apk": "51.0",
+    "git_sources": [
+      "git+https://gitlab.gnome.org/GNOME/adwaita-icon-theme.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1936
+  },
+  {
+    "pkgdir": "afdko-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.0.1.r0.g0000000 -> 5.0.1_p0"
+    ],
+    "pkgname": "afdko-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.0.1.r0.g0000000",
+    "pkgver_apk": "5.0.1_p0",
+    "git_sources": [
+      "git+https://github.com/adobe-type-tools/afdko.git#branch=develop"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2612
+  },
+  {
+    "pkgdir": "alacritty-sixel-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.18.0.2579.g8b9699bd -> 0.18.0.2579"
+    ],
+    "pkgname": "alacritty-sixel-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.18.0.2579.g8b9699bd",
+    "pkgver_apk": "0.18.0.2579",
+    "git_sources": [
+      "alacritty-sixel::git+https://github.com/Capricornus007/alacritty.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4073
+  },
+  {
+    "pkgdir": "amd-debug-tools-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.2.21.r0.gacc8749 -> 0.2.21_p0"
+    ],
+    "pkgname": "amd-debug-tools-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.2.21.r0.gacc8749",
+    "pkgver_apk": "0.2.21_p0",
+    "git_sources": [
+      "amd-debug-tools::git+https://git.kernel.org/pub/scm/linux/kernel/git/superm1/amd-debug-tools.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5814
+  },
+  {
+    "pkgdir": "android-apktool-bin",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "android-apktool-bin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.0.3",
+    "pkgver_apk": "3.0.3",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1240
+  },
+  {
+    "pkgdir": "android-ndk-30",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "android-ndk-30",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "30.0.16248370",
+    "pkgver_apk": "30.0.16248370",
+    "git_sources": [],
+    "install_files": [
+      "android-ndk-30.post-install",
+      "android-ndk-30.post-upgrade"
+    ],
+    "ok": true,
+    "text_len": 3073
+  },
+  {
+    "pkgdir": "android-sdk",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：r1.0 -> 0_p1"
+    ],
+    "pkgname": "android-sdk",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "r1.0",
+    "pkgver_apk": "0_p1",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2551
+  },
+  {
+    "pkgdir": "android-sdk-cmake-3.22",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 sha1sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "android-sdk-cmake-3.22",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.22.1",
+    "pkgver_apk": "3.22.1",
+    "git_sources": [],
+    "install_files": [
+      "android-sdk-cmake-3.22.post-install",
+      "android-sdk-cmake-3.22.post-upgrade"
+    ],
+    "ok": true,
+    "text_len": 1784
+  },
+  {
+    "pkgdir": "android-udev-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：20260922.r0.gf45ef6c -> 20260922_p0"
+    ],
+    "pkgname": "android-udev-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20260922.r0.gf45ef6c",
+    "pkgver_apk": "20260922_p0",
+    "git_sources": [
+      "android-udev::git+https://github.com/M0Rf30/android-udev-rules.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1899
+  },
+  {
+    "pkgdir": "at-spi2-core-git",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package() 內的 Arch metadata 已註解：optdepends",
+      "函式 package() 內的 Arch metadata 已註解：provides",
+      "函式 package() 內的 Arch metadata 已註解：conflicts",
+      "函式 package() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "at-spi2-core-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.62.0.1",
+    "pkgver_apk": "2.62.0.1",
+    "git_sources": [
+      "at-spi2-core::git+https://gitlab.gnome.org/GNOME/at-spi2-core.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2674
+  },
+  {
+    "pkgdir": "auracle-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：r427.33f9097 -> 0_p427"
+    ],
+    "pkgname": "auracle-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "r427.33f9097",
+    "pkgver_apk": "0_p427",
+    "git_sources": [
+      "git+https://github.com/falconindy/auracle"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2305
+  },
+  {
+    "pkgdir": "autoconf",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "autoconf",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.73",
+    "pkgver_apk": "2.73",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 650
+  },
+  {
+    "pkgdir": "autoconf-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.73.r0.g0000000 -> 2.73_p0"
+    ],
+    "pkgname": "autoconf-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.73.r0.g0000000",
+    "pkgver_apk": "2.73_p0",
+    "git_sources": [
+      "autoconf::git+https://git.savannah.gnu.org/git/autoconf.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2297
+  },
+  {
+    "pkgdir": "autofdo-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.1.r202.gd2313ec -> 0.1_p202",
+      "原校驗和為 md5sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "autofdo-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.1.r202.gd2313ec",
+    "pkgver_apk": "0.1_p202",
+    "git_sources": [
+      "autofdo::git+https://github.com/google/autofdo#branch=master",
+      "abseil-cpp::git+https://github.com/abseil/abseil-cpp",
+      "perf_data_converter::git+https://github.com/google/perf_data_converter",
+      "glog::git+https://github.com/google/glog",
+      "googletest::git+https://github.com/google/googletest"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5351
+  },
+  {
+    "pkgdir": "automake",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "automake",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.19",
+    "pkgver_apk": "1.19",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 650
+  },
+  {
+    "pkgdir": "automake-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.20.r0.g0000000 -> 1.20_p0"
+    ],
+    "pkgname": "automake-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.20.r0.g0000000",
+    "pkgver_apk": "1.20_p0",
+    "git_sources": [
+      "automake::git+https://git.savannah.gnu.org/git/automake.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1886
+  },
+  {
+    "pkgdir": "bailu-cli-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.2.9.r0.g7d56fc1 -> 0.2.9_p0"
+    ],
+    "pkgname": "bailu-cli-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.2.9.r0.g7d56fc1",
+    "pkgver_apk": "0.2.9_p0",
+    "git_sources": [
+      "git+https://github.com/BaiLuAI/BaiLu-Cli.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2258
+  },
+  {
+    "pkgdir": "bash-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.3_r236.gb4608166 -> 5.3_p236"
+    ],
+    "pkgname": "bash-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.3_r236.gb4608166",
+    "pkgver_apk": "5.3_p236",
+    "git_sources": [
+      "git+https://git.savannah.gnu.org/git/bash.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3948
+  },
+  {
+    "pkgdir": "binutils",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "binutils",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.47",
+    "pkgver_apk": "2.47",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 937
+  },
+  {
+    "pkgdir": "binutils-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.47.r0.g0000000 -> 2.47_p0"
+    ],
+    "pkgname": "binutils-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.47.r0.g0000000",
+    "pkgver_apk": "2.47_p0",
+    "git_sources": [
+      "binutils-gdb::git+https://sourceware.org/git/binutils-gdb.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3704
+  },
+  {
+    "pkgdir": "bison",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "bison",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.8.2",
+    "pkgver_apk": "3.8.2",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 629
+  },
+  {
+    "pkgdir": "bison-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.8.2.r0.g0000000 -> 3.8.2_p0"
+    ],
+    "pkgname": "bison-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.8.2.r0.g0000000",
+    "pkgver_apk": "3.8.2_p0",
+    "git_sources": [
+      "bison::git+https://git.savannah.gnu.org/git/bison.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1928
+  },
+  {
+    "pkgdir": "blas-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "blas-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.12.1",
+    "pkgver_apk": "3.12.1",
+    "git_sources": [
+      "git+https://github.com/Reference-LAPACK/lapack.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1941
+  },
+  {
+    "pkgdir": "brightnessctl-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.5.1.r38.ge70bc55 -> 0.5.1_p38"
+    ],
+    "pkgname": "brightnessctl-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.5.1.r38.ge70bc55",
+    "pkgver_apk": "0.5.1_p38",
+    "git_sources": [
+      "brightnessctl-git::git+https://github.com/Hummer12007/brightnessctl.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2139
+  },
+  {
+    "pkgdir": "brotli-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.2.0.r25.g61af0e5 -> 1.2.0_p25",
+      "函式 package_brotli-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_brotli-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_brotli-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_python-brotli-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_python-brotli-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_python-brotli-git() 內的 Arch metadata 已註解：conflicts"
+    ],
+    "pkgname": "brotli-git",
+    "subpackages": [
+      "python-brotli-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "1.2.0.r25.g61af0e5",
+    "pkgver_apk": "1.2.0_p25",
+    "git_sources": [
+      "git+https://github.com/google/brotli.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3338
+  },
+  {
+    "pkgdir": "bubblewrap-suid-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.11.0.r8.g0c408e1 -> 0.11.0_p8",
+      "函式 package_bubblewrap-suid-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_bubblewrap-suid-git() 內的 Arch metadata 已註解：conflicts"
+    ],
+    "pkgname": "bubblewrap-git",
+    "subpackages": [
+      "bubblewrap-suid-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "0.11.0.r8.g0c408e1",
+    "pkgver_apk": "0.11.0_p8",
+    "git_sources": [
+      "git+https://github.com/containers/bubblewrap.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2917
+  },
+  {
+    "pkgdir": "bun-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.3.14.r2031.ga356964 -> 1.3.14_p2031"
+    ],
+    "pkgname": "bun-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.3.14.r2031.ga356964",
+    "pkgver_apk": "1.3.14_p2031",
+    "git_sources": [
+      "bun-git::git+https://github.com/oven-sh/bun.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2289
+  },
+  {
+    "pkgdir": "bzip2-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：r181.66c46b8 -> 0_p181"
+    ],
+    "pkgname": "bzip2-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "r181.66c46b8",
+    "pkgver_apk": "0_p181",
+    "git_sources": [
+      "bzip2::git+https://gitlab.com/bzip2/bzip2.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1992
+  },
+  {
+    "pkgdir": "ca-certificates-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：20261203.r1.g000000000000 -> 20261203_p1"
+    ],
+    "pkgname": "ca-certificates-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20261203.r1.g000000000000",
+    "pkgver_apk": "20261203_p1",
+    "git_sources": [
+      "ca-bundle::git+https://github.com/bagder/ca-bundle.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2596
+  },
+  {
+    "pkgdir": "ca-certificates-utils",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package() 內的 Arch metadata 已註解：depends",
+      "函式 package() 內的 Arch metadata 已註解：provides",
+      "函式 package() 內的 Arch metadata 已註解：conflicts",
+      "函式 package() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "ca-certificates-utils",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20240618",
+    "pkgver_apk": "20240618",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3361
+  },
+  {
+    "pkgdir": "calibre-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：9.3.1.r5.g0343c52821 -> 9.3.1_p5"
+    ],
+    "pkgname": "calibre-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "9.3.1.r5.g0343c52821",
+    "pkgver_apk": "9.3.1_p5",
+    "git_sources": [
+      "git+https://github.com/kovidgoyal/calibre.git",
+      "git+https://github.com/kovidgoyal/calibre-translations.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6921
+  },
+  {
+    "pkgdir": "capstone-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：20250730.5302.ccbc41d3d -> 20250730.5302",
+      "原校驗和為 md5sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package_capstone-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_capstone-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_capstone-git() 內的 Arch metadata 已註解：conflicts"
+    ],
+    "pkgname": "capstone-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20250730.5302.ccbc41d3d",
+    "pkgver_apk": "20250730.5302",
+    "git_sources": [
+      "capstone-git::git+https://github.com/capstone-engine/capstone.git#branch=next"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3403
+  },
+  {
+    "pkgdir": "ccache-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.14.1.r0.g0000000 -> 4.14.1_p0",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "ccache-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.14.1.r0.g0000000",
+    "pkgver_apk": "4.14.1_p0",
+    "git_sources": [
+      "git+https://github.com/ccache/ccache.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3994
+  },
+  {
+    "pkgdir": "chafa-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.19.0.r259.g413b76e0c8 -> 1.19.0_p259"
+    ],
+    "pkgname": "chafa-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.19.0.r259.g413b76e0c8",
+    "pkgver_apk": "1.19.0_p259",
+    "git_sources": [
+      "git+https://github.com/hpjansson/chafa.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3022
+  },
+  {
+    "pkgdir": "chrpath-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.17.r2.g594b5ff -> 0.17_p2"
+    ],
+    "pkgname": "chrpath-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.17.r2.g594b5ff",
+    "pkgver_apk": "0.17_p2",
+    "git_sources": [
+      "git+https://codeberg.org/pere/chrpath.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1922
+  },
+  {
+    "pkgdir": "cmake-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.4.3.r1173.g1d03705da6 -> 4.4.3_p1173"
+    ],
+    "pkgname": "cmake-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.4.3.r1173.g1d03705da6",
+    "pkgver_apk": "4.4.3_p1173",
+    "git_sources": [
+      "git+https://gitlab.kitware.com/cmake/cmake.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5422
+  },
+  {
+    "pkgdir": "codex-desktop-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：26.903.71938.r2110.g787dbd51 -> 26.903.71938_p2110"
+    ],
+    "pkgname": "codex-desktop-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "26.903.71938.r2110.g787dbd51",
+    "pkgver_apk": "26.903.71938_p2110",
+    "git_sources": [
+      "codex-desktop-git::git+https://github.com/ilysenko/codex-desktop-linux.git"
+    ],
+    "install_files": [
+      "codex-desktop-git.post-install",
+      "codex-desktop-git.post-upgrade",
+      "codex-desktop-git.pre-deinstall"
+    ],
+    "ok": true,
+    "text_len": 6978
+  },
+  {
+    "pkgdir": "colord-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.4.8.r27.3ce5d97 -> 1.4.8_p27",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package_colord-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_colord-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_colord-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_colord-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_colord-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_colord-sane-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_colord-sane-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_colord-sane-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_colord-sane-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_libcolord-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_libcolord-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_libcolord-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_libcolord-git() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "colord-git",
+    "subpackages": [
+      "colord-sane-git",
+      "libcolord-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "1.4.8.r27.3ce5d97",
+    "pkgver_apk": "1.4.8_p27",
+    "git_sources": [
+      "git+https://github.com/hughsie/colord"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4948
+  },
+  {
+    "pkgdir": "consolekit-git",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "consolekit-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.0.0",
+    "pkgver_apk": "2.0.0",
+    "git_sources": [
+      "ConsoleKit2::git+https://github.com/ConsoleKit2/ConsoleKit2.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2899
+  },
+  {
+    "pkgdir": "crave",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "crave",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.2.7237",
+    "pkgver_apk": "0.2.7237",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3553
+  },
+  {
+    "pkgdir": "dae-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.1.1.r576.gd43924d1 -> 2.1.1_p576"
+    ],
+    "pkgname": "dae-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.1.1.r576.gd43924d1",
+    "pkgver_apk": "2.1.1_p576",
+    "git_sources": [
+      "git+https://github.com/Capricornus007/dae.git"
+    ],
+    "install_files": [
+      "dae-git.post-install"
+    ],
+    "ok": true,
+    "text_len": 4451
+  },
+  {
+    "pkgdir": "dbus-nosystemd-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.16.0.r143.g4f5796a3 -> 1.16.0_p143",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "dbus-nosystemd-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.16.0.r143.g4f5796a3",
+    "pkgver_apk": "1.16.0_p143",
+    "git_sources": [
+      "dbus::git+https://gitlab.freedesktop.org/dbus/dbus.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2965
+  },
+  {
+    "pkgdir": "debugedit",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "debugedit",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.2",
+    "pkgver_apk": "5.2",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 663
+  },
+  {
+    "pkgdir": "debugedit-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.4.r0.g0000000 -> 5.4_p0"
+    ],
+    "pkgname": "debugedit-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.4.r0.g0000000",
+    "pkgver_apk": "5.4_p0",
+    "git_sources": [
+      "debugedit::git+https://sourceware.org/git/debugedit.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1912
+  },
+  {
+    "pkgdir": "dex2jar",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "dex2jar",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.4.34",
+    "pkgver_apk": "2.4.34",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1083
+  },
+  {
+    "pkgdir": "dhcpcd-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：10.5.3.r3.g9ad4c11 -> 10.5.3_p3"
+    ],
+    "pkgname": "dhcpcd-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "10.5.3.r3.g9ad4c11",
+    "pkgver_apk": "10.5.3_p3",
+    "git_sources": [
+      "dhcpcd::git+https://github.com/NetworkConfiguration/dhcpcd.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2548
+  },
+  {
+    "pkgdir": "downgrade-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：12.0.4.r0.gd6e499e -> 12.0.4_p0"
+    ],
+    "pkgname": "downgrade-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "12.0.4.r0.gd6e499e",
+    "pkgver_apk": "12.0.4_p0",
+    "git_sources": [
+      "downgrade::git+https://github.com/archlinux-downgrade/downgrade.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4411
+  },
+  {
+    "pkgdir": "doxygen-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.18.0.r0.g000000000 -> 1.18.0_p0",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "doxygen-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.18.0.r0.g000000000",
+    "pkgver_apk": "1.18.0_p0",
+    "git_sources": [
+      "git+https://github.com/doxygen/doxygen#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6539
+  },
+  {
+    "pkgdir": "dunst-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.9.0.r3.g1ef38e5 -> 1.9.0_p3"
+    ],
+    "pkgname": "dunst-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.9.0.r3.g1ef38e5",
+    "pkgver_apk": "1.9.0_p3",
+    "git_sources": [
+      "git+https://github.com/dunst-project/dunst.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2262
+  },
+  {
+    "pkgdir": "egl-wayland2-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.0.2.r7.ge76d3b7 -> 1.0.2_p7",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "egl-wayland2-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.0.2.r7.ge76d3b7",
+    "pkgver_apk": "1.0.2_p7",
+    "git_sources": [
+      "egl-wayland2::git+https://github.com/NVIDIA/egl-wayland2.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2360
+  },
+  {
+    "pkgdir": "electron45-bin",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "electron45-bin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "45.3.2",
+    "pkgver_apk": "45.3.2",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2521
+  },
+  {
+    "pkgdir": "element-desktop-nightly-bin",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "element-desktop-nightly-bin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2026122201",
+    "pkgver_apk": "2026122201",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1268
+  },
+  {
+    "pkgdir": "exo-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.20pre1.r21.gcce2b58d -> 4.20_pre1_p21",
+      "原校驗和為 md5sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "exo-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.20pre1.r21.gcce2b58d",
+    "pkgver_apk": "4.20_pre1_p21",
+    "git_sources": [
+      "exo::git+https://gitlab.xfce.org/xfce/exo.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2930
+  },
+  {
+    "pkgdir": "expac-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：10.r22.g8dc9ba4 -> 10_p22"
+    ],
+    "pkgname": "expac-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "10.r22.g8dc9ba4",
+    "pkgver_apk": "10_p22",
+    "git_sources": [
+      "expac::git+https://github.com/falconindy/expac.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6440
+  },
+  {
+    "pkgdir": "expat-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.11.0.r74.gd053bdf6 -> 2.11.0_p74"
+    ],
+    "pkgname": "expat-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.11.0.r74.gd053bdf6",
+    "pkgver_apk": "2.11.0_p74",
+    "git_sources": [
+      "libexpat::git+https://github.com/libexpat/libexpat.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2018
+  },
+  {
+    "pkgdir": "fcitx5-chinese-addons-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.1.4.r12.g4208c4f -> 5.1.4_p12"
+    ],
+    "pkgname": "fcitx5-chinese-addons-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.1.4.r12.g4208c4f",
+    "pkgver_apk": "5.1.4_p12",
+    "git_sources": [
+      "git+https://github.com/fcitx/fcitx5-chinese-addons.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2021
+  },
+  {
+    "pkgdir": "fcitx5-configtool",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "fcitx5-configtool",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.1.16",
+    "pkgver_apk": "5.1.16",
+    "git_sources": [
+      "git+https://github.com/fcitx/fcitx5-configtool.git#tag=5.1.16?signed"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2693
+  },
+  {
+    "pkgdir": "fcitx5-git",
+    "notes": [],
+    "warnings": [
+      "缺少頂層 pkgdesc，已補上：fcitx5-git（由 Arch PKGBUILD 轉換）",
+      "pkgver 已正規化：5.1.22.r10.gb6497a59 -> 5.1.22_p10"
+    ],
+    "pkgname": "fcitx5-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.1.22.r10.gb6497a59",
+    "pkgver_apk": "5.1.22_p10",
+    "git_sources": [
+      "git+https://github.com/fcitx/fcitx5.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3781
+  },
+  {
+    "pkgdir": "fcitx5-gtk",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "fcitx5-gtk",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.1.7",
+    "pkgver_apk": "5.1.7",
+    "git_sources": [
+      "git+https://github.com/fcitx/fcitx5-gtk.git#tag=5.1.7?signed"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1931
+  },
+  {
+    "pkgdir": "fcitx5-qt-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.1.16.r1.g0285a5d1 -> 5.1.16_p1"
+    ],
+    "pkgname": "fcitx5-qt-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.1.16.r1.g0285a5d1",
+    "pkgver_apk": "5.1.16_p1",
+    "git_sources": [
+      "git+https://github.com/fcitx/fcitx5-qt.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4491
+  },
+  {
+    "pkgdir": "filesystem",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "filesystem",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20261130",
+    "pkgver_apk": "20261130",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 852
+  },
+  {
+    "pkgdir": "findutils",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "findutils",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.11.0",
+    "pkgver_apk": "4.11.0",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 671
+  },
+  {
+    "pkgdir": "flex",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "flex",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.6.4",
+    "pkgver_apk": "2.6.4",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 647
+  },
+  {
+    "pkgdir": "flex-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.6.14.r0.g6e285f26b -> 2.6.14_p0"
+    ],
+    "pkgname": "flex-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.6.14.r0.g6e285f26b",
+    "pkgver_apk": "2.6.14_p0",
+    "git_sources": [
+      "git+https://github.com/westes/flex#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3386
+  },
+  {
+    "pkgdir": "free-claude-code-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：v6.18.9.r0.g1c72f5f -> 6.18.9_p0"
+    ],
+    "pkgname": "free-claude-code-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "v6.18.9.r0.g1c72f5f",
+    "pkgver_apk": "6.18.9_p0",
+    "git_sources": [
+      "git+https://github.com/Alishahryar1/free-claude-code.git"
+    ],
+    "install_files": [
+      "free-claude-code-git.post-deinstall",
+      "free-claude-code-git.post-install",
+      "free-claude-code-git.post-upgrade",
+      "free-claude-code-git.pre-deinstall"
+    ],
+    "ok": true,
+    "text_len": 8165
+  },
+  {
+    "pkgdir": "fsearch-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.3.2.r2935.gcb6cd67 -> 0.3.2_p2935"
+    ],
+    "pkgname": "fsearch-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.3.2.r2935.gcb6cd67",
+    "pkgver_apk": "0.3.2_p2935",
+    "git_sources": [
+      "fsearch::git+https://github.com/cboxdoerfer/fsearch.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5917
+  },
+  {
+    "pkgdir": "fstrm-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.6.1.r0.g1d6e11d -> 0.6.1_p0"
+    ],
+    "pkgname": "fstrm-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.6.1.r0.g1d6e11d",
+    "pkgver_apk": "0.6.1_p0",
+    "git_sources": [
+      "git+https://github.com/farsightsec/fstrm.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1917
+  },
+  {
+    "pkgdir": "fzf-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：v0.74.0.r1.g24832e97 -> 0.74.0_p1"
+    ],
+    "pkgname": "fzf-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "v0.74.0.r1.g24832e97",
+    "pkgver_apk": "0.74.0_p1",
+    "git_sources": [
+      "git+https://github.com/junegunn/fzf",
+      "git+https://github.com/junegunn/fzf.wiki"
+    ],
+    "install_files": [
+      "fzf-git.post-install"
+    ],
+    "ok": true,
+    "text_len": 4128
+  },
+  {
+    "pkgdir": "garcon-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.0.213.g47fa625 -> 4.21.0.213"
+    ],
+    "pkgname": "garcon-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.0.213.g47fa625",
+    "pkgver_apk": "4.21.0.213",
+    "git_sources": [
+      "garcon-git::git+https://gitlab.xfce.org/xfce/garcon"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2515
+  },
+  {
+    "pkgdir": "gawk",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "gawk",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.4.1",
+    "pkgver_apk": "5.4.1",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 620
+  },
+  {
+    "pkgdir": "gawk-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.4.1.r0.g0000000 -> 5.4.1_p0"
+    ],
+    "pkgname": "gawk-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.4.1.r0.g0000000",
+    "pkgver_apk": "5.4.1_p0",
+    "git_sources": [
+      "gawk::git+https://git.savannah.gnu.org/git/gawk.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1889
+  },
+  {
+    "pkgdir": "gcc",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "gcc",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "16.2.0",
+    "pkgver_apk": "16.2.0",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3006
+  },
+  {
+    "pkgdir": "gcc-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：16.2.0.r0.g0000000 -> 16.2.0_p0"
+    ],
+    "pkgname": "gcc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "16.2.0.r0.g0000000",
+    "pkgver_apk": "16.2.0_p0",
+    "git_sources": [
+      "gcc::git+https://gcc.gnu.org/git/gcc.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3198
+  },
+  {
+    "pkgdir": "gdbm-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.26.r1.gfb46d98 -> 1.26_p1"
+    ],
+    "pkgname": "gdbm-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.26.r1.gfb46d98",
+    "pkgver_apk": "1.26_p1",
+    "git_sources": [
+      "gdbm::git+https://git.savannah.gnu.org/git/gdbm.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2210
+  },
+  {
+    "pkgdir": "gdu-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.38.0.r0.g0000000 -> 5.38.0_p0"
+    ],
+    "pkgname": "gdu-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.38.0.r0.g0000000",
+    "pkgver_apk": "5.38.0_p0",
+    "git_sources": [
+      "git+https://github.com/dundee/gdu.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2890
+  },
+  {
+    "pkgdir": "gettext",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "gettext",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.0",
+    "pkgver_apk": "1.0",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 635
+  },
+  {
+    "pkgdir": "gettext-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.0.r5.g48533f683 -> 1.0_p5"
+    ],
+    "pkgname": "gettext-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.0.r5.g48533f683",
+    "pkgver_apk": "1.0_p5",
+    "git_sources": [
+      "git+https://git.savannah.gnu.org/git/gettext.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6000
+  },
+  {
+    "pkgdir": "gh-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.102.0.r0.g0000000 -> 2.102.0_p0"
+    ],
+    "pkgname": "gh-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.102.0.r0.g0000000",
+    "pkgver_apk": "2.102.0_p0",
+    "git_sources": [
+      "gh::git+https://github.com/cli/cli.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2588
+  },
+  {
+    "pkgdir": "git-lfs-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.3.0.r104.gbea0287c -> 3.3.0_p104"
+    ],
+    "pkgname": "git-lfs-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.3.0.r104.gbea0287c",
+    "pkgver_apk": "3.3.0_p104",
+    "git_sources": [
+      "git+https://github.com/git-lfs/git-lfs.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2328
+  },
+  {
+    "pkgdir": "glab-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.120.0.r0.g0000000 -> 1.120.0_p0"
+    ],
+    "pkgname": "glab-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.120.0.r0.g0000000",
+    "pkgver_apk": "1.120.0_p0",
+    "git_sources": [
+      "glab::git+https://gitlab.com/gitlab-org/cli.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2868
+  },
+  {
+    "pkgdir": "glibc-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.44.r433.g95dcec6da3 -> 2.44_p433"
+    ],
+    "pkgname": "glibc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.44.r433.g95dcec6da3",
+    "pkgver_apk": "2.44_p433",
+    "git_sources": [
+      "glibc::git+https://sourceware.org/git/glibc.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4597
+  },
+  {
+    "pkgdir": "glow-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.1.0.r0.g6ede681 -> 3.1.0_p0"
+    ],
+    "pkgname": "glow-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.1.0.r0.g6ede681",
+    "pkgver_apk": "3.1.0_p0",
+    "git_sources": [
+      "git+https://github.com/charmbracelet/glow.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2275
+  },
+  {
+    "pkgdir": "go-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.27.1.r1041.g77fb1abef -> 1.27.1_p1041"
+    ],
+    "pkgname": "go-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.27.1.r1041.g77fb1abef",
+    "pkgver_apk": "1.27.1_p1041",
+    "git_sources": [
+      "go::git+https://github.com/golang/go.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5338
+  },
+  {
+    "pkgdir": "grep",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "grep",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.12",
+    "pkgver_apk": "3.12",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 614
+  },
+  {
+    "pkgdir": "grep-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.12.r0.g0000000 -> 3.12_p0"
+    ],
+    "pkgname": "grep-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.12.r0.g0000000",
+    "pkgver_apk": "3.12_p0",
+    "git_sources": [
+      "grep::git+https://git.savannah.gnu.org/git/grep.git#branch=main",
+      "gnulib::git+https://git.savannah.gnu.org/git/gnulib.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2323
+  },
+  {
+    "pkgdir": "groff",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "groff",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.24.2",
+    "pkgver_apk": "1.24.2",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 635
+  },
+  {
+    "pkgdir": "grub-theme-poly-dark-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：r43.567b00c -> 0_p43"
+    ],
+    "pkgname": "grub-theme-poly-dark-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "r43.567b00c",
+    "pkgver_apk": "0_p43",
+    "git_sources": [
+      "poly-dark::git+https://github.com/shvchk/poly-dark"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1865
+  },
+  {
+    "pkgdir": "gstreamer-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.29.2.1.r126529.gbc2abfa7ca3c -> 1.29.2.1_p126529",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 build() 內陣列 meson_options 含空白元素，已轉成 eval 樣式純量",
+      "函式 package_gstreamer-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gstreamer-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gstreamer-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gstreamer-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_gstreamer-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugins-bad-libs-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugins-bad-libs-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugins-bad-libs-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugins-base-libs-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugins-base-libs-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugins-base-libs-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugins-base-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugins-base-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugins-base-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugins-good-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugins-good-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugins-good-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugins-good-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_gst-plugins-bad-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugins-bad-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugins-bad-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugins-bad-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_gst-plugins-bad-git() 內的 Arch metadata 已註解：optdepends_x86_64",
+      "函式 package_gst-plugins-ugly-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugins-ugly-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugins-ugly-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-libav-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-libav-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-libav-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-libav-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-gtk-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-gtk-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-gtk-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-hip-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-hip-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-hip-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-msdk-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-msdk-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-msdk-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-onnx-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-onnx-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-onnx-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-opencv-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-opencv-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-opencv-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-qml6-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-qml6-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-qml6-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-qmlgl-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-qmlgl-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-qmlgl-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-qsv-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-qsv-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-qsv-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-qsv-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_gst-plugin-svthevcenc-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-svthevcenc-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-svthevcenc-git() 內的 Arch metadata 已註解：arch",
+      "函式 package_gst-plugin-svthevcenc-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-va-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-va-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-va-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-plugin-va-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_gst-plugin-wpe2-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-plugin-wpe2-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-plugin-wpe2-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-devtools-libs-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-devtools-libs-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-devtools-libs-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-devtools-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-devtools-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-devtools-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-rtsp-server-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-rtsp-server-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-rtsp-server-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-editing-services-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-editing-services-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-editing-services-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-editing-services-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_gst-python-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gst-python-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gst-python-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gst-python-git() 內的 Arch metadata 已註解：optdepends"
+    ],
+    "pkgname": "gstreamer-git",
+    "subpackages": [
+      "gst-plugins-bad-libs-git",
+      "gst-plugins-base-libs-git",
+      "gst-plugins-base-git",
+      "gst-plugins-good-git",
+      "gst-plugins-bad-git",
+      "gst-plugins-ugly-git",
+      "gst-libav-git",
+      "gst-plugin-gtk-git",
+      "gst-plugin-hip-git",
+      "gst-plugin-msdk-git",
+      "gst-plugin-onnx-git",
+      "gst-plugin-opencv-git",
+      "gst-plugin-qml6-git",
+      "gst-plugin-qmlgl-git",
+      "gst-plugin-qsv-git",
+      "gst-plugin-svthevcenc-git",
+      "gst-plugin-va-git",
+      "gst-plugin-wpe2-git",
+      "gst-devtools-libs-git",
+      "gst-devtools-git",
+      "gst-rtsp-server-git",
+      "gst-editing-services-git",
+      "gst-python-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "1.29.2.1.r126529.gbc2abfa7ca3c",
+    "pkgver_apk": "1.29.2.1_p126529",
+    "git_sources": [
+      "git+https://gitlab.freedesktop.org/gstreamer/gstreamer.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 57316
+  },
+  {
+    "pkgdir": "gtk-layer-shell-git",
+    "notes": [],
+    "warnings": [
+      "缺少 license，已補 custom",
+      "pkgver 已正規化：r583.577b2f0 -> 0_p583",
+      "原校驗和為 md5sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "gtk-layer-shell-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "r583.577b2f0",
+    "pkgver_apk": "0_p583",
+    "git_sources": [
+      "git+https://github.com/wmww/gtk-layer-shell.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2148
+  },
+  {
+    "pkgdir": "gtk3-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.24.52.r82.gbac4a949b1 -> 3.24.52_p82",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package_gtk3-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gtk3-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_gtk3-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gtk3-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gtk3-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_gtk3-lily-demos() 內的 Arch metadata 已註解：depends",
+      "函式 package_gtk3-lily-docs() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "gtk3-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.24.52.r82.gbac4a949b1",
+    "pkgver_apk": "3.24.52_p82",
+    "git_sources": [
+      "gtk3-git::git+https://gitlab.gnome.org/GNOME/gtk.git#branch=gtk-3-24"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6176
+  },
+  {
+    "pkgdir": "gvfs-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.58.0+3+g04b74878 -> 1.58.0_p3",
+      "函式 package_gvfs-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_gvfs-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_gvfs-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gvfs-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gvfs-git() 內的 Arch metadata 已註解：options",
+      "函式 package_gvfs-smb-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gvfs-smb-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gvfs-smb-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gvfs-afc-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gvfs-afc-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gvfs-afc-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gvfs-gphoto2-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gvfs-gphoto2-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gvfs-gphoto2-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gvfs-mtp-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gvfs-mtp-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gvfs-mtp-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gvfs-goa-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gvfs-goa-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gvfs-goa-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gvfs-nfs-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gvfs-nfs-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gvfs-nfs-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gvfs-google-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gvfs-google-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gvfs-google-git() 內的 Arch metadata 已註解：conflicts"
+    ],
+    "pkgname": "gvfs-git",
+    "subpackages": [
+      "gvfs-smb-git",
+      "gvfs-afc-git",
+      "gvfs-gphoto2-git",
+      "gvfs-goa-git",
+      "gvfs-mtp-git",
+      "gvfs-nfs-git",
+      "gvfs-google-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "1.58.0+3+g04b74878",
+    "pkgver_apk": "1.58.0_p3",
+    "git_sources": [
+      "git+https://gitlab.gnome.org/GNOME/gvfs.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 8535
+  },
+  {
+    "pkgdir": "gzip",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "gzip",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.15",
+    "pkgver_apk": "1.15",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 614
+  },
+  {
+    "pkgdir": "gzip-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.15.r0.g0000000 -> 1.15_p0"
+    ],
+    "pkgname": "gzip-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.15.r0.g0000000",
+    "pkgver_apk": "1.15_p0",
+    "git_sources": [
+      "gzip::git+https://git.savannah.gnu.org/git/gzip.git#branch=main",
+      "gnulib::git+https://git.savannah.gnu.org/git/gnulib.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2498
+  },
+  {
+    "pkgdir": "hicolor-icon-theme",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "hicolor-icon-theme",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.18",
+    "pkgver_apk": "0.18",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 955
+  },
+  {
+    "pkgdir": "htop-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.6.0_dev.r7821.g394b4a3f88 -> 3.6.0"
+    ],
+    "pkgname": "htop-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.6.0_dev.r7821.g394b4a3f88",
+    "pkgver_apk": "3.6.0",
+    "git_sources": [
+      "git+https://github.com/htop-dev/htop.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3186
+  },
+  {
+    "pkgdir": "iproute2",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "iproute2",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "7.3.0",
+    "pkgver_apk": "7.3.0",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 694
+  },
+  {
+    "pkgdir": "iwgtk-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.9.r12.gc4e73d4 -> 0.9_p12"
+    ],
+    "pkgname": "iwgtk-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.9.r12.gc4e73d4",
+    "pkgver_apk": "0.9_p12",
+    "git_sources": [
+      "git+https://github.com/J-Lentz/iwgtk.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1809
+  },
+  {
+    "pkgdir": "jbr25",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "jbr25",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "25.0.4.1.623.69",
+    "pkgver_apk": "25.0.4.1.623.69",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1459
+  },
+  {
+    "pkgdir": "jdk25-temurin",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：25.0.5.1.u2 -> 25.0.5.1_p2"
+    ],
+    "pkgname": "jdk25-temurin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "25.0.5.1.u2",
+    "pkgver_apk": "25.0.5.1_p2",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2429
+  },
+  {
+    "pkgdir": "jdk27-temurin",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：27.0.1.1.u4 -> 27.0.1.1_p4"
+    ],
+    "pkgname": "jdk27-temurin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "27.0.1.1.u4",
+    "pkgver_apk": "27.0.1.1_p4",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2223
+  },
+  {
+    "pkgdir": "jq-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.8.2.r26.g9a75bb0 -> 1.8.2_p26"
+    ],
+    "pkgname": "jq-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.8.2.r26.g9a75bb0",
+    "pkgver_apk": "1.8.2_p26",
+    "git_sources": [
+      "git+https://github.com/jqlang/jq.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3353
+  },
+  {
+    "pkgdir": "kbreakout-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "kbreakout-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.0.0",
+    "pkgver_apk": "0.0.0",
+    "git_sources": [
+      "kbreakout::git+https://invent.kde.org/games/kbreakout.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2148
+  },
+  {
+    "pkgdir": "kdeconnect-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：24.12.1+r4763+g132a372a8 -> 24.12.1_p4763"
+    ],
+    "pkgname": "kdeconnect-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "24.12.1+r4763+g132a372a8",
+    "pkgver_apk": "24.12.1_p4763",
+    "git_sources": [
+      "git+https://invent.kde.org/network/kdeconnect-kde.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2538
+  },
+  {
+    "pkgdir": "kdsingleapplication",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "kdsingleapplication",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.2.1",
+    "pkgver_apk": "1.2.1",
+    "git_sources": [
+      "git+https://github.com/KDAB/KDSingleApplication#tag=v1.2.1"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1545
+  },
+  {
+    "pkgdir": "kew-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.3.6.r23.g9181a7e -> 4.3.6_p23"
+    ],
+    "pkgname": "kew-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.3.6.r23.g9181a7e",
+    "pkgver_apk": "4.3.6_p23",
+    "git_sources": [
+      "git+https://codeberg.org/ravachol/kew"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3126
+  },
+  {
+    "pkgdir": "kmahjongg-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "kmahjongg-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.0.0",
+    "pkgver_apk": "0.0.0",
+    "git_sources": [
+      "kmahjongg::git+https://invent.kde.org/games/kmahjongg.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2156
+  },
+  {
+    "pkgdir": "kpat-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "kpat-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.0.0",
+    "pkgver_apk": "0.0.0",
+    "git_sources": [
+      "kpat::git+https://invent.kde.org/games/kpat.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2141
+  },
+  {
+    "pkgdir": "lemonbar-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：v1.5.r2.g59b0d28 -> 1.5_p2"
+    ],
+    "pkgname": "lemonbar-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "v1.5.r2.g59b0d28",
+    "pkgver_apk": "1.5_p2",
+    "git_sources": [
+      "lemonbar::git+https://github.com/LemonBoy/bar.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2062
+  },
+  {
+    "pkgdir": "lib32-curl-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：8.23.0.r260.g8bfe80ec9b -> 8.23.0_p260",
+      "函式 package_lib32-curl-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-curl-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-curl-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-curl-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_lib32-libcurl-compat-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-libcurl-compat-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-libcurl-compat-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-libcurl-compat-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_lib32-libcurl-gnutls-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-libcurl-gnutls-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-libcurl-gnutls-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-libcurl-gnutls-git() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "lib32-curl-git",
+    "subpackages": [
+      "lib32-libcurl-compat-git",
+      "lib32-libcurl-gnutls-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "8.23.0.r260.g8bfe80ec9b",
+    "pkgver_apk": "8.23.0_p260",
+    "git_sources": [
+      "git+https://github.com/curl/curl.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 10766
+  },
+  {
+    "pkgdir": "lib32-glib2",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package_lib32-glib2() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-glib2() 內的 Arch metadata 已註解：provides"
+    ],
+    "pkgname": "lib32-glib2",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.90.1",
+    "pkgver_apk": "2.90.1",
+    "git_sources": [
+      "git+https://gitlab.gnome.org/GNOME/glib.git?signed#tag=2.90.1",
+      "git+https://gitlab.gnome.org/GNOME/gvdb.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6163
+  },
+  {
+    "pkgdir": "lib32-glib2-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.90.1+152+ge09400a9d -> 2.90.1_p152",
+      "函式 package() 內的 Arch metadata 已註解：depends",
+      "函式 package() 內的 Arch metadata 已註解：conflicts",
+      "函式 package() 內的 Arch metadata 已註解：provides"
+    ],
+    "pkgname": "lib32-glib2-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.90.1+152+ge09400a9d",
+    "pkgver_apk": "2.90.1_p152",
+    "git_sources": [
+      "git+https://gitlab.gnome.org/GNOME/glib.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5056
+  },
+  {
+    "pkgdir": "lib32-gstreamer-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.29.2.1.r0.ge1edc090bc07 -> 1.29.2.1_p0",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 build() 內陣列 meson_options 含空白元素，已轉成 eval 樣式純量",
+      "函式 package_lib32-gstreamer-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-gstreamer-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-gstreamer-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-gstreamer-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_lib32-gst-plugins-base-libs-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-gst-plugins-base-libs-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-gst-plugins-base-libs-git() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "lib32-gstreamer-git",
+    "subpackages": [
+      "lib32-gst-plugins-base-libs-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "1.29.2.1.r0.ge1edc090bc07",
+    "pkgver_apk": "1.29.2.1_p0",
+    "git_sources": [
+      "git+https://gitlab.freedesktop.org/gstreamer/gstreamer.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 22091
+  },
+  {
+    "pkgdir": "lib32-libjpeg-turbo-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.2.1.r1.gfa224ebe -> 3.2.1_p1"
+    ],
+    "pkgname": "lib32-libjpeg-turbo-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.2.1.r1.gfa224ebe",
+    "pkgver_apk": "3.2.1_p1",
+    "git_sources": [
+      "git+https://github.com/libjpeg-turbo/libjpeg-turbo.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3959
+  },
+  {
+    "pkgdir": "lib32-libnghttp3-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "lib32-libnghttp3-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.19.0",
+    "pkgver_apk": "1.19.0",
+    "git_sources": [
+      "git+https://github.com/ngtcp2/nghttp3.git",
+      "git+https://github.com/ngtcp2/munit.git",
+      "git+https://github.com/ngtcp2/sfparse.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2985
+  },
+  {
+    "pkgdir": "lib32-libngtcp2-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.26.0.r6758.ge82176c8 -> 1.26.0_p6758"
+    ],
+    "pkgname": "lib32-libngtcp2-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.26.0.r6758.ge82176c8",
+    "pkgver_apk": "1.26.0_p6758",
+    "git_sources": [
+      "git+https://github.com/ngtcp2/ngtcp2.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2466
+  },
+  {
+    "pkgdir": "lib32-libnsl-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.0.1.r6.gc2702fc -> 2.0.1_p6"
+    ],
+    "pkgname": "lib32-libnsl-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.0.1.r6.gc2702fc",
+    "pkgver_apk": "2.0.1_p6",
+    "git_sources": [
+      "git+https://github.com/thkukuk/libnsl.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2306
+  },
+  {
+    "pkgdir": "lib32-libtirpc-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.3.8.r1.g004c0d6d -> 1.3.8_p1"
+    ],
+    "pkgname": "lib32-libtirpc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.3.8.r1.g004c0d6d",
+    "pkgver_apk": "1.3.8_p1",
+    "git_sources": [
+      "git+git://git.linux-nfs.org/projects/steved/libtirpc.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2579
+  },
+  {
+    "pkgdir": "lib32-llvm-git",
+    "notes": [],
+    "warnings": [
+      "缺少頂層 pkgdesc，已補上：Compiler infrastructure (trunk, 32-bit)",
+      "pkgver 已正規化：24.0.0_r0.g00000000000 -> 24.0.0_p0",
+      "函式 package_lib32-llvm-libs-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-llvm-libs-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-llvm-libs-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-llvm-libs-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_lib32-clang-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-clang-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-clang-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-clang-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_lib32-llvm-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-llvm-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-llvm-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-llvm-git() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "lib32-llvm-git",
+    "subpackages": [
+      "lib32-llvm-libs-git",
+      "lib32-clang-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "24.0.0_r0.g00000000000",
+    "pkgver_apk": "24.0.0_p0",
+    "git_sources": [
+      "git+https://github.com/llvm/llvm-project.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 16408
+  },
+  {
+    "pkgdir": "lib32-nvidia-utils-beta",
+    "notes": [],
+    "warnings": [
+      "函式 package_lib32-opencl-nvidia-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-opencl-nvidia-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_lib32-opencl-nvidia-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-opencl-nvidia-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "lib32-nvidia-utils-beta",
+    "subpackages": [
+      "lib32-opencl-nvidia-beta"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "620.73.04",
+    "pkgver_apk": "620.73.04",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6422
+  },
+  {
+    "pkgdir": "lib32-openal-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.25.2.r1.gf72b6fe7 -> 1.25.2_p1"
+    ],
+    "pkgname": "lib32-openal-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.25.2.r1.gf72b6fe7",
+    "pkgver_apk": "1.25.2_p1",
+    "git_sources": [
+      "git+https://github.com/kcat/openal-soft.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3973
+  },
+  {
+    "pkgdir": "lib32-opencl-nvidia-beta",
+    "notes": [],
+    "warnings": [
+      "函式 package_lib32-opencl-nvidia-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-opencl-nvidia-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_lib32-opencl-nvidia-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-opencl-nvidia-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-nvidia-utils-beta() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "lib32-nvidia-utils-beta",
+    "subpackages": [
+      "lib32-opencl-nvidia-beta"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "620.73.04",
+    "pkgver_apk": "620.73.04",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6181
+  },
+  {
+    "pkgdir": "lib32-openssl-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.1.0.beta2.r516.ga1c7d645d5 -> 4.1.0_beta2_p516"
+    ],
+    "pkgname": "lib32-openssl-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.1.0.beta2.r516.ga1c7d645d5",
+    "pkgver_apk": "4.1.0_beta2_p516",
+    "git_sources": [
+      "git+https://github.com/openssl/openssl.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2209
+  },
+  {
+    "pkgdir": "lib32-orc-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.4.44.r1.gf4ac35cf -> 0.4.44_p1"
+    ],
+    "pkgname": "lib32-orc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.4.44.r1.gf4ac35cf",
+    "pkgver_apk": "0.4.44_p1",
+    "git_sources": [
+      "git+https://gitlab.freedesktop.org/gstreamer/orc.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2189
+  },
+  {
+    "pkgdir": "lib32-sdl2-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.32.10.r1.gcee83f2d -> 2.32.10_p1"
+    ],
+    "pkgname": "lib32-sdl2-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.32.10.r1.gcee83f2d",
+    "pkgver_apk": "2.32.10_p1",
+    "git_sources": [
+      "git+https://github.com/libsdl-org/SDL.git#branch=SDL2"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3057
+  },
+  {
+    "pkgdir": "libarchive-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.8.11.r2221.g0e45d681 -> 3.8.11_p2221"
+    ],
+    "pkgname": "libarchive-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.8.11.r2221.g0e45d681",
+    "pkgver_apk": "3.8.11_p2221",
+    "git_sources": [
+      "libarchive::git+https://libarchive.org/.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2449
+  },
+  {
+    "pkgdir": "libevent-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.2.2.alpha.r11.gd82464a2 -> 2.2.2_alpha_p11",
+      "原校驗和為 sha1sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "libevent-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.2.2.alpha.r11.gd82464a2",
+    "pkgver_apk": "2.2.2_alpha_p11",
+    "git_sources": [
+      "git+https://github.com/libevent/libevent"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2165
+  },
+  {
+    "pkgdir": "libffi-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.8.2.r98.g04dd148 -> 3.8.2_p98"
+    ],
+    "pkgname": "libffi-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.8.2.r98.g04dd148",
+    "pkgver_apk": "3.8.2_p98",
+    "git_sources": [
+      "libffi::git+https://github.com/libffi/libffi.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1853
+  },
+  {
+    "pkgdir": "libjpeg-turbo-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.2.1.r1.gfa224ebe -> 3.2.1_p1"
+    ],
+    "pkgname": "libjpeg-turbo-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.2.1.r1.gfa224ebe",
+    "pkgver_apk": "3.2.1_p1",
+    "git_sources": [
+      "git+https://github.com/libjpeg-turbo/libjpeg-turbo.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3083
+  },
+  {
+    "pkgdir": "libnghttp3-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "libnghttp3-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.19.0",
+    "pkgver_apk": "1.19.0",
+    "git_sources": [
+      "git+https://github.com/ngtcp2/nghttp3.git",
+      "git+https://github.com/ngtcp2/munit.git",
+      "git+https://github.com/ngtcp2/sfparse.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2752
+  },
+  {
+    "pkgdir": "libnsl-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.0.1.r1.gd4b22e54 -> 2.0.1_p1"
+    ],
+    "pkgname": "libnsl-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.0.1.r1.gd4b22e54",
+    "pkgver_apk": "2.0.1_p1",
+    "git_sources": [
+      "git+https://github.com/thkukuk/libnsl.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2108
+  },
+  {
+    "pkgdir": "libplacebo-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：7.387.0.r0.g275f7dea -> 7.387.0_p0",
+      "函式 package() 內的 Arch metadata 已註解：provides"
+    ],
+    "pkgname": "libplacebo-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "7.387.0.r0.g275f7dea",
+    "pkgver_apk": "7.387.0_p0",
+    "git_sources": [
+      "git+https://code.videolan.org/videolan/libplacebo.git",
+      "git+https://github.com/fastfloat/fast_float.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6022
+  },
+  {
+    "pkgdir": "libpsl-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.23.3.r16.g491a7a7 -> 0.23.3_p16"
+    ],
+    "pkgname": "libpsl-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.23.3.r16.g491a7a7",
+    "pkgver_apk": "0.23.3_p16",
+    "git_sources": [
+      "libpsl::git+https://github.com/rockdaboot/libpsl.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2318
+  },
+  {
+    "pkgdir": "librewolf-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：161.0.1_1 -> 161.0.1_p1"
+    ],
+    "pkgname": "librewolf-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "161.0.1_1",
+    "pkgver_apk": "161.0.1_p1",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 15984
+  },
+  {
+    "pkgdir": "librime-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.17.0.r63.g7bc3fb0005 -> 1.17.0_p63",
+      "原校驗和為 sha512sums 且數量與 source 不符（全為 SKIP），已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "librime-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.17.0.r63.g7bc3fb0005",
+    "pkgver_apk": "1.17.0_p63",
+    "git_sources": [
+      "git+https://github.com/rime/librime.git",
+      "git+https://github.com/gabime/spdlog.git",
+      "git+https://github.com/lotem/librime-octagram.git",
+      "git+https://github.com/hchunhui/librime-lua.git",
+      "git+https://github.com/rime/librime-charcode.git",
+      "git+https://github.com/lotem/librime-proto.git",
+      "git+https://github.com/rime/librime-predict.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 9883
+  },
+  {
+    "pkgdir": "libsoup3",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package_libsoup3() 內的 Arch metadata 已註解：depends",
+      "函式 package_libsoup3() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_libsoup3() 內的 Arch metadata 已註解：provides"
+    ],
+    "pkgname": "libsoup3",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.8.1",
+    "pkgver_apk": "3.8.1",
+    "git_sources": [
+      "git+https://gitlab.gnome.org/GNOME/libsoup.git#tag=3.8.1"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2634
+  },
+  {
+    "pkgdir": "libstemmer",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "libstemmer",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.2.1",
+    "pkgver_apk": "3.2.1",
+    "git_sources": [
+      "git+https://github.com/snowballstem/snowball#tag=v3.2.1"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2381
+  },
+  {
+    "pkgdir": "libstemmer-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.2.1.r0.gdfa0d1823b8d -> 3.2.1_p0"
+    ],
+    "pkgname": "libstemmer-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.2.1.r0.gdfa0d1823b8d",
+    "pkgver_apk": "3.2.1_p0",
+    "git_sources": [
+      "snowball::git+https://github.com/snowballstem/snowball.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2997
+  },
+  {
+    "pkgdir": "libtirpc-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.3.8.r1.g5bd87617 -> 1.3.8_p1"
+    ],
+    "pkgname": "libtirpc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.3.8.r1.g5bd87617",
+    "pkgver_apk": "1.3.8_p1",
+    "git_sources": [
+      "git+git://git.linux-nfs.org/projects/steved/libtirpc.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2341
+  },
+  {
+    "pkgdir": "libtool",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "libtool",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.6.2",
+    "pkgver_apk": "2.6.2",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 647
+  },
+  {
+    "pkgdir": "libverto-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.3.2.r4.g8e944f2 -> 0.3.2_p4"
+    ],
+    "pkgname": "libverto-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.3.2.r4.g8e944f2",
+    "pkgver_apk": "0.3.2_p4",
+    "git_sources": [
+      "git+https://github.com/latchset/libverto.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2395
+  },
+  {
+    "pkgdir": "libwlembed-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.0.0+r299+4d37dc9 -> 0.0.0_p299"
+    ],
+    "pkgname": "libwlembed-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.0.0+r299+4d37dc9",
+    "pkgver_apk": "0.0.0_p299",
+    "git_sources": [
+      "libwlembed::git+https://gitlab.xfce.org/kelnos/libwlembed/"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2339
+  },
+  {
+    "pkgdir": "libwnck3-git",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "libwnck3-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "43.3",
+    "pkgver_apk": "43.3",
+    "git_sources": [
+      "git+https://gitlab.gnome.org/GNOME/libwnck.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2027
+  },
+  {
+    "pkgdir": "libxfce4ui-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.9+25+g67733d03 -> 4.21.9_p25"
+    ],
+    "pkgname": "libxfce4ui-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.9+25+g67733d03",
+    "pkgver_apk": "4.21.9_p25",
+    "git_sources": [
+      "libxfce4ui::git+https://gitlab.xfce.org/xfce/libxfce4ui"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2468
+  },
+  {
+    "pkgdir": "libxfce4util-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.0.r3.gf12d6d6 -> 4.21.0_p3"
+    ],
+    "pkgname": "libxfce4util-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.0.r3.gf12d6d6",
+    "pkgver_apk": "4.21.0_p3",
+    "git_sources": [
+      "git+https://gitlab.xfce.org/xfce/libxfce4util"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2645
+  },
+  {
+    "pkgdir": "libxfce4windowing-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.20.7+5+gbb42c8a -> 4.20.7_p5"
+    ],
+    "pkgname": "libxfce4windowing-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.20.7+5+gbb42c8a",
+    "pkgver_apk": "4.20.7_p5",
+    "git_sources": [
+      "libxfce4windowing::git+https://gitlab.xfce.org/xfce/libxfce4windowing"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2418
+  },
+  {
+    "pkgdir": "libxres",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "libxres",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.2.3",
+    "pkgver_apk": "1.2.3",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1235
+  },
+  {
+    "pkgdir": "licenses",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "licenses",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20261130",
+    "pkgver_apk": "20261130",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 983
+  },
+  {
+    "pkgdir": "links-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "links-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.30",
+    "pkgver_apk": "2.30",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1772
+  },
+  {
+    "pkgdir": "linux-firmware-nfp-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：20260916.r131.gafabaf7 -> 20260916_p131"
+    ],
+    "pkgname": "linux-firmware-nfp-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20260916.r131.gafabaf7",
+    "pkgver_apk": "20260916_p131",
+    "git_sources": [
+      "linux-firmware::git+https://gitlab.com/kernel-firmware/linux-firmware.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 7993
+  },
+  {
+    "pkgdir": "linuxqq",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.2.36_55123 -> 3.2.36_p55123"
+    ],
+    "pkgname": "linuxqq",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.2.36_55123",
+    "pkgver_apk": "3.2.36_p55123",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2456
+  },
+  {
+    "pkgdir": "linuxqq-bin",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.2.36_55123 -> 3.2.36_p55123"
+    ],
+    "pkgname": "linuxqq-bin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.2.36_55123",
+    "pkgver_apk": "3.2.36_p55123",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2771
+  },
+  {
+    "pkgdir": "llvm-bolt-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：23.0.0_r586403.734f73894151 -> 23.0.0_p586403",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "llvm-bolt-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "23.0.0_r586403.734f73894151",
+    "pkgver_apk": "23.0.0_p586403",
+    "git_sources": [
+      "git+https://github.com/llvm/llvm-project.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3159
+  },
+  {
+    "pkgdir": "llvm-git",
+    "notes": [],
+    "warnings": [
+      "缺少頂層 pkgdesc，已補上：LLVM compiler toolchain (trunk)",
+      "pkgver 已正規化：24.0.0_r604198.gcb4945e913a -> 24.0.0_p604198",
+      "函式 package_llvm-libs-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_llvm-libs-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_llvm-libs-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_llvm-libs-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_llvm-lit-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_llvm-lit-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_llvm-lit-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_llvm-lit-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_compiler-rt-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_compiler-rt-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_compiler-rt-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_compiler-rt-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_lld-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lld-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lld-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lld-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_lldb-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lldb-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lldb-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lldb-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_clang-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_clang-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_clang-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_clang-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_clang-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_llvm-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_llvm-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_llvm-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_llvm-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_llvm-git() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "llvm-git",
+    "subpackages": [
+      "llvm-libs-git",
+      "llvm-lit-git",
+      "compiler-rt-git",
+      "lld-git",
+      "lldb-git",
+      "clang-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "24.0.0_r604198.gcb4945e913a",
+    "pkgver_apk": "24.0.0_p604198",
+    "git_sources": [
+      "git+https://github.com/llvm/llvm-project.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 37150
+  },
+  {
+    "pkgdir": "lmdb-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.0.1.r1410.g3e655fa -> 1.0.1_p1410"
+    ],
+    "pkgname": "lmdb-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.0.1.r1410.g3e655fa",
+    "pkgver_apk": "1.0.1_p1410",
+    "git_sources": [
+      "lmdb::git+https://github.com/LMDB/lmdb.git#branch=mdb.RE/1.0"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 8233
+  },
+  {
+    "pkgdir": "lxsession-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.5.5.r1089.20240322 -> 0.5.5_p1089"
+    ],
+    "pkgname": "lxsession-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.5.5.r1089.20240322",
+    "pkgver_apk": "0.5.5_p1089",
+    "git_sources": [
+      "lxsession-git::git+https://github.com/lxde/lxsession.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3019
+  },
+  {
+    "pkgdir": "ly-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.4.0.r6.g864f5f2 -> 1.4.0_p6",
+      "原校驗和為 md5sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "ly-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.4.0.r6.g864f5f2",
+    "pkgver_apk": "1.4.0_p6",
+    "git_sources": [
+      "git+https://codeberg.org/fairyglade/ly.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2314
+  },
+  {
+    "pkgdir": "m4",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "m4",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.4.21",
+    "pkgver_apk": "1.4.21",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 608
+  },
+  {
+    "pkgdir": "m4-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.4.21.r0.g0000000 -> 1.4.21_p0"
+    ],
+    "pkgname": "m4-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.4.21.r0.g0000000",
+    "pkgver_apk": "1.4.21_p0",
+    "git_sources": [
+      "m4::git+https://git.savannah.gnu.org/git/m4.git#branch=main",
+      "gnulib::git+https://git.savannah.gnu.org/git/gnulib.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2275
+  },
+  {
+    "pkgdir": "make",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "make",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.4.1",
+    "pkgver_apk": "4.4.1",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 620
+  },
+  {
+    "pkgdir": "make-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.4.1.r146.gb3802782 -> 4.4.1_p146"
+    ],
+    "pkgname": "make-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.4.1.r146.gb3802782",
+    "pkgver_apk": "4.4.1_p146",
+    "git_sources": [
+      "git+https://git.savannah.gnu.org/git/make.git#branch=master",
+      "git+https://git.savannah.gnu.org/git/gnulib.git#branch=stable-202507"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6183
+  },
+  {
+    "pkgdir": "meson-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.12.0.r441.70659de44 -> 1.12.0_p441",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "meson-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.12.0.r441.70659de44",
+    "pkgver_apk": "1.12.0_p441",
+    "git_sources": [
+      "git+https://github.com/mesonbuild/meson"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3161
+  },
+  {
+    "pkgdir": "moregram-bin",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：7.3.3.r77.g93e3b2a3 -> 7.3.3_p77"
+    ],
+    "pkgname": "moregram-bin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "7.3.3.r77.g93e3b2a3",
+    "pkgver_apk": "7.3.3_p77",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4795
+  },
+  {
+    "pkgdir": "moregram-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：7.3.3.r4194.g7c90812a -> 7.3.3_p4194"
+    ],
+    "pkgname": "moregram-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "7.3.3.r4194.g7c90812a",
+    "pkgver_apk": "7.3.3_p4194",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5414
+  },
+  {
+    "pkgdir": "mpv-git",
+    "notes": [
+      "頂層指令求值後變動的變數：_opt_extra_flags depends makedepends"
+    ],
+    "warnings": [
+      "pkgver 已正規化：0.41.0.r1010.gc318236 -> 0.41.0_p1010",
+      "函式 package() 內動態陣列已轉成純量：_detected_depends",
+      "函式 package() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "mpv-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.41.0.r1010.gc318236",
+    "pkgver_apk": "0.41.0_p1010",
+    "git_sources": [
+      "git+https://github.com/mpv-player/mpv"
+    ],
+    "install_files": [
+      "mpv-git.pre-install",
+      "mpv-git.pre-upgrade"
+    ],
+    "ok": true,
+    "text_len": 6093
+  },
+  {
+    "pkgdir": "multitail-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：7.1.5.r34.gfdfcd84 -> 7.1.5_p34"
+    ],
+    "pkgname": "multitail-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "7.1.5.r34.gfdfcd84",
+    "pkgver_apk": "7.1.5_p34",
+    "git_sources": [
+      "git+https://github.com/folkertvanheusden/multitail.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4274
+  },
+  {
+    "pkgdir": "nano-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：9.2.r10812.gd9684a97 -> 9.2_p10812"
+    ],
+    "pkgname": "nano-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "9.2.r10812.gd9684a97",
+    "pkgver_apk": "9.2_p10812",
+    "git_sources": [
+      "git+https://git.savannah.gnu.org/git/nano.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2731
+  },
+  {
+    "pkgdir": "nashira-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.1.129.r11.g0c5db0e -> 0.1.129_p11"
+    ],
+    "pkgname": "nashira-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.1.129.r11.g0c5db0e",
+    "pkgver_apk": "0.1.129_p11",
+    "git_sources": [
+      "git+https://github.com/Capricornus007/nashira.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 11808
+  },
+  {
+    "pkgdir": "ncurses-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：6.6.20261128.r0.gc12c6d7 -> 6.6.20261128_p0"
+    ],
+    "pkgname": "ncurses-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "6.6.20261128.r0.gc12c6d7",
+    "pkgver_apk": "6.6.20261128_p0",
+    "git_sources": [
+      "ncurses-snapshots::git+https://github.com/ThomasDickey/ncurses-snapshots.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3046
+  },
+  {
+    "pkgdir": "nodejs-better-sqlite3",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "nodejs-better-sqlite3",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "13.0.3",
+    "pkgver_apk": "13.0.3",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2349
+  },
+  {
+    "pkgdir": "nodejs-better-sqlite3-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：13.0.3.r0.g0000000 -> 13.0.3_p0"
+    ],
+    "pkgname": "nodejs-better-sqlite3-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "13.0.3.r0.g0000000",
+    "pkgver_apk": "13.0.3_p0",
+    "git_sources": [
+      "better-sqlite3::git+https://github.com/WiseLibs/better-sqlite3.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2594
+  },
+  {
+    "pkgdir": "nodejs-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：22.4.0.r616.g88beb76e5c1 -> 22.4.0_p616"
+    ],
+    "pkgname": "nodejs-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "22.4.0.r616.g88beb76e5c1",
+    "pkgver_apk": "22.4.0_p616",
+    "git_sources": [
+      "git+https://github.com/nodejs/node.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3975
+  },
+  {
+    "pkgdir": "npm-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：12.2.0.r1.gb317f16c8 -> 12.2.0_p1"
+    ],
+    "pkgname": "npm-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "12.2.0.r1.gb317f16c8",
+    "pkgver_apk": "12.2.0_p1",
+    "git_sources": [
+      "npm::git+https://github.com/npm/cli.git#branch=latest"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4030
+  },
+  {
+    "pkgdir": "nss",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "nss",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.134",
+    "pkgver_apk": "3.134",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3053
+  },
+  {
+    "pkgdir": "nss-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.134.r18488.g205147ac01de -> 3.134_p18488"
+    ],
+    "pkgname": "nss-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.134.r18488.g205147ac01de",
+    "pkgver_apk": "3.134_p18488",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2032
+  },
+  {
+    "pkgdir": "nvidia-beta-dkms",
+    "notes": [],
+    "warnings": [
+      "函式 package() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "nvidia-beta-dkms",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "620.73.04",
+    "pkgver_apk": "620.73.04",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2607
+  },
+  {
+    "pkgdir": "nvidia-settings-beta",
+    "notes": [],
+    "warnings": [
+      "函式 package_nvidia-settings-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_nvidia-settings-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_nvidia-settings-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "nvidia-utils-beta",
+    "subpackages": [
+      "opencl-nvidia-beta",
+      "nvidia-settings-beta"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "620.73.04",
+    "pkgver_apk": "620.73.04",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 14753
+  },
+  {
+    "pkgdir": "nvidia-utils-beta",
+    "notes": [],
+    "warnings": [
+      "函式 package_nvidia-settings-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_nvidia-settings-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_nvidia-settings-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "nvidia-utils-beta",
+    "subpackages": [
+      "opencl-nvidia-beta",
+      "nvidia-settings-beta"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "620.73.04",
+    "pkgver_apk": "620.73.04",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 15231
+  },
+  {
+    "pkgdir": "nvidia-utils-openrc",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "nvidia-utils-openrc",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20261027",
+    "pkgver_apk": "20261027",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2475,
+    "initd_shebang_fixed": [
+      "nvidia-persistenced.initd"
+    ]
+  },
+  {
+    "pkgdir": "nwg-look-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.1.2.r0.g0000000 -> 1.1.2_p0"
+    ],
+    "pkgname": "nwg-look-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.1.2.r0.g0000000",
+    "pkgver_apk": "1.1.2_p0",
+    "git_sources": [
+      "nwg-look::git+https://github.com/nwg-piotr/nwg-look.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2261
+  },
+  {
+    "pkgdir": "oh-my-pi-gui-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.9.40.r2.g6c5dfcc -> 0.9.40_p2"
+    ],
+    "pkgname": "oh-my-pi-gui-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.9.40.r2.g6c5dfcc",
+    "pkgver_apk": "0.9.40_p2",
+    "git_sources": [
+      "git+https://github.com/nornzach/oh-my-pi-gui.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 10178
+  },
+  {
+    "pkgdir": "omnirush-cli",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "omnirush-cli",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.7.5",
+    "pkgver_apk": "2.7.5",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3030
+  },
+  {
+    "pkgdir": "openai-codex-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.156.1.r3546.g7dae8c53d9 -> 0.156.1_p3546",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "openai-codex-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.156.1.r3546.g7dae8c53d9",
+    "pkgver_apk": "0.156.1_p3546",
+    "git_sources": [
+      "openai-codex::git+https://github.com/openai/codex.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 13686
+  },
+  {
+    "pkgdir": "opencc-git",
+    "notes": [
+      "頂層指令求值後變動的變數：provides"
+    ],
+    "warnings": [
+      "pkgver 已正規化：1.4.2.r0.g00000000000 -> 1.4.2_p0",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "opencc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.4.2.r0.g00000000000",
+    "pkgver_apk": "1.4.2_p0",
+    "git_sources": [
+      "git+https://github.com/BYVoid/OpenCC.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5552
+  },
+  {
+    "pkgdir": "opencl-nvidia-beta",
+    "notes": [],
+    "warnings": [
+      "函式 package_nvidia-settings-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_nvidia-settings-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_nvidia-settings-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_opencl-nvidia-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：depends",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：provides",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_nvidia-utils-beta() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "nvidia-utils-beta",
+    "subpackages": [
+      "opencl-nvidia-beta",
+      "nvidia-settings-beta"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "620.73.04",
+    "pkgver_apk": "620.73.04",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 14753
+  },
+  {
+    "pkgdir": "openjdk-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：28.r0.g0000000 -> 28_p0"
+    ],
+    "pkgname": "openjdk-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "28.r0.g0000000",
+    "pkgver_apk": "28_p0",
+    "git_sources": [
+      "openjdk::git+https://github.com/openjdk/jdk.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 8236
+  },
+  {
+    "pkgdir": "openrc-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.64.4.r2.gcc377edc -> 0.64.4_p2"
+    ],
+    "pkgname": "openrc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.64.4.r2.gcc377edc",
+    "pkgver_apk": "0.64.4_p2",
+    "git_sources": [
+      "openrc::git+https://github.com/OpenRC/openrc.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3058
+  },
+  {
+    "pkgdir": "openssl-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.1.0.r41550.ga1c7d645d5 -> 4.1.0_p41550"
+    ],
+    "pkgname": "openssl-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.1.0.r41550.ga1c7d645d5",
+    "pkgver_apk": "4.1.0_p41550",
+    "git_sources": [
+      "git+https://github.com/openssl/openssl.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2024
+  },
+  {
+    "pkgdir": "opensysusers",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "opensysusers",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20261125",
+    "pkgver_apk": "20261125",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1023
+  },
+  {
+    "pkgdir": "opentmpfiles",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "opentmpfiles",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20261125",
+    "pkgver_apk": "20261125",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1510
+  },
+  {
+    "pkgdir": "openvpn",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "openvpn",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.7.8",
+    "pkgver_apk": "2.7.8",
+    "git_sources": [
+      "git+https://github.com/OpenVPN/openvpn.git?signed#tag=v2.7.8"
+    ],
+    "install_files": [
+      "openvpn.post-upgrade"
+    ],
+    "ok": true,
+    "text_len": 5813
+  },
+  {
+    "pkgdir": "orc-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.4.44.r1.gf4ac35cf -> 0.4.44_p1"
+    ],
+    "pkgname": "orc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.4.44.r1.gf4ac35cf",
+    "pkgver_apk": "0.4.44_p1",
+    "git_sources": [
+      "git+https://gitlab.freedesktop.org/gstreamer/orc.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2043
+  },
+  {
+    "pkgdir": "p11-kit-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.26.5+27+ge5ee541 -> 0.26.5_p27",
+      "函式 package_p11-kit-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_p11-kit-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_p11-kit-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_libp11-kit-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_libp11-kit-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_libp11-kit-git() 內的 Arch metadata 已註解：provides"
+    ],
+    "pkgname": "p11-kit-git",
+    "subpackages": [
+      "libp11-kit-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "0.26.5+27+ge5ee541",
+    "pkgver_apk": "0.26.5_p27",
+    "git_sources": [
+      "git+https://github.com/p11-glue/p11-kit"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4965
+  },
+  {
+    "pkgdir": "pacman-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：7.1.0.r18.ga6f7467 -> 7.1.0_p18"
+    ],
+    "pkgname": "pacman-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "7.1.0.r18.ga6f7467",
+    "pkgver_apk": "7.1.0_p18",
+    "git_sources": [
+      "git+https://gitlab.archlinux.org/pacman/pacman.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 8146
+  },
+  {
+    "pkgdir": "pam-nologind",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "pam-nologind",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.7.4",
+    "pkgver_apk": "1.7.4",
+    "git_sources": [
+      "pam::git+https://github.com/linux-pam/linux-pam#tag=v1.7.4"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2784
+  },
+  {
+    "pkgdir": "patch",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "patch",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.8.1",
+    "pkgver_apk": "2.8.1",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 629
+  },
+  {
+    "pkgdir": "perf-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "perf-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "7.3.7",
+    "pkgver_apk": "7.3.7",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2095
+  },
+  {
+    "pkgdir": "pi-coding-agent-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.7.0.r1.ga7e3a28 -> 1.7.0_p1"
+    ],
+    "pkgname": "pi-coding-agent-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.7.0.r1.ga7e3a28",
+    "pkgver_apk": "1.7.0_p1",
+    "git_sources": [
+      "git+https://github.com/Capricornus007/pi.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5986
+  },
+  {
+    "pkgdir": "pi-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：19.4.1.r636.g2c974c4 -> 19.4.1_p636"
+    ],
+    "pkgname": "pi-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "19.4.1.r636.g2c974c4",
+    "pkgver_apk": "19.4.1_p636",
+    "git_sources": [
+      "pi-git::git+https://github.com/can1357/oh-my-pi.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5756
+  },
+  {
+    "pkgdir": "pkgconf",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "pkgconf",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.0.10",
+    "pkgver_apk": "3.0.10",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 700
+  },
+  {
+    "pkgdir": "pkgconf-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.0.11.r0.g0000000 -> 3.0.11_p0"
+    ],
+    "pkgname": "pkgconf-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.0.11.r0.g0000000",
+    "pkgver_apk": "3.0.11_p0",
+    "git_sources": [
+      "pkgconf::git+https://github.com/pkgconf/pkgconf.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2054
+  },
+  {
+    "pkgdir": "pnpm-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：12.10.0.r1.g251582898 -> 12.10.0_p1"
+    ],
+    "pkgname": "pnpm-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "12.10.0.r1.g251582898",
+    "pkgver_apk": "12.10.0_p1",
+    "git_sources": [
+      "pnpm::git+https://github.com/pnpm/pnpm.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5650
+  },
+  {
+    "pkgdir": "podofo-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.10.1.r2.gadfff1c -> 0.10.1_p2"
+    ],
+    "pkgname": "podofo-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.10.1.r2.gadfff1c",
+    "pkgver_apk": "0.10.1_p2",
+    "git_sources": [
+      "podofo-git::git+https://github.com/podofo/podofo"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2997
+  },
+  {
+    "pkgdir": "polkit-consolekit-git",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "polkit-consolekit-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "128",
+    "pkgver_apk": "128",
+    "git_sources": [
+      "polkit::git+https://github.com/polkit-org/polkit.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2922
+  },
+  {
+    "pkgdir": "procps-ng",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "procps-ng",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.0.7",
+    "pkgver_apk": "4.0.7",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 717
+  },
+  {
+    "pkgdir": "procps-ng-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.0.7.r0.g0000000 -> 4.0.7_p0"
+    ],
+    "pkgname": "procps-ng-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.0.7.r0.g0000000",
+    "pkgver_apk": "4.0.7_p0",
+    "git_sources": [
+      "procps::git+https://gitlab.com/procps-ng/procps.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2151
+  },
+  {
+    "pkgdir": "protobuf-c-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.5.2.r0.g4719fdd -> 1.5.2_p0"
+    ],
+    "pkgname": "protobuf-c-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.5.2.r0.g4719fdd",
+    "pkgver_apk": "1.5.2_p0",
+    "git_sources": [
+      "git+https://github.com/protobuf-c/protobuf-c.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5446
+  },
+  {
+    "pkgdir": "protonvpn-cli-community-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.2.2.r1.g7e1782c -> 3.2.2_p1"
+    ],
+    "pkgname": "protonvpn-cli-community-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.2.2.r1.g7e1782c",
+    "pkgver_apk": "3.2.2_p1",
+    "git_sources": [
+      "git+https://github.com/jonasjancarik/protonvpn-cli-community"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2467
+  },
+  {
+    "pkgdir": "psmisc",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "psmisc",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "23.7",
+    "pkgver_apk": "23.7",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 676
+  },
+  {
+    "pkgdir": "psmisc-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：23.7.r0.g0000000 -> 23.7_p0"
+    ],
+    "pkgname": "psmisc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "23.7.r0.g0000000",
+    "pkgver_apk": "23.7_p0",
+    "git_sources": [
+      "psmisc::git+https://gitlab.com/psmisc/psmisc.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1742
+  },
+  {
+    "pkgdir": "pysolfc-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.6.1.r23.g7a3d146 -> 3.6.1_p23"
+    ],
+    "pkgname": "pysolfc-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.6.1.r23.g7a3d146",
+    "pkgver_apk": "3.6.1_p23",
+    "git_sources": [
+      "git+https://github.com/shlomif/PySolFC.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 10897
+  },
+  {
+    "pkgdir": "python-brotli-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.2.0.r25.g61af0e5 -> 1.2.0_p25"
+    ],
+    "pkgname": "python-brotli-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.2.0.r25.g61af0e5",
+    "pkgver_apk": "1.2.0_p25",
+    "git_sources": [
+      "git+https://github.com/google/brotli.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2631
+  },
+  {
+    "pkgdir": "python-capstone-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.0.9.r2827.g6a37b560 -> 5.0.9_p2827",
+      "原校驗和為 md5sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "python-capstone-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.0.9.r2827.g6a37b560",
+    "pkgver_apk": "5.0.9_p2827",
+    "git_sources": [
+      "python-capstone-git::git+https://github.com/capstone-engine/capstone.git#branch=next"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3064
+  },
+  {
+    "pkgdir": "python-cu2qu",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.6.7.post2 -> 1.6.7_p2"
+    ],
+    "pkgname": "python-cu2qu",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.6.7.post2",
+    "pkgver_apk": "1.6.7_p2",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1543
+  },
+  {
+    "pkgdir": "python2-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.7.18.r0.g000000000 -> 2.7.18_p0"
+    ],
+    "pkgname": "python2-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.7.18.r0.g000000000",
+    "pkgver_apk": "2.7.18_p0",
+    "git_sources": [
+      "cpython::git+https://github.com/python/cpython#tag=v2.7.18"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 8884
+  },
+  {
+    "pkgdir": "qalculate-gtk-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：r387.ac03bc3 -> 0_p387",
+      "原校驗和為 md5sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "qalculate-gtk-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "r387.ac03bc3",
+    "pkgver_apk": "0_p387",
+    "git_sources": [
+      "git+https://github.com/Qalculate/qalculate-gtk.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2725
+  },
+  {
+    "pkgdir": "qoder-cli",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "qoder-cli",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.2.4",
+    "pkgver_apk": "1.2.4",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3249
+  },
+  {
+    "pkgdir": "qoder-cli-cn",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "qoder-cli-cn",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.2.4",
+    "pkgver_apk": "1.2.4",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2821
+  },
+  {
+    "pkgdir": "qoder-gui-bin",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "qoder-gui-bin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.6.11",
+    "pkgver_apk": "0.6.11",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6004
+  },
+  {
+    "pkgdir": "qoder-gui-cn",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "qoder-gui-cn",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.6.11",
+    "pkgver_apk": "0.6.11",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 7850
+  },
+  {
+    "pkgdir": "qt4-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "qt4-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.8.7",
+    "pkgver_apk": "4.8.7",
+    "git_sources": [
+      "qt::git+https://code.qt.io/qt/qt.git#branch=4.8"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 14061
+  },
+  {
+    "pkgdir": "qt5-base",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.15.19+kde+r97 -> 5.15.19_p97",
+      "函式 package() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "qt5-base",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.15.19+kde+r97",
+    "pkgver_apk": "5.15.19_p97",
+    "git_sources": [
+      "kde-qtbase::git+https://invent.kde.org/qt/qt/qtbase#commit=46aa5835798404f6608c9c3b881819ee10c5d351"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5398
+  },
+  {
+    "pkgdir": "qt5-base-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.15.19+kde+r97 -> 5.15.19_p97",
+      "函式 package() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "qt5-base-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.15.19+kde+r97",
+    "pkgver_apk": "5.15.19_p97",
+    "git_sources": [
+      "qtbase::git+https://invent.kde.org/qt/qt/qtbase#branch=kde/5.15"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5021
+  },
+  {
+    "pkgdir": "qt5-virtualkeyboard-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.15.19.kde.r1.g4fc9919e -> 5.15.19"
+    ],
+    "pkgname": "qt5-virtualkeyboard-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.15.19.kde.r1.g4fc9919e",
+    "pkgver_apk": "5.15.19",
+    "git_sources": [
+      "qtvirtualkeyboard::git+https://invent.kde.org/qt/qt/qtvirtualkeyboard.git#branch=kde/5.15"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2469
+  },
+  {
+    "pkgdir": "qt6-base-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：6.12.0.dev -> 6.12.0_git"
+    ],
+    "pkgname": "qt6-base-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "6.12.0.dev",
+    "pkgver_apk": "6.12.0_git",
+    "git_sources": [
+      "git+https://github.com/qt/qtbase.git#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2595
+  },
+  {
+    "pkgdir": "qt6-connectivity-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：6.12.0.dev -> 6.12.0_git"
+    ],
+    "pkgname": "qt6-connectivity-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "6.12.0.dev",
+    "pkgver_apk": "6.12.0_git",
+    "git_sources": [
+      "git+https://github.com/qt/qtconnectivity.git#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2156
+  },
+  {
+    "pkgdir": "qt6-declarative-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：6.12.0.dev -> 6.12.0_git"
+    ],
+    "pkgname": "qt6-declarative-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "6.12.0.dev",
+    "pkgver_apk": "6.12.0_git",
+    "git_sources": [
+      "git+https://github.com/qt/qtdeclarative.git#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2149
+  },
+  {
+    "pkgdir": "qt6-multimedia-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：6.12.0.dev -> 6.12.0_git"
+    ],
+    "pkgname": "qt6-multimedia-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "6.12.0.dev",
+    "pkgver_apk": "6.12.0_git",
+    "git_sources": [
+      "git+https://github.com/qt/qtmultimedia.git#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2359
+  },
+  {
+    "pkgdir": "qt6-shadertools-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：6.12.0.dev -> 6.12.0_git"
+    ],
+    "pkgname": "qt6-shadertools-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "6.12.0.dev",
+    "pkgver_apk": "6.12.0_git",
+    "git_sources": [
+      "git+https://github.com/qt/qtshadertools.git#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2154
+  },
+  {
+    "pkgdir": "qt6-svg",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：6.12.0.dev.r0.gUNKNOWN -> 6.12.0_git_p0",
+      "provides 已移除本套件自己的名字：qt6-svg=6.12.0.dev.r0.gUNKNOWN"
+    ],
+    "pkgname": "qt6-svg",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "6.12.0.dev.r0.gUNKNOWN",
+    "pkgver_apk": "6.12.0_git_p0",
+    "git_sources": [
+      "git+https://github.com/qt/qtsvg.git#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2079
+  },
+  {
+    "pkgdir": "qt6-tools-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：6.12.0.dev -> 6.12.0_git"
+    ],
+    "pkgname": "qt6-tools-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "6.12.0.dev",
+    "pkgver_apk": "6.12.0_git",
+    "git_sources": [
+      "git+https://github.com/qt/qttools.git#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2156
+  },
+  {
+    "pkgdir": "qt6-wayland-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：6.12.0.dev -> 6.12.0_git"
+    ],
+    "pkgname": "qt6-wayland-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "6.12.0.dev",
+    "pkgver_apk": "6.12.0_git",
+    "git_sources": [
+      "git+https://github.com/qt/qtwayland.git#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2127
+  },
+  {
+    "pkgdir": "qt6ct-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.11.r0.g00823e4 -> 0.11_p0",
+      "函式 package() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "qt6ct-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.11.r0.g00823e4",
+    "pkgver_apk": "0.11_p0",
+    "git_sources": [
+      "git+https://www.opencode.net/trialuser/qt6ct.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3072
+  },
+  {
+    "pkgdir": "readline-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：8.3.r6.gf95e814 -> 8.3_p6"
+    ],
+    "pkgname": "readline-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "8.3.r6.gf95e814",
+    "pkgver_apk": "8.3_p6",
+    "git_sources": [
+      "readline::git+https://git.savannah.gnu.org/git/readline.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2139
+  },
+  {
+    "pkgdir": "rustup-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.28.2.r61.g3197587f -> 1.28.2_p61"
+    ],
+    "pkgname": "rustup-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.28.2.r61.g3197587f",
+    "pkgver_apk": "1.28.2_p61",
+    "git_sources": [
+      "rustup-git::git+https://github.com/rust-lang/rustup.git"
+    ],
+    "install_files": [
+      "rustup-git.post-install",
+      "rustup-git.post-upgrade"
+    ],
+    "ok": true,
+    "text_len": 3939
+  },
+  {
+    "pkgdir": "seahorse-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：41.0+41+g8bbc1f48 -> 41.0_p41"
+    ],
+    "pkgname": "seahorse-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "41.0+41+g8bbc1f48",
+    "pkgver_apk": "41.0_p41",
+    "git_sources": [
+      "git+https://gitlab.gnome.org/GNOME/seahorse.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2036
+  },
+  {
+    "pkgdir": "seatd-git",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "seatd-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.9.3",
+    "pkgver_apk": "0.9.3",
+    "git_sources": [
+      "seatd::git+https://github.com/kennylevinsen/seatd.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2004
+  },
+  {
+    "pkgdir": "sed",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "sed",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.10",
+    "pkgver_apk": "4.10",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 605
+  },
+  {
+    "pkgdir": "sed-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.10.r0.g0000000 -> 4.10_p0"
+    ],
+    "pkgname": "sed-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.10.r0.g0000000",
+    "pkgver_apk": "4.10_p0",
+    "git_sources": [
+      "sed::git+https://git.savannah.gnu.org/git/sed.git#branch=main",
+      "gnulib::git+https://git.savannah.gnu.org/git/gnulib.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2291
+  },
+  {
+    "pkgdir": "serein-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.0.0.nightly.20261004.54.r0.g000000000 -> 1.0.0_git20261004"
+    ],
+    "pkgname": "serein-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.0.0.nightly.20261004.54.r0.g000000000",
+    "pkgver_apk": "1.0.0_git20261004",
+    "git_sources": [
+      "serein::git+https://github.com/Capricornus007/Serein.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4903
+  },
+  {
+    "pkgdir": "shadow",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "shadow",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.19.2",
+    "pkgver_apk": "4.19.2",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 886
+  },
+  {
+    "pkgdir": "shadow-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.20.4.r0.g0000000 -> 4.20.4_p0"
+    ],
+    "pkgname": "shadow-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.20.4.r0.g0000000",
+    "pkgver_apk": "4.20.4_p0",
+    "git_sources": [
+      "shadow::git+https://github.com/shadow-maint/shadow.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2933
+  },
+  {
+    "pkgdir": "shiboken6-git",
+    "notes": [],
+    "warnings": [
+      "缺少頂層 pkgdesc，已補上：Python/C++ bindings helper module (git, 配自有 LLVM trunk)",
+      "pkgver 已正規化：6.12.0.r0.g00000000000 -> 6.12.0_p0",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package_shiboken6-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_shiboken6-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_shiboken6-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_shiboken6-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_shiboken6-generator-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_shiboken6-generator-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_shiboken6-generator-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_shiboken6-generator-git() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "shiboken6-git",
+    "subpackages": [
+      "shiboken6-generator-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "6.12.0.r0.g00000000000",
+    "pkgver_apk": "6.12.0_p0",
+    "git_sources": [
+      "git+https://code.qt.io/pyside/pyside-setup#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 19255
+  },
+  {
+    "pkgdir": "sioyek-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.0.0.r1170.g1e2f8037 -> 2.0.0_p1170"
+    ],
+    "pkgname": "sioyek-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.0.0.r1170.g1e2f8037",
+    "pkgver_apk": "2.0.0_p1170",
+    "git_sources": [
+      "git+https://github.com/ahrm/sioyek.git#branch=development"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2535
+  },
+  {
+    "pkgdir": "spandsp-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.1.1.r563.g7977601 -> 3.1.1_p563"
+    ],
+    "pkgname": "spandsp-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.1.1.r563.g7977601",
+    "pkgver_apk": "3.1.1_p563",
+    "git_sources": [
+      "git+https://github.com/freeswitch/spandsp.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3967
+  },
+  {
+    "pkgdir": "spirv-headers-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.4.363.0.r0.g00000000000 -> 1.4.363.0_p0",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "spirv-headers-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.4.363.0.r0.g00000000000",
+    "pkgver_apk": "1.4.363.0_p0",
+    "git_sources": [
+      "git+https://github.com/KhronosGroup/SPIRV-Headers#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 6118
+  },
+  {
+    "pkgdir": "spirv-llvm-translator-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.r0.g00000000000 -> 0_p0",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package_spirv-llvm-translator-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_spirv-llvm-translator-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_spirv-llvm-translator-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_spirv-llvm-translator-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_spirv-llvm-translator-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_lib32-spirv-llvm-translator-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_lib32-spirv-llvm-translator-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_lib32-spirv-llvm-translator-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_lib32-spirv-llvm-translator-git() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "spirv-llvm-translator-git",
+    "subpackages": [
+      "lib32-spirv-llvm-translator-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "0.r0.g00000000000",
+    "pkgver_apk": "0_p0",
+    "git_sources": [
+      "git+https://github.com/KhronosGroup/SPIRV-LLVM-Translator#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 17517
+  },
+  {
+    "pkgdir": "spirv-tools-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.4.363.0.r0.g00000000000 -> 1.4.363.0_p0",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "spirv-tools-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.4.363.0.r0.g00000000000",
+    "pkgver_apk": "1.4.363.0_p0",
+    "git_sources": [
+      "spirv-tools::git+https://github.com/KhronosGroup/SPIRV-Tools#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 8838
+  },
+  {
+    "pkgdir": "sqlite-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：3.54.1.r0.g0000000 -> 3.54.1_p0"
+    ],
+    "pkgname": "sqlite-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.54.1.r0.g0000000",
+    "pkgver_apk": "3.54.1_p0",
+    "git_sources": [
+      "sqlite::git+https://github.com/sqlite/sqlite.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3061
+  },
+  {
+    "pkgdir": "svt-jpeg-xs-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.9.0.r169.g0479ba1 -> 0.9.0_p169"
+    ],
+    "pkgname": "svt-jpeg-xs-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.9.0.r169.g0479ba1",
+    "pkgver_apk": "0.9.0_p169",
+    "git_sources": [
+      "git+https://github.com/OpenVisualCloud/SVT-JPEG-XS.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2501
+  },
+  {
+    "pkgdir": "syslog-ng-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "syslog-ng-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.12.0",
+    "pkgver_apk": "4.12.0",
+    "git_sources": [
+      "syslog-ng::git+https://github.com/syslog-ng/syslog-ng.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3001
+  },
+  {
+    "pkgdir": "syslog-ng-openrc",
+    "notes": [],
+    "warnings": [
+      "provides 已移除本套件自己的名字：syslog-ng-openrc"
+    ],
+    "pkgname": "syslog-ng-openrc",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "20261125",
+    "pkgver_apk": "20261125",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 881
+  },
+  {
+    "pkgdir": "tar",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "tar",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.35",
+    "pkgver_apk": "1.35",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1328
+  },
+  {
+    "pkgdir": "tar-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.35.r366.g5eff02ec -> 1.35_p366"
+    ],
+    "pkgname": "tar-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.35.r366.g5eff02ec",
+    "pkgver_apk": "1.35_p366",
+    "git_sources": [
+      "git+https://git.savannah.gnu.org/git/tar.git#branch=master",
+      "git+https://git.savannah.gnu.org/git/gnulib.git",
+      "git+https://git.savannah.gnu.org/git/paxutils.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 7461
+  },
+  {
+    "pkgdir": "tcl-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：8.6.18.r1634.g100ace3 -> 8.6.18_p1634",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "tcl-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "8.6.18.r1634.g100ace3",
+    "pkgver_apk": "8.6.18_p1634",
+    "git_sources": [
+      "git+https://github.com/tcltk/tcl#branch=core-8-6-branch"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4852
+  },
+  {
+    "pkgdir": "tcpdump",
+    "notes": [],
+    "warnings": [
+      "函式 package() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "tcpdump",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.99.7",
+    "pkgver_apk": "4.99.7",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2844
+  },
+  {
+    "pkgdir": "texinfo",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "texinfo",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "7.3",
+    "pkgver_apk": "7.3",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 635
+  },
+  {
+    "pkgdir": "thunar-archive-plugin-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.0.0.r0.g0000000 -> 0.0.0_p0"
+    ],
+    "pkgname": "thunar-archive-plugin-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.0.0.r0.g0000000",
+    "pkgver_apk": "0.0.0_p0",
+    "git_sources": [
+      "thunar-archive-plugin::git+https://gitlab.xfce.org/thunar-plugins/thunar-archive-plugin.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1996
+  },
+  {
+    "pkgdir": "thunar-media-tags-plugin-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.0.0.r0.g0000000 -> 0.0.0_p0"
+    ],
+    "pkgname": "thunar-media-tags-plugin-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.0.0.r0.g0000000",
+    "pkgver_apk": "0.0.0_p0",
+    "git_sources": [
+      "thunar-media-tags-plugin::git+https://gitlab.xfce.org/thunar-plugins/thunar-media-tags-plugin.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2038
+  },
+  {
+    "pkgdir": "thunar-volman-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.0.0.r0.g0000000 -> 0.0.0_p0"
+    ],
+    "pkgname": "thunar-volman-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.0.0.r0.g0000000",
+    "pkgver_apk": "0.0.0_p0",
+    "git_sources": [
+      "thunar-volman::git+https://gitlab.xfce.org/xfce/thunar-volman.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1844
+  },
+  {
+    "pkgdir": "tinysparql-git",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "tinysparql-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "3.12.0",
+    "pkgver_apk": "3.12.0",
+    "git_sources": [
+      "git+https://gitlab.gnome.org/GNOME/tinysparql.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2445
+  },
+  {
+    "pkgdir": "tk-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：8.6.18.r1634.g100ace3 -> 8.6.18_p1634",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "tk-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "8.6.18.r1634.g100ace3",
+    "pkgver_apk": "8.6.18_p1634",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4568
+  },
+  {
+    "pkgdir": "topgrade-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：17.14.1.r0.gc082f17 -> 17.14.1_p0"
+    ],
+    "pkgname": "topgrade-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "17.14.1.r0.gc082f17",
+    "pkgver_apk": "17.14.1_p0",
+    "git_sources": [
+      "git+https://github.com/topgrade-rs/topgrade.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5784
+  },
+  {
+    "pkgdir": "ttf-font",
+    "notes": [],
+    "warnings": [
+      "provides 已移除本套件自己的名字：ttf-font"
+    ],
+    "pkgname": "ttf-font",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.0.20261125",
+    "pkgver_apk": "1.0.20261125",
+    "git_sources": [
+      "wenkaigb::git+https://github.com/lxgw/LxgwWenKaiGB.git#branch=main"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3163
+  },
+  {
+    "pkgdir": "tty-solitaire-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.4.1.r2.g8401c4d -> 1.4.1_p2"
+    ],
+    "pkgname": "tty-solitaire-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.4.1.r2.g8401c4d",
+    "pkgver_apk": "1.4.1_p2",
+    "git_sources": [
+      "tty-solitaire::git+https://github.com/mpereira/tty-solitaire"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2883
+  },
+  {
+    "pkgdir": "u1s1-cli-cn",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "u1s1-cli-cn",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.21.2",
+    "pkgver_apk": "1.21.2",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1808
+  },
+  {
+    "pkgdir": "unbound-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.26.2.r88.ge78d0a1c0 -> 1.26.2_p88",
+      "函式 package() 內的 Arch metadata 已註解：depends"
+    ],
+    "pkgname": "unbound-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.26.2.r88.ge78d0a1c0",
+    "pkgver_apk": "1.26.2_p88",
+    "git_sources": [
+      "git+https://github.com/NLnetLabs/unbound.git#branch=master"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4353
+  },
+  {
+    "pkgdir": "unicode-emoji",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "unicode-emoji",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "18.0.0",
+    "pkgver_apk": "18.0.0",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1977
+  },
+  {
+    "pkgdir": "vim-git",
+    "notes": [],
+    "warnings": [
+      "缺少頂層 pkgdesc，已補上：Vi Improved, a highly configurable, improved version of the vi text editor with additional scripting support",
+      "pkgver 已正規化：9.2.1276.r24815.g546f6f4 -> 9.2.1276_p24815",
+      "原校驗和為 sha1sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package_vim-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_vim-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_vim-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_vim-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_gvim-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_gvim-git() 內的 Arch metadata 已註解：optdepends",
+      "函式 package_gvim-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_gvim-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_vim-runtime-git() 內的 Arch metadata 已註解：arch",
+      "函式 package_vim-runtime-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_vim-runtime-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_vim-runtime-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_vim-runtime-git() 內的 Arch metadata 已註解：optdepends"
+    ],
+    "pkgname": "vim-git",
+    "subpackages": [
+      "gvim-git",
+      "vim-runtime-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "9.2.1276.r24815.g546f6f4",
+    "pkgver_apk": "9.2.1276_p24815",
+    "git_sources": [
+      "vim-repo::git+https://github.com/vim/vim.git#branch=master",
+      "vim-lily::git+https://github.com/lilydjwg/vim.git#branch=all"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 9581
+  },
+  {
+    "pkgdir": "warp-plus-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.2.6.r0.g0000000 -> 1.2.6_p0"
+    ],
+    "pkgname": "warp-plus-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.2.6.r0.g0000000",
+    "pkgver_apk": "1.2.6_p0",
+    "git_sources": [
+      "warp-plus::git+https://github.com/bepass-org/warp-plus.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4517
+  },
+  {
+    "pkgdir": "wechat-bin",
+    "notes": [],
+    "warnings": [
+      "原校驗和為 md5sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "wechat-bin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.1.13.29",
+    "pkgver_apk": "4.1.13.29",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3515
+  },
+  {
+    "pkgdir": "wget-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.25.0.r3.g0000000 -> 1.25.0_p3",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "wget-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.25.0.r3.g0000000",
+    "pkgver_apk": "1.25.0_p3",
+    "git_sources": [
+      "wget-git::git+https://gitlab.com/gnuwget/wget.git",
+      "gnulib::git+https://git.savannah.gnu.org/git/gnulib.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3056
+  },
+  {
+    "pkgdir": "which",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "which",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.23",
+    "pkgver_apk": "2.23",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 623
+  },
+  {
+    "pkgdir": "wireplumber-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.5.19.r1.gd7df903 -> 0.5.19_p1",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum",
+      "函式 package_wireplumber-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_wireplumber-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_wireplumber-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_libwireplumber-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_libwireplumber-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_libwireplumber-git() 內的 Arch metadata 已註解：conflicts"
+    ],
+    "pkgname": "wireplumber-git",
+    "subpackages": [
+      "libwireplumber-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "0.5.19.r1.gd7df903",
+    "pkgver_apk": "0.5.19_p1",
+    "git_sources": [
+      "git+https://gitlab.freedesktop.org/pipewire/wireplumber.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4407
+  },
+  {
+    "pkgdir": "workbuddy-international-bin",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：5.12.5.46571376_fa32a818 -> 5.12.5.46571376"
+    ],
+    "pkgname": "workbuddy-international-bin",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "5.12.5.46571376_fa32a818",
+    "pkgver_apk": "5.12.5.46571376",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 14901
+  },
+  {
+    "pkgdir": "xcb-util-cursor-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.1.6.r2.ed42261 -> 0.1.6_p2",
+      "原校驗和為 b2sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "xcb-util-cursor-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.1.6.r2.ed42261",
+    "pkgver_apk": "0.1.6_p2",
+    "git_sources": [
+      "xcb-util-cursor::git+https://gitlab.freedesktop.org/xorg/lib/libxcb-cursor.git",
+      "util-common-m4::git+https://gitlab.freedesktop.org/xorg/util/xcb-util-m4.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2688
+  },
+  {
+    "pkgdir": "xcb-util-keysyms",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "xcb-util-keysyms",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.4.1",
+    "pkgver_apk": "0.4.1",
+    "git_sources": [],
+    "install_files": [],
+    "ok": true,
+    "text_len": 881
+  },
+  {
+    "pkgdir": "xfburn-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.8.0+4+g59e4f19 -> 0.8.0_p4"
+    ],
+    "pkgname": "xfburn-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.8.0+4+g59e4f19",
+    "pkgver_apk": "0.8.0_p4",
+    "git_sources": [
+      "xfburn::git+https://gitlab.xfce.org/apps/xfburn"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2038
+  },
+  {
+    "pkgdir": "xfce4-cpufreq-plugin-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.3.0.r120.gca07046 -> 1.3.0_p120"
+    ],
+    "pkgname": "xfce4-cpufreq-plugin-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.3.0.r120.gca07046",
+    "pkgver_apk": "1.3.0_p120",
+    "git_sources": [
+      "xfce4-cpufreq-plugin::git+https://gitlab.xfce.org/panel-plugins/xfce4-cpufreq-plugin"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2323
+  },
+  {
+    "pkgdir": "xfce4-dev-tools-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.2.r9.ge97b04c -> 4.21.2_p9"
+    ],
+    "pkgname": "xfce4-dev-tools-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.2.r9.ge97b04c",
+    "pkgver_apk": "4.21.2_p9",
+    "git_sources": [
+      "git+https://gitlab.xfce.org/xfce/xfce4-dev-tools.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2658
+  },
+  {
+    "pkgdir": "xfce4-fsguard-plugin-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.2.0.r21.g289fd3d -> 1.2.0_p21"
+    ],
+    "pkgname": "xfce4-fsguard-plugin-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.2.0.r21.g289fd3d",
+    "pkgver_apk": "1.2.0_p21",
+    "git_sources": [
+      "git+https://gitlab.xfce.org/panel-plugins/xfce4-fsguard-plugin"
+    ],
+    "install_files": [
+      "xfce4-fsguard-plugin-git.post-deinstall",
+      "xfce4-fsguard-plugin-git.post-install",
+      "xfce4-fsguard-plugin-git.post-upgrade"
+    ],
+    "ok": true,
+    "text_len": 2560
+  },
+  {
+    "pkgdir": "xfce4-genmon-plugin-git",
+    "notes": [],
+    "warnings": [
+      "缺少 url，已補 https://github.com/Capricornus007/repo",
+      "pkgver 已正規化：r1282.778017e -> 0_p1282",
+      "原校驗和為 md5sums，已放 SKIP 佔位，需 abuild checksum"
+    ],
+    "pkgname": "xfce4-genmon-plugin-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "r1282.778017e",
+    "pkgver_apk": "0_p1282",
+    "git_sources": [
+      "git+https://gitlab.xfce.org/panel-plugins/xfce4-genmon-plugin.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2508
+  },
+  {
+    "pkgdir": "xfce4-panel-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.3+85+g3bf997422 -> 4.21.3_p85"
+    ],
+    "pkgname": "xfce4-panel-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.3+85+g3bf997422",
+    "pkgver_apk": "4.21.3_p85",
+    "git_sources": [
+      "xfce4-panel::git+https://gitlab.xfce.org/xfce/xfce4-panel"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3050
+  },
+  {
+    "pkgdir": "xfce4-power-manager-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.1+355+ga824bfe3 -> 4.21.1_p355"
+    ],
+    "pkgname": "xfce4-power-manager-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.1+355+ga824bfe3",
+    "pkgver_apk": "4.21.1_p355",
+    "git_sources": [
+      "xfce4-power-manager::git+https://gitlab.xfce.org/xfce/xfce4-power-manager"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3086
+  },
+  {
+    "pkgdir": "xfce4-screensaver-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.20.2+52+gbf7a9bb -> 4.20.2_p52"
+    ],
+    "pkgname": "xfce4-screensaver-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.20.2+52+gbf7a9bb",
+    "pkgver_apk": "4.20.2_p52",
+    "git_sources": [
+      "xfce4-screensaver::git+https://gitlab.xfce.org/apps/xfce4-screensaver"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2697
+  },
+  {
+    "pkgdir": "xfce4-session-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.0+148+g2208cf98 -> 4.21.0_p148"
+    ],
+    "pkgname": "xfce4-session-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.0+148+g2208cf98",
+    "pkgver_apk": "4.21.0_p148",
+    "git_sources": [
+      "xfce4-session::git+https://gitlab.xfce.org/xfce/xfce4-session"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3436
+  },
+  {
+    "pkgdir": "xfce4-settings-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.3+26+gf0b49891 -> 4.21.3_p26"
+    ],
+    "pkgname": "xfce4-settings-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.3+26+gf0b49891",
+    "pkgver_apk": "4.21.3_p26",
+    "git_sources": [
+      "xfce4-settings::git+https://gitlab.xfce.org/xfce/xfce4-settings"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 3323
+  },
+  {
+    "pkgdir": "xfce4-smartbookmark-plugin-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：0.6.0.r123.g700eb23 -> 0.6.0_p123"
+    ],
+    "pkgname": "xfce4-smartbookmark-plugin-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.6.0.r123.g700eb23",
+    "pkgver_apk": "0.6.0_p123",
+    "git_sources": [
+      "git+https://gitlab.xfce.org/panel-plugins/xfce4-smartbookmark-plugin"
+    ],
+    "install_files": [
+      "xfce4-smartbookmark-plugin-git.post-deinstall",
+      "xfce4-smartbookmark-plugin-git.post-install",
+      "xfce4-smartbookmark-plugin-git.post-upgrade"
+    ],
+    "ok": true,
+    "text_len": 2802
+  },
+  {
+    "pkgdir": "xfce4-taskmanager-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.5.8+14+g8460ab7 -> 1.5.8_p14"
+    ],
+    "pkgname": "xfce4-taskmanager-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.5.8+14+g8460ab7",
+    "pkgver_apk": "1.5.8_p14",
+    "git_sources": [
+      "xfce4-taskmanager::git+https://gitlab.xfce.org/apps/xfce4-taskmanager"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2181
+  },
+  {
+    "pkgdir": "xfce4-terminal-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.2.0.r157.g02dd4b09 -> 1.2.0_p157"
+    ],
+    "pkgname": "xfce4-terminal-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.2.0.r157.g02dd4b09",
+    "pkgver_apk": "1.2.0_p157",
+    "git_sources": [
+      "xfce4-terminal::git+https://gitlab.xfce.org/apps/xfce4-terminal.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2346
+  },
+  {
+    "pkgdir": "xfce4-whiskermenu-plugin-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.10.0+5+gbda8b62 -> 2.10.0_p5"
+    ],
+    "pkgname": "xfce4-whiskermenu-plugin-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.10.0+5+gbda8b62",
+    "pkgver_apk": "2.10.0_p5",
+    "git_sources": [
+      "xfce4-whiskermenu-plugin::git+https://gitlab.xfce.org/panel-plugins/xfce4-whiskermenu-plugin"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2930
+  },
+  {
+    "pkgdir": "xfconf-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.2+195+g3aff21e -> 4.21.2_p195"
+    ],
+    "pkgname": "xfconf-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.2+195+g3aff21e",
+    "pkgver_apk": "4.21.2_p195",
+    "git_sources": [
+      "git+https://gitlab.xfce.org/xfce/xfconf.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2197
+  },
+  {
+    "pkgdir": "xfdesktop-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.21.1+21+g33207b6c -> 4.21.1_p21"
+    ],
+    "pkgname": "xfdesktop-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.21.1+21+g33207b6c",
+    "pkgver_apk": "4.21.1_p21",
+    "git_sources": [
+      "xfdesktop::git+https://gitlab.xfce.org/xfce/xfdesktop"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2801
+  },
+  {
+    "pkgdir": "xfwm4-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：4.20.0+178+g30eb3437b -> 4.20.0_p178"
+    ],
+    "pkgname": "xfwm4-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.20.0+178+g30eb3437b",
+    "pkgver_apk": "4.20.0_p178",
+    "git_sources": [
+      "git+https://gitlab.xfce.org/xfce/xfwm4.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1839
+  },
+  {
+    "pkgdir": "xorg-server-git",
+    "notes": [],
+    "warnings": [
+      "缺少頂層 pkgdesc，已補上：Xorg X server (git master, systemd-free build)",
+      "pkgver 已正規化：26.1.99.1.r19536.geae2c21 -> 26.1.99.1_p19536",
+      "函式 package_xorg-server-common-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_xorg-server-common-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_xorg-server-common-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_xorg-server-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_xorg-server-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_xorg-server-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_xorg-server-git() 內的 Arch metadata 已註解：replaces",
+      "函式 package_xorg-server-xvfb-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_xorg-server-xvfb-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_xorg-server-xvfb-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_xorg-server-devel-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_xorg-server-devel-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_xorg-server-devel-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_xorg-server-xephyr-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_xorg-server-xephyr-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_xorg-server-xephyr-git() 內的 Arch metadata 已註解：conflicts",
+      "函式 package_xorg-server-xnest-git() 內的 Arch metadata 已註解：depends",
+      "函式 package_xorg-server-xnest-git() 內的 Arch metadata 已註解：provides",
+      "函式 package_xorg-server-xnest-git() 內的 Arch metadata 已註解：conflicts"
+    ],
+    "pkgname": "xorg-server-git",
+    "subpackages": [
+      "xorg-server-common-git",
+      "xorg-server-xvfb-git",
+      "xorg-server-devel-git",
+      "xorg-server-xephyr-git",
+      "xorg-server-xnest-git"
+    ],
+    "subpackages_mode": true,
+    "pkgver_original": "26.1.99.1.r19536.geae2c21",
+    "pkgver_apk": "26.1.99.1_p19536",
+    "git_sources": [
+      "xorg-server-git::git+https://gitlab.freedesktop.org/xorg/xserver.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 12631
+  },
+  {
+    "pkgdir": "xorg-server-tearfree-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：21.1.26.r1.g7dbd8d0d -> 21.1.26_p1",
+      "函式 package() 內的 Arch metadata 已註解：depends",
+      "函式 package() 內的 Arch metadata 已註解：provides",
+      "函式 package() 內的 Arch metadata 已註解：conflicts",
+      "函式 package() 內的 Arch metadata 已註解：replaces"
+    ],
+    "pkgname": "xorg-server-tearfree-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "21.1.26.r1.g7dbd8d0d",
+    "pkgver_apk": "21.1.26_p1",
+    "git_sources": [
+      "xorg-server::git+https://gitlab.freedesktop.org/xorg/xserver.git#branch=server-21.1-branch"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 5437
+  },
+  {
+    "pkgdir": "xorg-xwayland-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：24.1.13.r1.g0fcbb2802 -> 24.1.13_p1"
+    ],
+    "pkgname": "xorg-xwayland-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "24.1.13.r1.g0fcbb2802",
+    "pkgver_apk": "24.1.13_p1",
+    "git_sources": [
+      "xorg-xwayland::git+https://gitlab.freedesktop.org/xorg/xserver.git#branch=xwayland-24.1"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 4996
+  },
+  {
+    "pkgdir": "xtitle-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：r47.6f46584 -> 0_p47"
+    ],
+    "pkgname": "xtitle-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "r47.6f46584",
+    "pkgver_apk": "0_p47",
+    "git_sources": [
+      "xtitle::git+https://github.com/baskerville/xtitle.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 1874
+  },
+  {
+    "pkgdir": "yajl-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.1.0.r5.g5e3a785 -> 2.1.0_p5"
+    ],
+    "pkgname": "yajl-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.1.0.r5.g5e3a785",
+    "pkgver_apk": "2.1.0_p5",
+    "git_sources": [
+      "git+https://github.com/lloyd/yajl.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2409
+  },
+  {
+    "pkgdir": "yay-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：13.1.0.r0.g0938a75e -> 13.1.0_p0"
+    ],
+    "pkgname": "yay-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "13.1.0.r0.g0938a75e",
+    "pkgver_apk": "13.1.0_p0",
+    "git_sources": [
+      "yay::git+https://github.com/Jguer/yay.git#branch=next"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2182
+  },
+  {
+    "pkgdir": "zbar-git",
+    "notes": [],
+    "warnings": [],
+    "pkgname": "zbar-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "0.23.95",
+    "pkgver_apk": "0.23.95",
+    "git_sources": [
+      "zbar::git+https://github.com/mchehab/zbar.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2150
+  },
+  {
+    "pkgdir": "zcode-ce-git",
+    "notes": [],
+    "warnings": [
+      "pkgdesc 超過 abuild 的 127 bytes 上限，已截斷"
+    ],
+    "pkgname": "zcode-ce-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "4.0.0",
+    "pkgver_apk": "4.0.0",
+    "git_sources": [],
+    "install_files": [
+      "zcode-ce-git.post-deinstall",
+      "zcode-ce-git.post-install",
+      "zcode-ce-git.post-upgrade"
+    ],
+    "ok": true,
+    "text_len": 6484
+  },
+  {
+    "pkgdir": "zlib-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.4.r32.ga28e8d5 -> 1.4_p32"
+    ],
+    "pkgname": "zlib-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.4.r32.ga28e8d5",
+    "pkgver_apk": "1.4_p32",
+    "git_sources": [
+      "zlib::git+https://github.com/madler/zlib.git#branch=develop"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2079
+  },
+  {
+    "pkgdir": "zstd-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：1.6.0.r41.gf338cae -> 1.6.0_p41"
+    ],
+    "pkgname": "zstd-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "1.6.0.r41.gf338cae",
+    "pkgver_apk": "1.6.0_p41",
+    "git_sources": [
+      "zstd::git+https://github.com/facebook/zstd.git#branch=dev"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2231
+  },
+  {
+    "pkgdir": "zxing-cpp-git",
+    "notes": [],
+    "warnings": [
+      "pkgver 已正規化：2.2.1.r288.g39ebe724 -> 2.2.1_p288"
+    ],
+    "pkgname": "zxing-cpp-git",
+    "subpackages": [],
+    "subpackages_mode": false,
+    "pkgver_original": "2.2.1.r288.g39ebe724",
+    "pkgver_apk": "2.2.1_p288",
+    "git_sources": [
+      "zxing-cpp::git+https://github.com/zxing-cpp/zxing-cpp.git"
+    ],
+    "install_files": [],
+    "ok": true,
+    "text_len": 2050
+  }
+]

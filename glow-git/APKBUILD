@@ -1,0 +1,71 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 上游 v3.0.0 起 breaking：Go module path 改為 charm.land/glow/v3
+# （舊 github.com/charmbracelet/glow 已不再可用）。build() 必須在 v3 源碼樹上跑，
+# 不再吃 `go build ./` 的預設（import path 與產物皆已變）。
+pkgname="glow-git"
+# 原 Arch pkgver=3.1.0.r0.g6ede681；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="3.1.0_p0"
+pkgrel="1"
+pkgdesc="Render markdown on the CLI, with pizzazz!"
+arch="x86_64"
+url="https://github.com/charmbracelet/glow"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：glow
+depends="glibc !glow"
+makedepends="git go"
+provides="glow=3.1.0_p0"
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：lto
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/charmbracelet/glow.git
+source=""
+sha256sums=""
+
+
+export CGO_CPPFLAGS="${CPPFLAGS}"
+export CGO_CFLAGS="${CFLAGS}"
+export CGO_CXXFLAGS="${CXXFLAGS}"
+export CGO_LDFLAGS="${LDFLAGS}"
+export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw"
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "glow"
+
+  _tag=$(git tag -l --sort -v:refname | sed '/rc[0-9]*/d' | head -n1)
+  _rev=$(git rev-list --count $_tag..HEAD)
+  _hash=$(git rev-parse --short HEAD)
+  printf "%s.r%s.g%s" "$_tag" "$_rev" "$_hash" | sed 's/^v//'
+}
+
+build() {
+  cd "glow"
+
+  local _ver
+  _ver=$(git describe --tags | sed 's/^v//')
+  go build \
+    -ldflags "-linkmode=external -extldflags \"$LDFLAGS\" -X main.Version=${_ver} -X main.CommitSHA=$(git rev-parse HEAD) -s -w" \
+    ./
+}
+
+package() {
+  cd "glow"
+
+  install -Dm755 "glow" -t "$pkgdir/usr/bin"
+  install -Dm644 "README.md" -t "$pkgdir/usr/share/doc/glow"
+  install -Dm644 "LICENSE" -t "$pkgdir/usr/share/licenses/glow"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/charmbracelet/glow.git
+	if [ ! -d "$srcdir/glow/.git" ]; then
+		git clone --no-progress "https://github.com/charmbracelet/glow.git" "$srcdir/glow" || return 1
+	else
+		git -C "$srcdir/glow" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/glow" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

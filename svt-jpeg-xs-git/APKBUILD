@@ -1,0 +1,65 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Daniel Bermond <dbermond@archlinux.org>
+# 本倉 in-tree 維護版（用戶 2026-11-04 指令：這顆一直只在 ~/.cache/yay，
+# 既沒進自動構建倉、清快取就重建不出來）。基底＝AUR svt-jpeg-xs-git
+# （維護者 Daniel Bermond），內容逐字保留，含「拿掉 -Werror」那顆補丁；
+# 靜態 pkgver 只是佔位，實際版號由 pkgver() 從上游 HEAD 現算
+# ⇒ 本檔要列進「更新校驗和並回推」的排除清單。
+
+
+pkgname="svt-jpeg-xs-git"
+# 原 Arch pkgver=0.9.0.r169.g0479ba1；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.9.0_p169"
+pkgrel="1"
+pkgdesc="An implementation of the JPEG XS (ISO/IEC 21122) codec (git version)"
+arch="x86_64"
+url="https://github.com/OpenVisualCloud/SVT-JPEG-XS/"
+license="BSD-2-Clause-Patent"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：svt-jpeg-xs
+depends="glibc !svt-jpeg-xs"
+makedepends="cmake git yasm"
+provides="svt-jpeg-xs"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/OpenVisualCloud/SVT-JPEG-XS.git
+source="010-svt-jpeg-xs-remove-werror.patch"
+sha256sums="27e8899b11dc3466d9b060571b51d38524e1cfc89f7552e7c8ada3d1a3035dbc  010-svt-jpeg-xs-remove-werror.patch"
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/OpenVisualCloud/SVT-JPEG-XS.git
+	if [ ! -d "$srcdir/SVT-JPEG-XS/.git" ]; then
+		git clone --no-progress "https://github.com/OpenVisualCloud/SVT-JPEG-XS.git" "$srcdir/SVT-JPEG-XS" || return 1
+	else
+		git -C "$srcdir/SVT-JPEG-XS" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/SVT-JPEG-XS" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+    patch -d SVT-JPEG-XS -Np1 -i "${srcdir}/010-svt-jpeg-xs-remove-werror.patch"
+}
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+    git -C SVT-JPEG-XS describe --long --tags --abbrev='7' | sed 's/\([^-]*-g\)/r\1/;s/-/./g;s/^v//'
+}
+
+build() {
+    # fix warning: "_FORTIFY_SOURCE" redefined
+    # note: upstream forces _FORTIFY_SOURCE=2
+    export CFLAGS="${CFLAGS/-Wp,-D_FORTIFY_SOURCE=?/}"
+    export CXXFLAGS="${CXXFLAGS/-Wp,-D_FORTIFY_SOURCE=?/}"
+    
+    cmake -B build -S SVT-JPEG-XS \
+        -G 'Unix Makefiles' \
+        -DCMAKE_BUILD_TYPE:STRING='None' \
+        -DCMAKE_INSTALL_PREFIX:PATH='/usr' \
+        -DCMAKE_POLICY_VERSION_MINIMUM:STRING='3.5.0' \
+        -DNATIVE:BOOL='OFF' \
+        -Wno-dev
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+    install -D -m644 SVT-JPEG-XS/LICENSE.md -t "$pkgdir/usr/share/licenses/${pkgname}"
+}

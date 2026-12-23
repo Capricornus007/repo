@@ -1,0 +1,60 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-22 in-tree（MLFS 装 kdeconnect-git 的 Qt6 栈）：仿 qt6-base-git 模式。
+# dev 分支（5最），provides 裸名讓 kdeconnect 的 depends=(qt6-shadertools) 可解析。
+pkgname="qt6-shadertools-git"
+# 原 Arch pkgver=6.12.0.dev；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="6.12.0_git"
+pkgrel="1"
+pkgdesc="Provides cross-platform, GLSL-compatible shader tools (Qt6 dev branch)"
+arch="x86_64"
+url="https://www.qt.io"
+license="GPL-3.0-only LGPL-3.0-only"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：qt6-shadertools
+depends="gcc-libs glibc qt6-base-git !qt6-shadertools"
+makedepends="git cmake ninja"
+provides="qt6-shadertools"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/qt/qtshadertools.git#branch=dev
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd qtshadertools
+  _v=$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null | sed 's/^v//;s/-.*//')
+  echo "${_v:-6.12.0}.dev"
+}
+
+build() {
+  cmake -B build -S qtshadertools -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DINSTALL_ARCHDATADIR=lib/qt6 \
+    -DINSTALL_BINDIR=lib/qt6/bin \
+    -DINSTALL_LIBEXECDIR=lib/qt6 \
+    -DINSTALL_PLUGINSDIR=lib/qt6/plugins \
+    -DINSTALL_QMLDIR=lib/qt6/qml \
+    -DQT_BUILD_TESTS=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+
+  install -d "$pkgdir"/usr/share/licenses
+  ln -s /usr/share/licenses/qt6-shadertools "$pkgdir"/usr/share/licenses/$pkgname
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/qt/qtshadertools.git#branch=dev
+	if [ ! -d "$srcdir/qtshadertools/.git" ]; then
+		git clone --no-progress "https://github.com/qt/qtshadertools.git" "$srcdir/qtshadertools" || return 1
+	else
+		git -C "$srcdir/qtshadertools" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/qtshadertools" checkout -q "dev" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

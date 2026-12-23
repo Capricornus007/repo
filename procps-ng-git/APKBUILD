@@ -1,0 +1,63 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：MLFS automated build
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-30：procps-ng GitLab master 尖端，取代 LFS 同源 stable 4.0.7。
+# Artix 零 systemd：不帶 --with-systemd（mlfs 版本本來就沒 systemd）。
+pkgname="procps-ng-git"
+# 原 Arch pkgver=4.0.7.r0.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="4.0.7_p0"
+pkgrel="1"
+pkgdesc="Utilities for monitoring your system and its processes (git head)"
+arch="x86_64"
+url="https://gitlab.com/procps-ng/procps"
+license="GPL LGPL"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：procps-ng procps sysvinit-tools
+depends="glibc ncurses libncursesw.so !procps-ng !procps !sysvinit-tools"
+makedepends="git gettext po4a autoconf automake"
+checkdepends="dejagnu"
+provides="procps-ng procps sysvinit-tools libproc2.so"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   procps::git+https://gitlab.com/procps-ng/procps.git#branch=master
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd procps
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=4.0.7
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：procps::git+https://gitlab.com/procps-ng/procps.git#branch=master
+	if [ ! -d "$srcdir/procps/.git" ]; then
+		git clone --no-progress "https://gitlab.com/procps-ng/procps.git" "$srcdir/procps" || return 1
+	else
+		git -C "$srcdir/procps" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/procps" checkout -q "master" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd procps
+  ./autogen.sh
+}
+
+build() {
+  cd procps
+  ./configure --prefix=/usr --exec-prefix=/ --sysconfdir=/etc --libdir=/usr/lib \
+    --bindir=/usr/bin --sbindir=/usr/bin --enable-watch8bit \
+    --disable-modern-top --disable-kill
+  make
+}
+
+check() {
+  cd procps
+  make check
+}
+
+package() {
+  cd procps
+  make DESTDIR="$pkgdir" install
+}

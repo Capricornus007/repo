@@ -1,0 +1,24 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 六最納管 2026-11-25（任務#37）：licenses —— 常見許可證文本集。
+pkgname="licenses"
+pkgver="20261130"
+pkgrel="1"
+pkgdesc="Common licenses (六最納管)"
+arch="all"
+# 2026-12-01：gnu.org 在 CI runner 持續連不上（5 次重試、40 分鐘全敗），
+# 改走 SPDX 的 jsdelivr mirror（同為官方授權全文，本機與 CI 皆 200）。
+url="https://spdx.org/licenses/"
+license="custom"
+# 授權全文在 source 階段抓取（package() 階段不保證有網路）
+source="GPL-3.0::https://cdn.jsdelivr.net/gh/spdx/license-list-data@main/text/GPL-3.0-only.txt LGPL-3.0::https://cdn.jsdelivr.net/gh/spdx/license-list-data@main/text/LGPL-3.0-only.txt GFDL-1.3::https://cdn.jsdelivr.net/gh/spdx/license-list-data@main/text/GFDL-1.3-only.txt"
+sha256sums="SKIP  GPL-3.0
+SKIP  LGPL-3.0
+SKIP  GFDL-1.3"
+
+package() {
+  install -dm755 "$pkgdir/usr/share/licenses/common"
+  for f in GPL-3.0 LGPL-3.0 GFDL-1.3; do
+    install -m644 "$srcdir/$f" "$pkgdir/usr/share/licenses/common/$f"
+  done
+}

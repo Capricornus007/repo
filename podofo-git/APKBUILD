@@ -1,0 +1,75 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Marco Scarpetta <marcoscarpetta02@gmail.com>
+# 2026-11-02 in-tree（用戶核准加 podofo-git）：calibre-git 的 master 原始碼
+# （src/calibre/utils/podofo/outline.cpp）用 PdfMemDocument::CreateDestination /
+# PdfOutlineItem::CreateChild/CreateNext——這些是 podofo 1.0+ 才有的符號，Arch/Artix
+# 目前都停在 podofo 0.10.6（run 41348871983 實測 calibre-git 因此編不過）。
+# 全機只有 calibre-git 用 podofo、用戶機也沒裝 repo podofo，故補一顆追 master 的
+# podofo-git（provides/conflicts podofo）不影響別套件。calibre-git 的 depends 已改指
+# podofo-git，讓 CI 明確吃 1.x 而非 repo 的 0.10.6。
+# Contributor: Giovanni Scafora <giovanni@archlinux.org>
+# Contributor: BlackEagle < ike DOT devolder AT gmail DOT com >
+# Contributor: Preecha Patumchareonpol <yumyai at gmail.com>
+
+pkgname="podofo-git"
+# 原 Arch pkgver=0.10.1.r2.gadfff1c；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.10.1_p2"
+pkgrel="1"
+pkgdesc="A C++ library to work with the PDF file format"
+arch="x86_64"
+url="https://github.com/podofo/podofo"
+license="LGPL2.1"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：podofo
+depends="fontconfig freetype2 libidn libjpeg-turbo libpng libtiff libxml2 lua openssl zlib !podofo"
+makedepends="cmake git"
+provides="podofo"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   podofo-git::git+https://github.com/podofo/podofo
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$pkgname"
+  git describe --long --tags --abbrev=7 | sed 's/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：podofo-git::git+https://github.com/podofo/podofo
+	if [ ! -d "$srcdir/podofo-git/.git" ]; then
+		git clone --no-progress "https://github.com/podofo/podofo" "$srcdir/podofo-git" || return 1
+	else
+		git -C "$srcdir/podofo-git" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/podofo-git" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "${srcdir}/${pkgname}"
+  # 2026-11-22：openssl 3+ 的 ASN1_STRING 是 opaque 型別，上游 CmsVerifyContext.cpp
+  # 還在直接摸 value->value.sequence->data / ->length（run #86：
+  #   error: invalid use of incomplete type 'ASN1_STRING'
+  # 容器 openssl 已是 4.1.0）。換成官方 accessor，語意不變。
+  sed -i \
+    -e 's|value->value\.sequence->data|ASN1_STRING_get0_data(value->value.sequence)|g' \
+    -e 's|value->value\.sequence->length|ASN1_STRING_length(value->value.sequence)|g' \
+    src/podofo/private/CmsVerifyContext.cpp
+  grep -q 'ASN1_STRING_get0_data' src/podofo/private/CmsVerifyContext.cpp \
+    || { echo "::error::podofo 的 ASN1_STRING accessor 改寫沒生效（上游源碼結構變了）"; exit 1; }
+}
+
+build() {
+  cd "${srcdir}/${pkgname}"
+  cmake -B build \
+    -D CMAKE_INSTALL_PREFIX=/usr \
+    -D PODOFO_BUILD_TOOLS=True \
+    -D PODOFO_HAVE_JPEG_LIB=True \
+    -D PODOFO_HAVE_PNG_LIB=True \
+    -D PODOFO_HAVE_TIFF_LIB=True
+  make -C build
+}
+
+package() {
+  cd "${srcdir}/${pkgname}"
+  make -C build DESTDIR="$pkgdir" install
+}

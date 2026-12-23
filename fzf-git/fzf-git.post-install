@@ -1,0 +1,31 @@
+#!/bin/sh
+# 由 Arch 的 fzf.install 的 post_install() 轉換成 apk 的 post-install script。
+# apk 會直接執行整個 script；這裡保留原 .install 全文（含輔助變數與函式），最後呼叫原函式。
+post_install() {
+  printf "%b\n" "$fzfin"
+}
+
+read -d '' fzfin <<'EOF'
+fzf
+===
+
+Optional fzf keybindings for bash have been placed here:
+
+    /etc/profile.d/fzf.bash
+
+To utilize, add the following to your bash config:
+
+    . /etc/profile.d/fzf.bash
+
+Or for zsh, add the following to your config:
+
+    . /etc/profile.d/fzf.zsh
+
+For fish, keybindings are in
+
+    /usr/share/fish/functions/fzf.fish
+
+Fish will source this by default.
+EOF
+
+post_install "$@"

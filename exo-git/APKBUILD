@@ -1,0 +1,87 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Darkfish Tech <arch at darkfish dot com dot au>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：復活自 953a4e5 的剔除清單（Xfce 4.21 鏈）。
+# 原條目用 AUR 的裸名依賴（libxfce4ui/garcon/xfconf…），但 feed 只發 -git 包，
+# 容器裡 target not found。這裡把 Xfce 家族依賴改成對應 -git 包，並把
+# xfce4-dev-tools 改成 xfce4-dev-tools-git；plan 的 -git 依賴門檻會按 DAG
+# 自動跳過尚未發布的層，等前一層進 feed 後下一輪再建。
+# Contributor: Igor <f2404@yandex.ru>
+# Contributor: GordonGR <ntheo1979@gmail.com>
+# Contributor: Pablo Lezaeta <prflr arro'a gmail puntocom> (I tryed)
+# Contributor: jyantis <yantis@yantis.net>
+# Contributor: Diego Principe <cdprincipeat gmaildot com>
+# Contributor: Jan Jezek <honzin.jezek@gmail.com>
+# Contributor: Berseker <berseker86 at gmail dot com>
+
+_pkgname=exo
+pkgname="exo-git"
+# 原 Arch pkgver=4.20pre1.r21.gcce2b58d；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="4.20_pre1_p21"
+pkgrel="1"
+pkgdesc="Extensions to Xfce originally developed by os-cillation."
+arch="x86 x86_64"
+license="LGPL-2.1-only"
+url="https://gitlab.xfce.org/xfce/exo/"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   xfce4-git
+provides="exo=4.20_pre1_p21"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：exo
+depends="libxfce4ui-git libxfce4util-git !exo"
+makedepends="git glib2-devel xfce4-dev-tools-git autoconf automake libtool"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   exo::git+https://gitlab.xfce.org/xfce/exo.git
+source=""
+# 原 PKGBUILD 使用 md5sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：!libtool
+# Arch 的 epoch=2：abuild/apk 無 epoch 欄位，不參與版本比較。
+epoch="2"
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver(){
+  cd "${_pkgname}"
+  # Pre-release versions include `xfce` in the version string;
+  # other packages have this too
+  # Error reported by user:shadeLight
+  git describe --long --tags | sed "s/^\(${_pkgname}\|xfce\)-//g;s/\([^-]*-g\)/r\1/;s/-/./g"
+
+}
+
+build() {
+  cd "${_pkgname}"
+
+  #./autogen.sh --help=recursive
+  ./autogen.sh \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --libexecdir=/usr/lib/xfce4 \
+    --localstatedir=/var  \
+    --disable-static \
+    --enable-gtk-doc \
+    --enable-debug=minimum \
+    --enable-maintainer-mode
+  make
+}
+
+package() {
+  cd "${_pkgname}"
+  make DESTDIR=$pkgdir install
+}
+
+# vim:set ts=2 sw=2 et:
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：exo::git+https://gitlab.xfce.org/xfce/exo.git
+	if [ ! -d "$srcdir/exo/.git" ]; then
+		git clone --no-progress "https://gitlab.xfce.org/xfce/exo.git" "$srcdir/exo" || return 1
+	else
+		git -C "$srcdir/exo" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/exo" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

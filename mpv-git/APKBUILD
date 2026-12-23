@@ -1,0 +1,167 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Philip Sequeira <qmega+aur@sksm.net>
+# Contributor: Rudolf Polzer <divVerent@xonotic.org>
+# Contributor: Bartłomiej Piotrowski <nospam@bpiotrowski.pl>
+# Contributor: Eivind Uggedal <eivind@uggedal.com>
+
+# 原為 bash 陣列（POSIX sh 不支援），已轉成以空白分隔的字串：
+_opt_features="dvd cd dvbin rubberband vapoursynth uchardet luajit javascript x11 wayland egl pipewire alsa jack pulseaudio openal vaapi"
+# Note: The configure script will automatically enable most optional features it
+# finds support for on your system. The dependencies of the built package will
+# be updated based on dynamic libraries, but if you want to avoid linking
+# against something you have installed, you'll have to disable it in the
+# configure below.
+
+pkgname="mpv-git"
+_gitname=mpv
+# 原 Arch pkgver=0.41.0.r1010.gc318236；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.41.0_p1010"
+# Arch 的 epoch=1：abuild/apk 無 epoch 欄位，不參與版本比較。
+epoch="1"
+pkgrel="2"
+pkgdesc="Video player based on MPlayer/mplayer2 (git version)"
+arch="x86 x86_64 armhf armv7 aarch64"
+license="GPL-2.0-or-later"
+url="https://mpv.io"
+# 原為 bash 陣列（POSIX sh 不支援），已轉成以空白分隔的字串：
+_undetected_depends="hicolor-icon-theme"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：mpv
+depends="ffmpeg libplacebo libass hicolor-icon-theme libdvdnav libdvdread libcdio-paranoia rubberband vapoursynth uchardet luajit mujs libxinerama libxpresent libxss libvdpau wayland libxkbcommon mesa pipewire alsa-lib jack libpulse openal libva !mpv"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   yt-dlp: for video-sharing websites playback (preferred over youtube-dl)
+#   youtube-dl: for video-sharing websites playback
+makedepends="git meson python-docutils pacman-contrib vulkan-headers wayland-protocols"
+provides="mpv libmpv.so"
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：!emptydirs
+# Arch 的 install 檔 mpv.install 已轉成 apk install scripts：
+#   pre_install() -> mpv-git.pre-install pre_upgrade() -> mpv-git.pre-upgrade
+install="mpv-git.pre-install mpv-git.pre-upgrade"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/mpv-player/mpv
+source="find-deps.py"
+sha256sums="SKIP  find-deps.py"
+
+# 原為 bash 陣列（POSIX sh 不支援），已轉成以空白分隔的字串：
+_opt_extra_flags="-Ddvdnav=enabled -Dcdda=enabled -Ddvbin=enabled -Drubberband=enabled -Dvapoursynth=enabled -Duchardet=enabled -Dlua=enabled -Dlua=luajit -Djavascript=enabled -Dx11=enabled -Dwayland=enabled -Degl=enabled -Dpipewire=enabled -Dalsa=enabled -Djack=enabled -Dpulse=enabled -Dopenal=enabled -Dvaapi=enabled"
+
+# [Arch 頂層指令，已在轉換時以 bash 求值並展開到相依套件等欄位] 
+# for feature in "${_opt_features[@]}"; do
+#   case "$feature" in
+#     dvd)
+#       depends+=('libdvdnav' 'libdvdread')
+#       _opt_extra_flags+=('-Ddvdnav=enabled')
+#       ;;
+#     cd)
+#       depends+=('libcdio-paranoia')
+#       _opt_extra_flags+=('-Dcdda=enabled')
+#       ;;
+#     dvbin)
+#       _opt_extra_flags+=('-Ddvbin=enabled')
+#       ;;
+#     lua)
+#       depends+=('lua52')
+#       _opt_extra_flags+=('-Dlua=enabled' '-Dlua=lua52')
+#       ;;
+#     luajit)
+#       depends+=('luajit')
+#       _opt_extra_flags+=('-Dlua=enabled' '-Dlua=luajit')
+#       ;;
+#     javascript)
+#       depends+=('mujs')
+#       _opt_extra_flags+=('-Djavascript=enabled')
+#       ;;
+#     x11)
+#       depends+=('libxinerama' 'libxpresent' 'libxss' 'libvdpau')
+#       _opt_extra_flags+=('-Dx11=enabled')
+#       ;;
+#     wayland)
+#       depends+=('wayland' 'libxkbcommon')
+#       makedepends+=('wayland-protocols')
+#       _opt_extra_flags+=('-Dwayland=enabled')
+#       ;;
+#     egl)
+#       depends+=('mesa')
+#       _opt_extra_flags+=('-Degl=enabled')
+#       ;;
+#     pipewire)
+#       depends+=('pipewire')
+#       _opt_extra_flags+=('-Dpipewire=enabled')
+#       ;;
+#     alsa)
+#       depends+=('alsa-lib')
+#       _opt_extra_flags+=('-Dalsa=enabled')
+#       ;;
+#     jack)
+#       depends+=('jack')
+#       _opt_extra_flags+=('-Djack=enabled')
+#       ;;
+#     pulseaudio)
+#       depends+=('libpulse')
+#       _opt_extra_flags+=('-Dpulse=enabled')
+#       ;;
+#     vaapi)
+#       depends+=('libva')
+#       _opt_extra_flags+=('-Dvaapi=enabled')
+#       ;;
+#     openal|uchardet|rubberband|vapoursynth)
+#       depends+=("$feature")
+#       _opt_extra_flags+=("-D${feature}=enabled")
+#       ;;
+#     *)
+#       echo "ERROR: Unknown feature option: $feature" >&2
+#       exit 1
+#       ;;
+#   esac
+# done
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+    cd "mpv"
+    git describe --long --tags --abbrev=7 --exclude 'git-release' | sed 's/\([^-]*-g\)/r\1/;s/-/./g;s/^v//g'
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+
+  # Removing build dir, if present, ensures features omitted from the configure
+  # command get their default values, and cleans up after waf if it was
+  # previously used (which can cause the build to fail otherwise).
+  # Downside is wasted recompilation.
+  rm -rf build
+
+  meson setup build \
+        --prefix=/usr \
+        --sysconfdir=/etc \
+        --buildtype=plain \
+        --wrap-mode=nodownload \
+        -Dlibmpv=true \
+        $_opt_extra_flags
+
+  meson compile -C build
+}
+
+package() {
+  cd "$srcdir/$_gitname"
+  meson install -C build --no-rebuild --destdir="$pkgdir"
+
+  # Update dependencies automatically based on dynamic libraries
+  _detected_depends=$(python3 "$srcdir"/find-deps.py "$pkgdir"/usr/{bin/mpv,lib/libmpv.so})
+  echo 'Auto-detected dependencies:'
+  echo $_detected_depends | fold -s -w 79 | sed 's/^/ /'
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=("${_detected_depends[@]}" "${_undetected_depends[@]}")
+  :  # 佔位：避免分支被註解後變成空分支
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/mpv-player/mpv
+	if [ ! -d "$srcdir/mpv/.git" ]; then
+		git clone --no-progress "https://github.com/mpv-player/mpv" "$srcdir/mpv" || return 1
+	else
+		git -C "$srcdir/mpv" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/mpv" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

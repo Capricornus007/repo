@@ -1,0 +1,71 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：éclairevoyant
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-03：AUR 配方仍使用已下線的 anongit.freedesktop.org；改收官方 GitLab。
+# 保留 util-common-m4 本地名稱，供上游 submodule 設定使用。
+# Contributor: Dan Beste <dan dot ray dot beste at gmail dot com>
+
+_pkgname='xcb-util-cursor'
+pkgname="xcb-util-cursor-git"
+# 原 Arch pkgver=0.1.6.r2.ed42261；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.1.6_p2"
+pkgrel="1"
+pkgdesc="XCB cursor library (git checkout)"
+arch="x86_64"
+url="https://xcb.freedesktop.org/"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：xcb-util-cursor
+depends="libxcb xcb-util-image xcb-util-renderutil !xcb-util-cursor"
+makedepends="git gperf xorg-util-macros"
+provides="xcb-util-cursor=0.1.6_p2"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   xcb-util-cursor::git+https://gitlab.freedesktop.org/xorg/lib/libxcb-cursor.git
+#   util-common-m4::git+https://gitlab.freedesktop.org/xorg/util/xcb-util-m4.git
+source=""
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  git -C "$_pkgname" describe --long --tags | sed 's/^xcb-util-cursor-//;s/\([^-]*-\)g/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：xcb-util-cursor::git+https://gitlab.freedesktop.org/xorg/lib/libxcb-cursor.git
+	if [ ! -d "$srcdir/xcb-util-cursor/.git" ]; then
+		git clone --no-progress "https://gitlab.freedesktop.org/xorg/lib/libxcb-cursor.git" "$srcdir/xcb-util-cursor" || return 1
+	else
+		git -C "$srcdir/xcb-util-cursor" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/xcb-util-cursor" checkout -q HEAD || return 1
+	# 原 source：util-common-m4::git+https://gitlab.freedesktop.org/xorg/util/xcb-util-m4.git
+	if [ ! -d "$srcdir/util-common-m4/.git" ]; then
+		git clone --no-progress "https://gitlab.freedesktop.org/xorg/util/xcb-util-m4.git" "$srcdir/util-common-m4" || return 1
+	else
+		git -C "$srcdir/util-common-m4" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/util-common-m4" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "$_pkgname"
+
+  git submodule init
+  git config submodule.m4.url "$srcdir/util-common-m4"
+  git -c protocol.file.allow=always submodule update
+}
+
+build() {
+  cd "$_pkgname"
+
+  ./autogen.sh --prefix=/usr
+  make
+}
+
+package() {
+  cd "$_pkgname"
+
+  DESTDIR="$pkgdir" make install
+  install -vDm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,41 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <contact@capricornus007.com>
+# Adapted from AUR: https://aur.archlinux.org/packages/android-sdk-cmake-3.22
+# Contributor: Yurii Kolesnykov <root@yurikoles.com>
+# Contributor: Chih-Hsuan Yen <yan12125@gmail.com>
+
+pkgname="android-sdk-cmake-3.22"
+_major=3
+_minor=22
+_micro=1
+pkgver="3.22.1"
+_magic=ba34c321f92f6e6fd696c8354c262c122f56abf8
+pkgrel="1"
+pkgdesc="CMake from Google Android SDK"
+arch="x86_64"
+url="https://developer.android.com/studio/index.html"
+license="custom:android-sdk-license"
+depends="bash"
+makedepends="libxml2"
+source="https://dl-ssl.google.com/android/repository/cmake-3.22.1-linux.zip package.xml"
+# 原 PKGBUILD 使用 sha1sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums="SKIP  cmake-3.22.1-linux.zip
+SKIP  package.xml"
+# Arch 的 install 檔 android-sdk-cmake.install 已轉成 apk install scripts：
+#   post_install() -> android-sdk-cmake-3.22.post-install post_upgrade() -> android-sdk-cmake-3.22.post-upgrade
+install="android-sdk-cmake-3.22.post-install android-sdk-cmake-3.22.post-upgrade"
+# sha1sum is from https://dl.google.com/android/repository/repository2-1.xml
+options="!strip"
+
+package() {
+  install -Ddm755 "${pkgdir}/opt/android-sdk/cmake/${pkgver}"
+  cp -dr --no-preserve=ownership {bin,doc,share,source.properties} \
+    "${pkgdir}/opt/android-sdk/cmake/${pkgver}"
+
+  # This is required for sdkmanager to recognize this package
+  install -Dm644 package.xml "${pkgdir}/opt/android-sdk/cmake/${pkgver}/package.xml"
+  install -Ddm755 "${pkgdir}/usr/share/licenses/${pkgname}"
+  xmllint --xpath '//*[local-name()="repository"]/license/text()' package.xml \
+    > "${pkgdir}/usr/share/licenses/${pkgname}/android-sdk-license"
+}

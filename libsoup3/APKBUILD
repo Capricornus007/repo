@@ -1,0 +1,77 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+# in-tree 維護（2026-12-03）：本倉 feed 缺失包的補建。
+# 上游 = Arch 官方 snowball 同源的 GNOME 官方源碼；原本 Arch 打包成
+#   libsoup3 + libsoup3-docs 兩顆，feed 只要執行庫，所以簡化為單體
+#   libsoup3（docs 砍掉），並以 `-D docs=disabled` 把 gi-docgen 那條鏈
+#   從 build 路徑摘掉（gi-docgen 仍在 makedepends，留著給 introspection
+#   產生 XML 的需求）。
+# 零 systemd 鐵律：本包與 systemd 無關（HTTP 用戶端/伺服器庫）。
+
+# Contributor: Jan de Groot <jgc@archlinux.org>
+
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="libsoup3"
+pkgname="libsoup3"
+pkgver="3.8.1"
+pkgrel="1"
+pkgdesc="HTTP client/server library for GNOME"
+url="https://libsoup.gnome.org/"
+arch="x86_64"
+license="LGPL-2.0-or-later"
+depends="brotli glib-networking glib2 glibc krb5 libnghttp2 libpsl libsysprof-capture sqlite zlib zstd"
+makedepends="gi-docgen git glib2-devel gobject-introspection meson python-quart samba vala"
+checkdepends="apache php-apache"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://gitlab.gnome.org/GNOME/libsoup.git#tag=3.8.1
+source=""
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://gitlab.gnome.org/GNOME/libsoup.git#tag=3.8.1
+	if [ ! -d "$srcdir/libsoup/.git" ]; then
+		git clone --no-progress "https://gitlab.gnome.org/GNOME/libsoup.git" "$srcdir/libsoup" || return 1
+	else
+		git -C "$srcdir/libsoup" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/libsoup" checkout -q "3.8.1" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd libsoup
+}
+
+build() {
+  local meson_options='-D autobahn=disabled -D docs=disabled'
+
+  arch-meson libsoup build $meson_options
+  meson compile -C build
+}
+
+check() {
+  # Python's output buffering messes with the tests reading stdout lines from
+  # http2-server.py through a pipe
+  PYTHONUNBUFFERED=1 meson test -C build --print-errorlogs
+}
+
+# 原 package_libsoup3() -> package()（abuild 主套件的 split 函式必須叫 package）
+package() {
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends+=(
+#     libbrotlidec.so
+#     libgssapi_krb5.so
+#     libg{lib,object,io}-2.0.so
+#     libpsl.so
+#   )
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   optdepends=('samba: Windows Domain SSO')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides+=(libsoup-3.0.so)
+  :  # 佔位：避免分支被註解後變成空分支
+
+  meson install -C build --destdir "$pkgdir"
+}
+
+
+# vim:set sw=2 sts=-1 et:

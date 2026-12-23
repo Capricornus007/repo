@@ -1,0 +1,59 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# AUR libffi-git 停在 3.4.4.r27.gac598b7f-1（2023-05）；上游 HEAD 04dd148
+# （tag v3.8.2 +98）更新，比本機 3.8.1-1 新。零 systemd。
+pkgname="libffi-git"
+_gitname=libffi
+# 原 Arch pkgver=3.8.2.r98.g04dd148；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="3.8.2_p98"
+pkgrel="1"
+pkgdesc="Portable foreign function interface library (git master)"
+arch="x86_64"
+url="https://sourceware.org/libffi/"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：libffi
+depends="glibc !libffi"
+makedepends="git autoconf automake libtool"
+provides="libffi=3.8.2_p98 libffi.so"
+replaces="libffi"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   libffi::git+https://github.com/libffi/libffi.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/$_gitname"
+  git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+  ./autogen.sh
+  CFLAGS="$CFLAGS -ffat-lto-objects" \
+  ./configure --prefix=/usr --enable-pax_emutramp
+  make
+}
+
+check() {
+  cd "$srcdir/$_gitname" && make check || true
+}
+
+package() {
+  cd "$srcdir/$_gitname"
+  make DESTDIR="$pkgdir" install
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：libffi::git+https://github.com/libffi/libffi.git
+	if [ ! -d "$srcdir/libffi/.git" ]; then
+		git clone --no-progress "https://github.com/libffi/libffi.git" "$srcdir/libffi" || return 1
+	else
+		git -C "$srcdir/libffi" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/libffi" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,267 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Capricornus007 <Capricornus007 at proton dot me>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 原 PKGBUILD 沒有頂層 pkgdesc；abuild 需要，以下為轉換器補上的值：
+pkgdesc="Xorg X server (git master, systemd-free build)"
+#
+# 本倉 in-tree 維護（2026-10-21，使用者指示「xorg 系列 -git 也做」「鏈 libsystemd 你刪了
+# 不就好了」）。在此之前 feed 只有 xorg-xwayland-git；xorg-server-git 一直吃 chaotic-aur，
+# 而那份是 **Arch 的建法**：`-D systemd_logind=true` + depends 帶 `systemd-libs`，裝到
+# Artix 上就是鏈 libsystemd。所以自己建一份 **Artix 口味**的：`-D systemd_logind=false`，
+# depends 不帶 systemd-libs —— 這正是 Artix 官方 xorg-server 的作法（實查本機
+# /usr/lib/Xorg 的 NEEDED：只有 libudev.so.1／libdbus-1.so.3，**沒有** libsystemd、也沒有
+# libelogind）。
+#
+# 只切三顆：server／common／xvfb。刻意不做 xephyr／xnest／devel／src：
+#   · xephyr/xnest 對本機與 CI 都沒用到；
+#   · devel 只有編 xorg 驅動才需要，而本倉目前沒有這類包；
+#   · src 需要把整棵樹打包再解開，只是為了給人看原始碼，價值低。
+#   （要的話照官方 PKGBUILD 補 package_ 函式即可。）
+#
+# 不套 Arch 那份的 0001-Revert_damage_*.patch：那是針對 21.1.x 穩定版的上游回退補丁，
+# master 早就改過，硬套會打不上。
+#
+# ⚠️ 這顆**不是**給日常替換用的：本機跑的是 Artix 穩定版 xorg-server，-git 只是尖端選項。
+#    真要裝之前先確認顯卡驅動的 ABI（provides 的 X-ABI-* 會隨 master 變）。
+
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="xorg-server-git"
+# 2026-11-02：恢復 953a4e5 刪掉的 5 個 split 名。它們不是獨立 PKGBUILD，
+# 而是這一包的 split 產物；把 xephyr/xnest 打開，devel 一併補上。
+# 原 pkgname 陣列：xorg-server-git xorg-server-common-git xorg-server-xvfb-git xorg-server-devel-git xorg-server-xephyr-git xorg-server-xnest-git
+pkgname="xorg-server-git"
+subpackages="xorg-server-common-git:package_xorg-server-common-git xorg-server-xvfb-git:package_xorg-server-xvfb-git xorg-server-devel-git:package_xorg-server-devel-git xorg-server-xephyr-git:package_xorg-server-xephyr-git xorg-server-xnest-git:package_xorg-server-xnest-git"
+# 原 Arch pkgver=26.1.99.1.r19536.geae2c21；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="26.1.99.1_p19536"
+# -1 已在 abi-25.2-compat.patch 之前發布；同一 git pkgver 必須抬 pkgrel 才不會被 plan 跳過。
+pkgrel="2"
+arch="x86_64"
+license="LicenseRef-Adobe-Display-PostScript BSD-3-Clause LicenseRef-DEC-3-Clause HPND LicenseRef-HPND-sell-MIT-disclaimer-xserver HPND-sell-variant ICU ISC MIT MIT-open-group NTP SGI-B-2.0 SMLNJ X11 X11-distribute-modifications-variant"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   xorg
+url="https://xorg.freedesktop.org"
+makedepends="xorgproto pixman libx11 mesa mesa-libgl xtrans libxkbfile libxfont2 libpciaccess libxv libxcvt libxmu libxrender libxi libxaw libxtst libxres xorg-xkbcomp xorg-util-macros xorg-font-util libepoxy xcb-util xcb-util-image xcb-util-renderutil xcb-util-wm xcb-util-keysyms libxshmfence libunwind meson git"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   xorg-server-git::git+https://gitlab.freedesktop.org/xorg/xserver.git
+source="abi-25.2-compat.patch"
+sha256sums="SKIP  abi-25.2-compat.patch"
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：xorg-server-git::git+https://gitlab.freedesktop.org/xorg/xserver.git
+	if [ ! -d "$srcdir/xorg-server-git/.git" ]; then
+		git clone --no-progress "https://gitlab.freedesktop.org/xorg/xserver.git" "$srcdir/xorg-server-git" || return 1
+	else
+		git -C "$srcdir/xorg-server-git" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/xorg-server-git" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  # 「新舊通吃」的核心：把 master 的結構體佈局還原成 21.1.24（X-ABI-VIDEODRV 25.2、
+  # X-ABI-XINPUT 24.4）的樣子，讓照舊 ABI 編的二進位驅動（本機的 nvidia 615、
+  # xf86-input-libinput、modesetting、vesa、libglxserver_nvidia）能繼續用。
+  # 補丁內容與逐檔查證過程見下方 package_xorg-server-git 的註解與
+  # docs/in-tree-packages.md。
+  #
+  # 用 git apply --3way 而不是 patch -p1：本倉 source 是滾動 git（master 每天在動），
+  # 補丁是對 eae2c2107 生成的，純文字 patch 只要上游在那幾行附近動過就整批失敗。
+  # --3way 走 blob 級合併（補丁裡帶 index 行的 blob 雜湊，clone 裡就有那些 blob），
+  # 上游挪動位置也能合；真合不了會留衝突檔並回非零，讓建置紅在這裡而不是靜默少打。
+  cd "${pkgbase}"
+  git apply --3way "${srcdir}/abi-25.2-compat.patch" \
+    || { echo "::error::abi-25.2-compat.patch 套不上（上游動過 scrnintstr/inputstr/xf86Module 這三處？）"
+         git status --short
+         return 1; }
+  # 套沒套上要用看的，不能只看回傳值：--3way 對「已套用」也會正常返回。
+  grep -q 'abi252_pad_pScratchPixmap' include/scrnintstr.h \
+    || { echo "::error::補丁標記欄位不在 scrnintstr.h 裡，等於沒打上"; return 1; }
+  grep -q 'SET_ABI_VERSION(25, 2)' hw/xfree86/common/xf86Module.h \
+    || { echo "::error::xf86Module.h 的 VIDEODRV 宣告沒被改回 25.2"; return 1; }
+}
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "${pkgbase}"
+  # 版本要看**真正的版本字串**，不是 tag 名：上游 main 的 meson.build 是
+  # `version: '26.1.99.1'`，編出來的二進位自己印 `X.Org X Server 1.26.1.99`
+  # （實跑 `usr/lib/Xorg -version` 驗過）。用 tag 會得到
+  # `server.26.1.branchpoint.r86`——那只是分支點標籤的名字，不是版本。
+  # 讀 meson.build 也順帶免疫「tag 命名/分支改名」這種事。
+  local ver
+  ver=$(sed -n "s/^ *version: '\([0-9][^']*\)',*$/\1/p" meson.build | head -1)
+  [ -n "$ver" ] || ver=0
+  printf '%s.r%s.g%s\n' "$ver" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+  # Arch 的 makepkg.conf 會帶 -fno-plt / -Wl,-z,now，xorg 模組載入會 undefined symbol
+  # （FS#55102、FS#54845）；跟官方 PKGBUILD 一樣拿掉。
+  export CFLAGS=${CFLAGS/-fno-plt}
+  export CXXFLAGS=${CXXFLAGS/-fno-plt}
+  export LDFLAGS=${LDFLAGS/-Wl,-z,now}
+
+  arch-meson "${pkgbase}" build \
+    -D ipv6=true \
+    -D xvfb=true \
+    -D xnest=true \
+    -D xcsecurity=true \
+    -D xorg=true \
+    -D xephyr=true \
+    -D glamor=true \
+    -D udev=true \
+    -D dtrace=false \
+    -D systemd_logind=false \
+    -D suid_wrapper=true \
+    -D linux_acpi=false \
+    -D xkb_dir=/usr/share/X11/xkb \
+    -D xkb_output_dir=/var/lib/xkb \
+    -D libunwind=true
+  meson configure build
+  ninja -C build
+  DESTDIR="${srcdir}/fakeinstall" ninja -C build install
+}
+
+_install() {
+  local src f dir
+  for src; do
+    f="${src#fakeinstall/}"
+    dir="${pkgdir}/${f%/*}"
+    install -m755 -d "${dir}"
+    cp -av "${src}" "${dir}/"
+    rm -rf "${src}"
+  done
+}
+
+package_xorg-server-common-git() {
+  pkgdesc="Xorg server common files (git master)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(xkeyboard-config xorg-xkbcomp xorg-setxkbmap)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("xorg-server-common=${pkgver}")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('xorg-server-common')
+  :  # 佔位：避免分支被註解後變成空分支
+
+  _install fakeinstall/usr/lib/xorg/protocol.txt
+  _install fakeinstall/usr/share/man/man1/Xserver.1
+  install -m644 -Dt "${pkgdir}/var/lib/xkb/" "${pkgbase}"/xkb/README.compiled
+  install -m644 -Dt "${pkgdir}/usr/share/licenses/${pkgname}" "${pkgbase}"/COPYING
+}
+
+# 原 package_xorg-server-git() -> package()（abuild 主套件的 split 函式必須叫 package）
+package() {
+  pkgdesc="Xorg X server (git master, systemd-free build)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(libepoxy libxfont2 pixman xorg-server-common-git libunwind
+#            dbus libgl xf86-input-libinput nettle
+#            libxdmcp sh glibc libxau libtirpc
+#            libpciaccess libdrm libxshmfence libxcvt)
+  :  # 佔位：避免分支被註解後變成空分支
+  # ⚠️ ABI 宣告必須是**上游真值**，不能沿用穩定版的 25.2／24.4（2026-11-01 查明）。
+  # 實查 git master 的 hw/xfree86/common/xf86Module.h：
+  #   ABI_VIDEODRV_VERSION   = SET_ABI_VERSION(27, 0)   （第 77 行）
+  #   ABI_XINPUT_VERSION     = SET_ABI_VERSION(25, 0)   （第 78 行）
+  #   ABI_EXTENSION_VERSION  = SET_ABI_VERSION(10, 0)   （第 79 行）
+  # 這顆是「新舊通吃」的實作：源码是 master（2026-11-01 讀 HEAD eae2c2107，
+  # 上游自己宣告的是 VIDEODRV 28.0／XINPUT 26.0／EXTENSION 11.0），但套了
+  # abi-25.2-compat.patch 把**結構體佈局**還原成 21.1.24 的樣子，所以這裡
+  # 標 25.2／24.4／10.0 不是謊報——補完之後它的 ABI 確實就是那個版本，
+  # 本機照舊 ABI 編的 nvidia 615、xf86-input-libinput、modesetting、vesa
+  # 與 libglxserver_nvidia 才載得進來。
+  #
+  # 為什麼非改佈局不可、IgnoreABI 或改戳記為什麼不夠：
+  #   21.1.24→master 之間，把所有 ABI 可見的頭檔逐個 diff 過
+  #   （scrnintstr/windowstr/pixmapstr/regionstr/dixstruct/inputstr/input/
+  #    xf86Xinput/xf86str/colormap/pixmap/extension/extensionstr），
+  #   **只有兩處真的動到欄位偏移**：
+  #     · 3cb3024fe「dix: Remove pScratchPixmap」把 struct _Screen 中間的
+  #       `PixmapPtr pScratchPixmap;` 整個刪掉 → 它後面所有欄位位移 8 bytes。
+  #     · aaa8d5a95 把 `DeviceSendEventsProc sendEventsProc;` 插在
+  #       struct _DeviceIntRec 的 idle_counter **前面** → idle_counter 位移 8 bytes。
+  #   其餘 diff 到的都是 typedef 改名（Curser→Cursor，型別與欄位名都不變）、
+  #   註解、#define 搬移、函式宣告——不影響佈局。xf86str.h（ScrnInfoRec，
+  #   顯示驅動最依賴的那個結構）成員級增刪為 **0**。
+  #   二進位驅動是照舊偏移去取 pScreen->/pInfo-> 的內容，標籤對不對根本不重要，
+  #   所以補丁是「補一個佔位指標 ＋ 把新增欄位挪到結構體尾端」，不是改數字騙檢查。
+  #
+  # 符號層也查過（不是推測）：nvidia_drv.so 的未定義符號 393 個，其中 236 個由
+  # X server 提供；拿 feed 建出來的 master 版 usr/lib/Xorg 做 `nm -D --defined-only`
+  # 對照，**缺 0 個**。所以斷點只在佈局，補完就通了。
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=('X-ABI-VIDEODRV_VERSION=25.2' 'X-ABI-XINPUT_VERSION=24.4'
+#             'X-ABI-EXTENSION_VERSION=10.0' 'x-server' "xorg-server=${pkgver}")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('xorg-server' 'nvidia-utils<=331.20' 'glamor-egl' 'xf86-video-modesetting')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   replaces=('glamor-egl' 'xf86-video-modesetting')
+  :  # 佔位：避免分支被註解後變成空分支
+
+  _install fakeinstall/usr/bin/{X,Xorg,gtf}
+  _install fakeinstall/usr/lib/Xorg{,.wrap}
+  _install fakeinstall/usr/lib/xorg/modules/*
+  _install fakeinstall/usr/share/X11/xorg.conf.d/10-quirks.conf
+  _install fakeinstall/usr/share/man/man1/{Xorg,Xorg.wrap,gtf}.1
+  _install fakeinstall/usr/share/man/man4/{exa,fbdevhw,inputtestdrv,modesetting}.4
+  _install fakeinstall/usr/share/man/man5/{Xwrapper.config,xorg.conf,xorg.conf.d}.5
+
+  install -m755 -d "${pkgdir}/etc/X11/xorg.conf.d"
+  install -m644 -Dt "${pkgdir}/usr/share/licenses/${pkgname}" "${pkgbase}"/COPYING
+}
+
+package_xorg-server-xvfb-git() {
+  pkgdesc="Virtual framebuffer X server (git master)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(libxfont2 libunwind pixman xorg-server-common-git xorg-xauth
+#            libgl nettle libtirpc libxdmcp sh glibc libxau)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("xorg-server-xvfb=${pkgver}")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('xorg-server-xvfb')
+  :  # 佔位：避免分支被註解後變成空分支
+
+  _install fakeinstall/usr/bin/Xvfb
+  _install fakeinstall/usr/share/man/man1/Xvfb.1
+  install -m644 -Dt "${pkgdir}/usr/share/licenses/${pkgname}" "${pkgbase}"/COPYING
+}
+
+package_xorg-server-devel-git() {
+  pkgdesc="Development files for the X.Org X server (git master)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(xorgproto mesa libpciaccess pixman xorg-util-macros)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("xorg-server-devel=${pkgver}")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('xorg-server-devel')
+  :  # 佔位：避免分支被註解後變成空分支
+
+  _install fakeinstall/usr/include/xorg/*
+  _install fakeinstall/usr/lib/pkgconfig/xorg-server.pc
+  _install fakeinstall/usr/share/aclocal/xorg-server.m4
+  install -m644 -Dt "${pkgdir}/usr/share/licenses/${pkgname}" "${pkgbase}"/COPYING
+}
+
+package_xorg-server-xephyr-git() {
+  pkgdesc="A nested X server that runs as an X application (git master)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(libxfont2 libgl libepoxy libunwind pixman xorg-server-common-git
+#            xcb-util-image xcb-util-renderutil xcb-util-wm xcb-util-keysyms
+#            nettle libtirpc xcb-util libxdmcp libx11 libxau libxshmfence glibc)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("xorg-server-xephyr=${pkgver}")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('xorg-server-xephyr')
+  :  # 佔位：避免分支被註解後變成空分支
+
+  _install fakeinstall/usr/bin/Xephyr
+  _install fakeinstall/usr/share/man/man1/Xephyr.1
+  install -m644 -Dt "${pkgdir}/usr/share/licenses/${pkgname}" "${pkgbase}"/COPYING
+}
+
+package_xorg-server-xnest-git() {
+  pkgdesc="A nested X server that runs as an X application (git master)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(libxfont2 libunwind libxext pixman xorg-server-common-git nettle
+#            libtirpc libxdmcp glibc libx11 libxau)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("xorg-server-xnest=${pkgver}")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('xorg-server-xnest')
+  :  # 佔位：避免分支被註解後變成空分支
+
+  _install fakeinstall/usr/bin/Xnest
+  _install fakeinstall/usr/share/man/man1/Xnest.1
+  install -m644 -Dt "${pkgdir}/usr/share/licenses/${pkgname}" "${pkgbase}"/COPYING
+}

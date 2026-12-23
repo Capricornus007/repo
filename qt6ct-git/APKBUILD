@@ -1,0 +1,79 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：junlin03 (Capricornus007)
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+#
+# 與 AUR/qt6ct-git 的差異（為什麼不能照抄它）：
+#   1. 來源改成官方上游 opencode.net。AUR 那顆追的是 github 鏡像
+#      trialuser02/qt6ct，master 凍在 0.9+6 筆（55dba87）；官方已發到 0.11。
+#   2. 0.9 的代碼在 Qt 6.10+ 根本編不過：Qt 把 private/qgenericunixthemes_p.h
+#      改名成 private/qgenericunixtheme_p.h（單數），0.11 才有版本分支與
+#      Qt6::GuiPrivate 依賴 → 照抄 AUR 的 qmake 流程必然失敗（實測 MAKEPKG_EXIT=4）。
+#   3. 建構改走 CMake（上游維護的那條；.pro 只剩附帶）。
+#   4. depends 釘死 qt6-base=<建置時的 Qt 版本>：Qt6 的 platform theme 插件有
+#      minor 版本硬閘（6.12 拒載 6.11 編的 .so），釘版本讓 yay 在 Qt 換代時
+#      立刻把這顆列為過期並重編，不會再出現「主題靜默失靈好幾天」。
+#      钉版在 package() 里做，不在檔頭做——理由寫在該函式内。
+_pkgname=qt6ct
+pkgname="qt6ct-git"
+# 不帶 epoch：本倉的 pkgver() 產出 0.11.rN.gHASH，段數多於倉庫的 0.11，
+# rpmvercmp 本來就比較大；加 epoch 反而會在上游真的出 0.12 時擋住正常換代。
+# 原 Arch pkgver=0.11.r0.g00823e4；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.11_p0"
+pkgrel="2"
+pkgdesc="Qt6 Configuration Tool (official upstream git)"
+arch="x86_64"
+url="https://www.opencode.net/trialuser/qt6ct"
+license="BSD-3-Clause"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：qt6ct
+depends="qt6-base qt6-svg hicolor-icon-theme !qt6ct"
+makedepends="git cmake qt6-tools"
+provides="qt6ct"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://www.opencode.net/trialuser/qt6ct.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+	cd "$srcdir/$_pkgname"
+	git describe --tags --long \
+		| sed -e 's/^v//' -e 's/\([^-]*-g\)/r\1/' -e 's/-/./g'
+}
+
+build() {
+	cd "$_pkgname"
+	cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build --parallel 4
+}
+
+package() {
+	# 釘版本只能在 package() 裡算，不能在檔頭做：makepkg 是「先 source PKGBUILD、
+	# 後安裝 depends/makedepends」，乾淨容器（CI 那顆 artixlinux base-devel 沒裝 Qt）
+	# 在 source 階段呼叫 qmake 必然失敗 → 靜默退回不釘版，包照樣發出去，第 4 條保護
+	# 就這樣不見（實測 run #358 的初始檢查报 /usr/lib/qt6/bin/qmake: No such file）。
+	# .PKGINFO 是 package() 跑完之後才寫的，所以在這裡覆寫 depends 會進產物。
+	local _qtv
+	_qtv="$(/usr/lib/qt6/bin/qmake -query QT_VERSION 2>/dev/null || qmake -query QT_VERSION 2>/dev/null)"
+	if [[ -n $_qtv ]]; then
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解] 		depends=("qt6-base=$_qtv" 'qt6-svg' 'hicolor-icon-theme')
+		:  # 佔位：避免分支被註解後變成空分支
+	else
+		echo "WARN: 找不到 qmake，qt6-base 將不釘版本（Qt 換代後這顆不會被列為過期重編）" >&2
+	fi
+	cd "$_pkgname"
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://www.opencode.net/trialuser/qt6ct.git
+	if [ ! -d "$srcdir/qt6ct/.git" ]; then
+		git clone --no-progress "https://www.opencode.net/trialuser/qt6ct.git" "$srcdir/qt6ct" || return 1
+	else
+		git -C "$srcdir/qt6ct" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/qt6ct" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

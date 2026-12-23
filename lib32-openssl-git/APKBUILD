@@ -1,0 +1,59 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# lib32-openssl-git：與 openssl-git 同源（上游 master），32 位版裝到 /usr/lib32。
+# soname 為 libssl.so.4 / libcrypto.so.4，供 lib32-curl-git 解開 libssl.so=4-32。
+pkgname="lib32-openssl-git"
+_pkgname=openssl
+# 原 Arch pkgver=4.1.0.beta2.r516.ga1c7d645d5；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="4.1.0_beta2_p516"
+pkgrel="1"
+pkgdesc="Open Source toolkit for SSL/TLS (32-bit, git)"
+arch="x86_64"
+url="https://www.openssl.org"
+license="Apache-2.0"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：lib32-openssl
+depends="lib32-glibc lib32-zlib !lib32-openssl"
+makedepends="git perl"
+provides="lib32-openssl=4.1.0_beta2_p516 libcrypto.so libssl.so libcrypto.so=4-r32 libssl.so=4-r32"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/openssl/openssl.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd openssl
+  local base n
+  base=$(git tag -l 'openssl-4.*' | sort -V | tail -1)
+  base=${base#openssl-}
+  n=$(git rev-list --count "openssl-${base}..HEAD" 2>/dev/null || echo 0)
+  printf '%s.r%s.g%s' "$(printf '%s' "$base" | tr '-' '.')" "$n" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd openssl
+  export CC="gcc -m32" CXX="g++ -m32"
+  export PKG_CONFIG_LIBDIR=/usr/lib32/pkgconfig
+  ./Configure linux-x86 --prefix=/usr --openssldir=/etc/ssl --libdir=lib32 shared no-ssl3 no-tests
+  make
+}
+
+package() {
+  cd openssl
+  make DESTDIR="$pkgdir" install_sw
+  rm -rf "$pkgdir/usr/bin" "$pkgdir/usr/include" "$pkgdir/usr/share/man"
+  install -Dm644 LICENSE.txt "$pkgdir/usr/share/licenses/$pkgname/LICENSE.txt"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/openssl/openssl.git
+	if [ ! -d "$srcdir/openssl/.git" ]; then
+		git clone --no-progress "https://github.com/openssl/openssl.git" "$srcdir/openssl" || return 1
+	else
+		git -C "$srcdir/openssl" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/openssl" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

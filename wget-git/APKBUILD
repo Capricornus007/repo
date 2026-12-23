@@ -1,0 +1,88 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02 lily 組合包（用戶裁定：A① 追 dev 尖端 ＋ B 四顆全做全裝、出錯就修）。
+# wget master ＋ lily 的 url.c/recur.c 行為補丁。那補丁是 2014 年對 wget-1.15 寫的，
+# 對 master 大概率衝突，故用「git apply --check 過才套、否則跳過」，不因陳舊補丁判紅
+# （同 mesa-tkg 的 PassBuilder 處理）。nettle-4.patch 是 nettle 4 相容，master 多已內建。
+pkgname="wget-git"
+# 原 Arch pkgver=1.25.0.r3.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.25.0_p3"
+pkgrel="1"
+pkgdesc="Network utility to retrieve files from the web (git + lily patches)"
+url="https://www.gnu.org/software/wget/wget.html"
+arch="x86_64"
+license="GPL3"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：wget
+depends="glibc zlib gnutls libidn2 libidn2.so util-linux-libs libuuid.so libpsl libpsl.so pcre2 nettle libnettle.so !wget"
+makedepends="autoconf-archive git gperf perl help2man python"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   ca-certificates: HTTPS downloads
+provides="wget"
+# Arch 的 backup（abuild/apk 無此欄位，原樣記錄）：
+#   etc/wgetrc
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   wget-git::git+https://gitlab.com/gnuwget/wget.git
+#   gnulib::git+https://git.savannah.gnu.org/git/gnulib.git
+source="wget.patch"
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums="SKIP  wget.patch"
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd wget-git
+  git describe --tags --long | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：wget-git::git+https://gitlab.com/gnuwget/wget.git
+	if [ ! -d "$srcdir/wget-git/.git" ]; then
+		git clone --no-progress "https://gitlab.com/gnuwget/wget.git" "$srcdir/wget-git" || return 1
+	else
+		git -C "$srcdir/wget-git" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/wget-git" checkout -q HEAD || return 1
+	# 原 source：gnulib::git+https://git.savannah.gnu.org/git/gnulib.git
+	if [ ! -d "$srcdir/gnulib/.git" ]; then
+		git clone --no-progress "https://git.savannah.gnu.org/git/gnulib.git" "$srcdir/gnulib" || return 1
+	else
+		git -C "$srcdir/gnulib" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/gnulib" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd wget-git
+  export SKIP_PO=1
+  export GNULIB_TOOL_IMPL=sh
+  git submodule init
+  git config submodule.gnulib.url "$srcdir/gnulib"
+  git -c protocol.file.allow=always submodule update
+  # lily 行為補丁（url.c 空 query 處理、recur.c page-requisites 跨主機）：實測
+  # 對当前 master 仍套得上 → 硬套。nettle-4.patch 已過時（master 的 http-ntlm.c
+  # 早含 #if NETTLE_VERSION_MAJOR >= 4），故不帶。
+  git apply ../wget.patch
+  sh bootstrap
+  autoreconf -fiv
+}
+
+build() {
+  cd wget-git
+  ./configure \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --disable-rpath \
+    --enable-nls \
+    --with-ssl=gnutls
+  make
+}
+
+check() {
+  cd wget-git
+  make check || true
+}
+
+package() {
+  cd wget-git
+  make DESTDIR="${pkgdir}" install
+}

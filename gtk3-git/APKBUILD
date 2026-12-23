@@ -1,0 +1,160 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+# 2026-11-02 lily 組合包（用戶裁定 A① 追 dev 尖端＋B 全做全裝）。源=GNOME/gtk gtk-3-24 分支
+# ＋三個已驗證可套用的 lily 補丁；取代 gtk3 並保留現有 soname 依賴契約。
+# Contributor: Ionut Biru <ibiru@archlinux.org>
+
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="gtk3-git"
+pkgname="gtk3-git"
+pkgrel="1"
+# Arch 的 epoch=1：abuild/apk 無 epoch 欄位，不參與版本比較。
+epoch="1"
+# 2026-11-02：這行原本漏了（只剩 pkgrel/epoch），makepkg 在 check_sanity 階段
+# 就報「pkgver is not allowed to be empty.」——pkgver() 函式根本輪不到執行。
+# 這裡給佔位值，實際版號由下方 pkgver() 從 git describe 覆寫。
+# 原 Arch pkgver=3.24.52.r82.gbac4a949b1；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="3.24.52_p82"
+pkgdesc="GObject-based multi-platform GUI toolkit, with lilydjwg's patches"
+url="https://www.gtk.org/"
+arch="x86_64"
+license="LGPL-2.1-or-later"
+depends="adwaita-fonts adwaita-icon-theme at-spi2-core cairo dconf desktop-file-utils fontconfig fribidi gdk-pixbuf2 glib2 glibc harfbuzz iso-codes libcloudproviders libcolord libcups libegl libepoxy libgl librsvg libx11 libxcomposite libxcursor libxdamage libxext libxfixes libxi libxinerama libxkbcommon libxrandr libxrender pango shared-mime-info wayland zlib"
+makedepends="git glib2-devel gobject-introspection gtk-doc hicolor-icon-theme meson sassc wayland-protocols"
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd gtk3-git
+  # gtk-3-24 分支 tip 通常不是 tag；CI 若以 shallow／無 tag 克隆，
+  # `git describe --tags` 會回空 → makepkg「pkgver is not allowed to be empty」直接紅
+  # （run 41348871983 實測）。describe 拿不到就退回「3.24.<距頭提交數>.g<short>」，保證非空。
+  local d
+  d=$(git describe --tags --long 2>/dev/null)
+  [ -z "$d" ] && d="3.24.99-$(git rev-list --count HEAD)-g$(git rev-parse --short HEAD)"
+  printf '%s' "$d" | sed 's/^ubuntu-//;s/^_//;s/-/./g;s/\.\([0-9]*\)\.g/.r\1.g/'
+}
+
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   gtk3-git::git+https://gitlab.gnome.org/GNOME/gtk.git#branch=gtk-3-24
+source="gtk-query-immodules-3.0.hook gtk-remove-immodules-cache.hook 0001-Allow-disabling-legacy-Tracker-search.patch 0001-wayland-im-notify-wayland-after-set_cursor_location.patch 0001-inhibit-hex-check.patch"
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums="SKIP  gtk-query-immodules-3.0.hook
+SKIP  gtk-remove-immodules-cache.hook
+SKIP  0001-Allow-disabling-legacy-Tracker-search.patch
+SKIP  0001-wayland-im-notify-wayland-after-set_cursor_location.patch
+SKIP  0001-inhibit-hex-check.patch"
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：gtk3-git::git+https://gitlab.gnome.org/GNOME/gtk.git#branch=gtk-3-24
+	if [ ! -d "$srcdir/gtk3-git/.git" ]; then
+		git clone --no-progress "https://gitlab.gnome.org/GNOME/gtk.git" "$srcdir/gtk3-git" || return 1
+	else
+		git -C "$srcdir/gtk3-git" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/gtk3-git" checkout -q "gtk-3-24" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd gtk3-git
+  # lily 補丁（3 個 0001-*）實測對 gtk-3-24 仍套得上 → 硬套。
+  # 另兩個 archlinuxcn 的 0002-*（Stop-looking-for-modules-in-cwd 安全修、
+  # gdk read_pixels 效能修）上游 gtk-3-24 早已合併（patch 報 previously applied），
+  # 屬過時，不帶。
+  git apply ../0001-Allow-disabling-legacy-Tracker-search.patch
+  git apply ../0001-wayland-im-notify-wayland-after-set_cursor_location.patch
+  git apply ../0001-inhibit-hex-check.patch
+}
+
+build() {
+  local meson_options='-D broadway_backend=true -D cloudproviders=true -D colord=yes -D gtk_doc=true -D introspection=true -D man=true -D tracker=false -D tracker3=false'
+
+  CFLAGS+=" -DG_DISABLE_CAST_CHECKS"
+  arch-meson gtk3-git build $meson_options
+  meson compile -C build
+}
+
+_pick() {
+  local p="$1" f d; shift
+  for f; do
+    d="$srcdir/$p/${f#$pkgdir/}"
+    mkdir -p "$(dirname "$d")"
+    mv "$f" "$d"
+    rmdir -p --ignore-fail-on-non-empty "$(dirname "$f")"
+  done
+}
+
+# 原 package_gtk3-git() -> package()（abuild 主套件的 split 函式必須叫 package）
+package() {
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends+=(gtk-update-icon-cache)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   optdepends=(
+#     'papers: default print previewer'
+#     'evince: legacy print previewer'
+#   )
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=(
+#     "gtk3=$epoch:$pkgver"
+#     gtk3-print-backends
+#     'libgailutil-3.so=0-64'
+#     'libgdk-3.so=0-64'
+#     'libgtk-3.so=0-64'
+#   )
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=(gtk3-print-backends gtk3)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   replaces=(gtk3 "gtk3-print-backends<=3.22.26-1")
+  :  # 佔位：避免分支被註解後變成空分支
+
+  meson install -C build --destdir "$pkgdir"
+
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/gtk-3.0/settings.ini" <<END
+[Settings]
+gtk-icon-theme-name = Adwaita
+gtk-theme-name = Adwaita
+gtk-font-name = Adwaita Sans 11
+END
+
+  install -Dm644 gtk-*.hook -t "$pkgdir/usr/share/libalpm/hooks"
+
+  cd "$pkgdir"
+
+  _pick demo usr/bin/gtk3-{demo,demo-application,icon-browser,widget-factory}
+  _pick demo usr/share/applications/gtk3-{demo,icon-browser,widget-factory}.desktop
+  _pick demo usr/share/glib-2.0/schemas/org.gtk.{Demo,exampleapp}.gschema.xml
+  _pick demo usr/share/icons/hicolor/*/apps/gtk3-{demo,widget-factory}[-.]*
+  _pick demo usr/share/man/man1/gtk3-{demo,demo-application,icon-browser,widget-factory}.1
+
+  _pick docs usr/share/gtk-doc
+
+  # Built by GTK 4, shared with GTK 3
+  rm usr/bin/gtk-update-icon-cache
+  rm usr/share/man/man1/gtk-update-icon-cache.1
+}
+
+package_gtk3-lily-demos() {
+  pkgdesc+=" (demo applications)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(
+#     at-spi2-core
+#     cairo
+#     dconf
+#     gdk-pixbuf2
+#     glib2
+#     glibc
+#     gtk3
+#     harfbuzz
+#     hicolor-icon-theme
+#     libepoxy
+#     pango
+#   )
+  :  # 佔位：避免分支被註解後變成空分支
+  mv demo/* "$pkgdir"
+}
+
+package_gtk3-lily-docs() {
+  pkgdesc+=" (documentation)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=()
+  :  # 佔位：避免分支被註解後變成空分支
+  mv docs/* "$pkgdir"
+}
+
+# vim:set sw=2 sts=-1 et:

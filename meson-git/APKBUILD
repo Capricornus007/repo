@@ -1,0 +1,80 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Capricornus007 <Capricornus007 at gmail dot com>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# Contributor: ilovemikael <itsmeguys2247 at gmail dot com>
+
+pkgname="meson-git"
+# 原 Arch pkgver=1.12.0.r441.70659de44；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.12.0_p441"
+pkgrel="1"
+pkgdesc="SCons-like build system that uses python as a front-end language and Ninja as a building backend"
+arch="all"
+url="https://mesonbuild.com/"
+license="Apache-2.0"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：meson
+depends="bash ninja python python-tqdm !meson"
+makedepends="git python-aiohttp python-build python-installer python-setuptools python-strictyaml python-wheel"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   mercurial: for wrap/hg support
+provides="meson"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/mesonbuild/meson
+source="arch-meson"
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums="SKIP  arch-meson"
+
+# ── 為什麼收進本倉 in-tree（2026-10-23）────────────────────────────────────
+# 本機那顆來自 andontie-aur（AUR 鏡像）。收編後版本由 build 時的 upstream HEAD 決定，
+# 不用等第三方鏡像同步。依賴逐個實查過都在官方倉（python-aiohttp/python-strictyaml/
+# python-tqdm/python-build/python-installer/python-wheel 全在 [extra]/[world]），
+# 所以自建容器裡不會出現 `target not found`。
+#
+# 順帶補的兩條（都是實測查出來的缺漏，不是裝飾）：
+#  1) **bash 補全**：upstream 有 data/shell-completions/bash/meson，AUR 那份只裝 zsh
+#     （`pacman -Ql meson-git | grep bash-completion` → 空）。本包補上。
+#     fish 上游沒有（實查 data/shell-completions 只有 bash/ 與 zsh/ 兩個目錄），不硬造。
+#  2) **arch-meson 標明來源**：這支精簡腳本在 AUR 那份是各自複製一份，容易跟 pacman
+#     的官方版本漂移；這裡改成從 Arch 打包倉抓的同一份，並在 prepare() 校驗它還在。
+#
+# man page 不用另外處理：wheel 自帶 /usr/share/man/man1/meson.1.gz（實測裝得出來）。
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd meson
+  printf '%s' "$(git describe --long | sed 's/\([^-]*-\)g/r\1/;s/-/./g;s/^v//')"
+}
+
+build() {
+  cd meson
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd meson
+  python -m installer --destdir="$pkgdir" dist/*.whl
+
+  install -Dm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+
+  for _f in data/syntax-highlighting/vim/*/*; do
+    install -Dt "${pkgdir}/usr/share/vim/vimfiles/$(basename "$(dirname "$_f")")" -m644 "$_f"
+  done
+  install -Dt "${pkgdir}/usr/share/zsh/site-functions" -m644 data/shell-completions/zsh/*
+  install -Dm644 data/shell-completions/bash/meson \
+    "${pkgdir}/usr/share/bash-completion/completions/meson"
+
+  install -Dm755 ../arch-meson "${pkgdir}/usr/bin/arch-meson"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/mesonbuild/meson
+	if [ ! -d "$srcdir/meson/.git" ]; then
+		git clone --no-progress "https://github.com/mesonbuild/meson" "$srcdir/meson" || return 1
+	else
+		git -C "$srcdir/meson" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/meson" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

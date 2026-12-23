@@ -1,0 +1,105 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Chocobo1 <chocobo1 AT archlinux DOT net>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="brotli-git"
+# 原 pkgname 陣列：brotli-git python-brotli-git
+pkgname="brotli-git"
+subpackages="python-brotli-git:package_python-brotli-git"
+# 原 Arch pkgver=1.2.0.r25.g61af0e5；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.2.0_p25"
+pkgrel="2"
+pkgdesc="Brotli compression library"
+arch="x86 x86_64"
+url="https://github.com/google/brotli"
+license="MIT"
+makedepends="git cmake pkgconf python-build python-installer python-pkgconfig python-setuptools python-wheel"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/google/brotli.git
+source=""
+sha256sums=""
+
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "brotli"
+
+  _tag=$(git tag -l --sort -v:refname | grep -E '^v?[0-9\.]+$' | head -n1)
+  _rev=$(git rev-list --count $_tag..HEAD)
+  _hash=$(git rev-parse --short HEAD)
+  printf "%s.r%s.g%s" "$_tag" "$_rev" "$_hash" | sed 's/^v//'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/google/brotli.git
+	if [ ! -d "$srcdir/brotli/.git" ]; then
+		git clone --no-progress "https://github.com/google/brotli.git" "$srcdir/brotli" || return 1
+	else
+		git -C "$srcdir/brotli" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/brotli" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd brotli
+  # v1.2.1 的 tag 已發，但 version.h 還停在 1.2.0，CLI 與 Python 模組都印 1.2.0。
+  # 套件版號跟 tag 走 1.2.1.r188，所以把 patch 抬到 1，讓輸出一致。
+  sed -i 's/#define BROTLI_VERSION_PATCH 0/#define BROTLI_VERSION_PATCH 1/' c/common/version.h
+  sed -i 's/#define BROTLI_ABI_REVISION 0/#define BROTLI_ABI_REVISION 1/' c/common/version.h
+  grep -nE 'BROTLI_VERSION_PATCH|BROTLI_ABI_REVISION' c/common/version.h
+}
+
+build() {
+  cd "brotli"
+
+  cmake \
+    -B "_build" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="/usr" \
+    -DCMAKE_INSTALL_LIBDIR="lib" \
+    ./
+  cmake --build "_build"
+
+  python \
+    -m build \
+    --wheel \
+    --no-isolation
+}
+
+check() {
+  cd "brotli"
+
+  #cmake --build "_build" --target test
+}
+
+# 原 package_brotli-git() -> package()（abuild 主套件的 split 函式必須叫 package）
+package() {
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=('glibc')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("brotli=$pkgver" 'libbrotlicommon.so' 'libbrotlidec.so' 'libbrotlienc.so')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('brotli')
+  :  # 佔位：避免分支被註解後變成空分支
+
+  cd "brotli"
+
+  DESTDIR="$pkgdir" cmake --install "_build"
+  install -Dm644 "LICENSE" -t "$pkgdir/usr/share/licenses/brotli"
+}
+
+package_python-brotli-git() {
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=('glibc' 'python')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("python-brotli=$pkgver")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('python-brotli')
+  :  # 佔位：避免分支被註解後變成空分支
+
+  cd "brotli"
+
+  python \
+    -m installer \
+    --destdir="$pkgdir" \
+    dist/*.whl
+}

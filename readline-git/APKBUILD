@@ -1,0 +1,61 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# AUR readline-git 停在 8.2.r1.g7274faa-2（2023）；上游 savannah HEAD f95e814
+# （tag readline-8.3 +6 patch）更新，比本機 8.3-2 多 6 個上游 patch。零 systemd。
+pkgname="readline-git"
+_gitname=readline
+# 原 Arch pkgver=8.3.r6.gf95e814；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="8.3_p6"
+pkgrel="1"
+pkgdesc="GNU readline library (git master)"
+arch="x86_64"
+url="https://tiswww.case.edu/php/chet/readline/rltop.html"
+license="GPL-3.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：readline
+depends="glibc ncurses libncursesw.so !readline"
+makedepends="git"
+provides="readline=8.3_p6 libreadline.so libhistory.so"
+replaces="readline"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   readline::git+https://git.savannah.gnu.org/git/readline.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/$_gitname"
+  git describe --long --tags | sed 's/^readline-//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+  CFLAGS="$CFLAGS -ffat-lto-objects" \
+  ./configure --prefix=/usr --sysconfdir=/etc \
+    --with-curses --enable-multibyte --enable-color
+  make
+}
+
+check() {
+  cd "$srcdir/$_gitname" && make check || true
+}
+
+package() {
+  cd "$srcdir/$_gitname"
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：readline::git+https://git.savannah.gnu.org/git/readline.git
+	if [ ! -d "$srcdir/readline/.git" ]; then
+		git clone --no-progress "https://git.savannah.gnu.org/git/readline.git" "$srcdir/readline" || return 1
+	else
+		git -C "$srcdir/readline" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/readline" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

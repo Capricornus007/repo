@@ -1,0 +1,78 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：twa022 <twa022 at gmail dot com>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：復活自 953a4e5 的剔除清單（Xfce 4.21 鏈）。
+# 原條目用 AUR 的裸名依賴（libxfce4ui/garcon/xfconf…），但 feed 只發 -git 包，
+# 容器裡 target not found。這裡把 Xfce 家族依賴改成對應 -git 包，並把
+# xfce4-dev-tools 改成 xfce4-dev-tools-git；plan 的 -git 依賴門檻會按 DAG
+# 自動跳過尚未發布的層，等前一層進 feed 後下一輪再建。
+# Contributor: Paul Clark <paul500clark at gmail dot com>
+# Contributor: Silvio Knizek <killermoehre@gmx.net>
+# Contributor: Evangelos Foutras <evangelos@foutrelis.com>
+# Contributor: Diego Principe <cdprincipeat gmaildot com>
+# Contributor: Baurzhan Muftakhidinov <baurthefirst@gmail.com>
+# Contributor: Pablo Lezaeta <prflr@gmail.com>
+
+_pkgname=xfce4-session
+pkgname="xfce4-session-git"
+# 原 Arch pkgver=4.21.0+148+g2208cf98；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="4.21.0_p148"
+pkgrel="1"
+pkgdesc="Xfce session manager (git checkout)"
+arch="x86_64 x86 armv7 aarch64"
+url="https://docs.xfce.org/xfce/xfce4-session/start"
+license="GPL-2.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：xfce4-session
+depends="libxfce4ui-git libxfce4windowing-git xfconf-git libsm polkit xorg-iceauth xorg-xinit xorg-xrdb polkit-gnome hicolor-icon-theme gtk-layer-shell !xfce4-session"
+makedepends="git xfce4-dev-tools-git glib2-devel meson wayland-protocols gobject-introspection"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   gnome-keyring: for keyring support when GNOME compatibility is enabled
+#   xfce4-screensaver: for locking screen with xflock4
+#   xscreensaver: for locking screen with xflock4
+#   gnome-screensaver: for locking screen with xflock4
+provides="xfce4-session=4.21.0_p148"
+replaces="xfce-utils"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   xfce4-git
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   xfce4-session::git+https://gitlab.xfce.org/xfce/xfce4-session
+source="xfce-polkit-gnome-authentication-agent-1.desktop"
+sha256sums="74c94c5f7893d714e04ec7d8b8520c978a5748757a0cdcf5128492f09f31b643  xfce-polkit-gnome-authentication-agent-1.desktop"
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "${_pkgname}"
+  git describe --long --tags | sed -r "s:^${_pkgname}.::;s/^v//;s/^xfce-//;s/-/+/g"
+}
+
+build() {
+  local meson_options='-D x11=enabled -D wayland=enabled -D gtk-layer-shell=enabled'
+
+  # arch-meson 是 Arch devtools 命令、Artix 容器沒有；改標准 meson setup 補 Arch 預設。
+  meson setup "${_pkgname}" build \
+    --prefix=/usr --libdir=lib --buildtype=plain \
+    $meson_options
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+
+  # Provide a default PolicyKit Authentication Agent (FS#42569)
+  install -d "${pkgdir}"/etc/xdg/autostart
+  cp "${srcdir}"/xfce-polkit-gnome-authentication-agent-1.desktop \
+    "${pkgdir}"/etc/xdg/autostart/
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：xfce4-session::git+https://gitlab.xfce.org/xfce/xfce4-session
+	if [ ! -d "$srcdir/xfce4-session/.git" ]; then
+		git clone --no-progress "https://gitlab.xfce.org/xfce/xfce4-session" "$srcdir/xfce4-session" || return 1
+	else
+		git -C "$srcdir/xfce4-session" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/xfce4-session" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

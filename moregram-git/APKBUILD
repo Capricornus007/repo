@@ -1,0 +1,103 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+#
+# moregram 桌面端（官方 tdesktop 復刻＋64Gram 功能移植；https://github.com/Capricornus007/moregram）
+# 的 feed 分發包。
+#
+# 命名用 -git（用戶 2026-10-26 裁定：本倉要的是 moregram-git，跟電腦上其它源碼構建包同一套命名，
+# 不要 -bin）：產物一律來自本倉源碼的 CI 構建，不是官方發布的二進位。構建在 moregram 倉自己的 CI（Rocky Linux 8 容器，tdesktop 全量構建，
+# 2 小時級），本包只做「取件＋落地」：
+#   · 上游 CI 的 actions artifact 只留 1 天、下載要 token → feed 夠不着；
+#     linux.yml 加了 release job：構建完成即發 rolling release
+#     `moregram-linux-dev`，asset 名 `moregram-desktop-<版本>.r<距離>.g<sha8>.zip`（覆蓋式更新）。
+#   · 本包 source 指向該 release；版號由 release asset 現算，遵循 AUR VCS 慣例
+#     `7.3.3.r77.g93e3b2a3`。`_pkgver` 保留完整可排序版號，`_commit` 只供 raw URL
+#     精確抓取同一提交的圖標與 desktop 模板。
+#   · 產物只有 tdesktop 主程式（Telegram），沒有安裝包接縫：
+#     /opt 佈局＋/usr/bin 入口＋自寫 .desktop（模板取 lib/xdg/org.telegram.desktop.desktop
+#     同 commit 原件改寫）＋hicolor 圖標（Telegram/Resources/art/icon256@2x.png）。
+#
+# tdesktop 內建 Updater 在 CI 編譯期關閉；本包只接受 pacman 更新，不裝 Updater，
+# 也不讓設定頁連去官方 Telegram beta 更新端點。
+#
+# ⚠️ 版號由 plan 步驅動 ⇒ 本檔在「回推校驗和」排除清單（kind: aur 借道跳過，crave 同型）。
+
+pkgname="moregram-git"
+# epoch=1：擋掉目標機上早期手建包 `71212f86-4`（epoch=0，直接拿 commit hash 當
+# pkgver、pkgrel 被 bump 到 4）。libalpm 比較時該包純數字段 `71212f86` 會壓過本倉
+# 的語意 VCS 版號 `7.3.3.r4194.g7c90812a`，pacman -Syu 因此誤判「本機比較新」而
+# 拒絕升級，等於把上游更新的 commit（7c90812a 11-03 > 71212f86 11-02）卡住。
+# 加 epoch 後 `1:7.3.3.r...` 嚴格大於任何 epoch=0 本機包，且內容確為升級——與
+# make-git / gh-git / flex-git 等同一手法，不是版本回退。plan/rewrite 只改
+# _pkgver 與 pkgrel，不會動到 epoch。
+# Arch 的 epoch=1：abuild/apk 無 epoch 欄位，不參與版本比較。
+epoch="1"
+_pkgver=7.3.3.r4194.g7c90812a
+_commit="${_pkgver##*.g}"
+# 原 Arch pkgver=7.3.3.r4194.g7c90812a；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="7.3.3_p4194"
+pkgrel="1"
+pkgdesc="moregram 桌面端——官方 tdesktop 復刻＋64Gram 功能移植（源碼滾動構建）"
+arch="x86_64"
+url="https://github.com/Capricornus007/moregram"
+license="GPL3"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：telegram-desktop
+depends="cairo fontconfig freetype2 glib2 glibc gtk3 hicolor-icon-theme pango xdg-utils !telegram-desktop"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   libnotify: 桌面通知
+provides="moregram telegram-desktop"
+# 只與「提供 telegram-desktop 的實包」互斥（64gram-desktop-bin 等）；
+# 不把自家的 moregram provides 寫進 conflicts，免得 pacman 的自我提供判斷打架。
+options="!strip"
+source="moregram-desktop-7.3.3.r4194.g7c90812a.zip::https://github.com/Capricornus007/moregram/releases/download/moregram-linux-dev/moregram-desktop-7.3.3.r4194.g7c90812a.zip icon16.png::https://raw.githubusercontent.com/Capricornus007/moregram/7.3.3.r4194.g7c90812a/Telegram/Resources/art/icon16.png icon32.png::https://raw.githubusercontent.com/Capricornus007/moregram/7.3.3.r4194.g7c90812a/Telegram/Resources/art/icon32.png icon48.png::https://raw.githubusercontent.com/Capricornus007/moregram/7.3.3.r4194.g7c90812a/Telegram/Resources/art/icon48.png icon64.png::https://raw.githubusercontent.com/Capricornus007/moregram/7.3.3.r4194.g7c90812a/Telegram/Resources/art/icon64.png icon128.png::https://raw.githubusercontent.com/Capricornus007/moregram/7.3.3.r4194.g7c90812a/Telegram/Resources/art/icon128.png icon256.png::https://raw.githubusercontent.com/Capricornus007/moregram/7.3.3.r4194.g7c90812a/Telegram/Resources/art/icon256.png icon512.png::https://raw.githubusercontent.com/Capricornus007/moregram/7.3.3.r4194.g7c90812a/Telegram/Resources/art/icon512.png moregram.desktop::https://raw.githubusercontent.com/Capricornus007/moregram/7.3.3.r4194.g7c90812a/lib/xdg/io.github.capricornus007.moregram.desktop"
+sha256sums="SKIP  moregram-desktop-7.3.3.r4194.g7c90812a.zip
+SKIP  icon16.png
+SKIP  icon32.png
+SKIP  icon48.png
+SKIP  icon64.png
+SKIP  icon128.png
+SKIP  icon256.png
+SKIP  icon512.png
+SKIP  moregram.desktop"
+
+# 上游 zip 裡只有裸主程式 Telegram（Updater 已在編譯期關閉）
+package() {
+    install -d "$pkgdir/opt/moregram"
+    install -Dm755 "$srcdir/artifact/Telegram" "$pkgdir/opt/moregram/Telegram"
+
+    # 由套件接手主實例的桌面／D-Bus 註冊；保留所有 CLI、URI 與 -workdir 參數。
+    install -d "$pkgdir/usr/bin"
+    cat > "$pkgdir/usr/bin/moregram" <<'EOF'
+#!/bin/sh
+export MOREGRAM_PACKAGED=1
+exec /opt/moregram/Telegram "$@"
+EOF
+    chmod 755 "$pkgdir/usr/bin/moregram"
+
+    # desktop ID 與 Gio application ID／D-Bus service 必須相同且為有效的 dotted ID。
+    local _desktop_id=io.github.capricornus007.moregram
+    local _desktop="$pkgdir/usr/share/applications/${_desktop_id}.desktop"
+    install -Dm644 "$srcdir/moregram.desktop" "$_desktop"
+    sed -i -e 's|^Exec=Telegram -- %U$|Exec=/usr/bin/moregram -- %U|' \
+        -e 's|^Exec=Telegram -quit$|Exec=/usr/bin/moregram -quit|' \
+        -e "s|^Icon=org.telegram.desktop$|Icon=${_desktop_id}|" \
+        -e 's|^Name=Telegram$|Name=moregram|' \
+        -e 's|^Name=Quit Telegram$|Name=Quit moregram|' \
+        -e 's|^TryExec=.*|TryExec=/usr/bin/moregram|' \
+        "$_desktop"
+    grep -q '^Exec=/usr/bin/moregram -- %U$' "$_desktop" || {
+        echo "::error::.desktop 改寫沒落地（上游模板鍵名變了？）"
+        return 1
+    }
+
+    install -d "$pkgdir/usr/share/dbus-1/services"
+    printf '[D-BUS Service]\nName=%s\nExec=/usr/bin/moregram\n' "$_desktop_id" \
+        > "$pkgdir/usr/share/dbus-1/services/${_desktop_id}.service"
+
+    # 比照成熟 Telegram fork 包，把每個 hicolor 尺寸各自安裝；不要拿 256 縮放代替。
+    local _size
+    for _size in 16 32 48 64 128 256 512; do
+        install -Dm644 "$srcdir/icon${_size}.png" \
+            "$pkgdir/usr/share/icons/hicolor/${_size}x${_size}/apps/${_desktop_id}.png"
+    done
+}

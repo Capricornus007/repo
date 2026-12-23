@@ -1,0 +1,71 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Arch Linux (adapted to -git head by MLFS automated build)
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-30：GNU sed git main 尖端，取代 stable sed。
+pkgname="sed-git"
+# 原 Arch pkgver=4.10.r0.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="4.10_p0"
+pkgrel="1"
+pkgdesc="GNU stream editor (git head)"
+arch="x86_64"
+url="https://www.gnu.org/software/sed/"
+license="GPL-3.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：sed
+depends="glibc acl attr !sed"
+makedepends="git wget gettext"
+checkdepends="glibc-locales"
+provides="sed=4.10_p0"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   sed::git+https://git.savannah.gnu.org/git/sed.git#branch=main
+#   gnulib::git+https://git.savannah.gnu.org/git/gnulib.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd sed
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=4.10
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：sed::git+https://git.savannah.gnu.org/git/sed.git#branch=main
+	if [ ! -d "$srcdir/sed/.git" ]; then
+		git clone --no-progress "https://git.savannah.gnu.org/git/sed.git" "$srcdir/sed" || return 1
+	else
+		git -C "$srcdir/sed" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/sed" checkout -q "main" || return 1
+	# 原 source：gnulib::git+https://git.savannah.gnu.org/git/gnulib.git
+	if [ ! -d "$srcdir/gnulib/.git" ]; then
+		git clone --no-progress "https://git.savannah.gnu.org/git/gnulib.git" "$srcdir/gnulib" || return 1
+	else
+		git -C "$srcdir/gnulib" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/gnulib" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd sed
+  git submodule init
+  git config submodule.gnulib.url "${srcdir}/gnulib"
+  git -c protocol.file.allow=always submodule update
+  ./bootstrap --skip-po
+}
+
+build() {
+  cd sed
+  ./configure --prefix=/usr
+  make
+}
+
+check() {
+  cd sed
+  make check
+}
+
+package() {
+  cd sed
+  make DESTDIR="${pkgdir}" install
+}

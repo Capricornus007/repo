@@ -1,0 +1,75 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：asyync1024 <asyync1024 at proton dot me>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+
+pkgname="llvm-bolt-git"
+# 原 Arch pkgver=23.0.0_r586403.734f73894151；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="23.0.0_p586403"
+pkgrel="1"
+pkgdesc="A post-link optimizer developed to speed up large applications"
+url="https://github.com/llvm/llvm-project/tree/main/bolt"
+license="Apache-2.0 WITH LLVM-exception"
+arch="x86_64"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：llvm-bolt
+depends="glibc libgcc libstdc++ zlib zstd !llvm-bolt"
+# 原 git+ source 需要在 prepare() 裡 git clone，已補 makedepends=git
+makedepends="clang cmake lld llvm llvm-libs ninja python git"
+provides="llvm-bolt"
+options="!dbg"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/llvm/llvm-project.git
+source=""
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+    cd llvm-project/cmake/Modules
+
+    # This will almost match the output of `llvm-config --version` when the
+    # LLVM_APPEND_VC_REV cmake flag is turned on. The only difference is
+    # dash being replaced with underscore because of Pacman requirements.
+    local _pkgver=$(awk -F 'MAJOR |MINOR |PATCH |)' \
+            'BEGIN { ORS="." ; i=0 } \
+             /set\(LLVM_VERSION_/ { print $2 ; i++ ; if (i==2) ORS="" } \
+             END { print "\n" }' \
+             LLVMVersion.cmake)_r$(git rev-list --count HEAD).$(git rev-parse --short HEAD)
+    echo "$_pkgver"
+}
+
+build() {
+  # 六最 CPU 優化；!lto 已廢除（2026-11-23 用戶鐵律：無豁免，實測 LTO 是否爆 360min）
+  # 屬上游正當判斷非擅自降旗標），其餘 znver3/O3 照給。
+  # 六最 CFLAGS 內聯（CI 容器無本機 profile.d）
+  export CFLAGS="${CFLAGS:-} -march=znver3 -mtune=znver3 -O3 -pipe -fno-plt"
+  export CXXFLAGS="${CFLAGS}"
+  local _cmake_options='-G Ninja -S llvm-project/llvm -B build -W no-author -D CMAKE_BUILD_TYPE=Release -D CMAKE_INSTALL_PREFIX=/usr -D LLVM_EXTERNAL_LIT=/usr/bin/lit -D LLVM_ENABLE_PROJECTS=bolt -D CMAKE_C_COMPILER=clang -D CMAKE_CXX_COMPILER=clang++ -D LLVM_USE_LINKER=lld -D LLVM_INSTALL_UTILS=ON -D BUILD_SHARED_LIBS=OFF -D LLVM_LINK_LLVM_DYLIB=OFF -D LLVM_TARGETS_TO_BUILD=X86;AArch64'
+  cmake $_cmake_options
+  ninja -C build bolt
+}
+
+# FIXME: Fix tests.
+#check() {
+#  ninja -C build check-bolt
+#}
+
+package() {
+  DESTDIR="$pkgdir" ninja -C build install-bolt
+  install -Dm644 "$srcdir/llvm-project/LICENSE.TXT" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+# vim: sw=2 ts=2 et:
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/llvm/llvm-project.git
+	if [ ! -d "$srcdir/llvm-project/.git" ]; then
+		git clone --no-progress "https://github.com/llvm/llvm-project.git" "$srcdir/llvm-project" || return 1
+	else
+		git -C "$srcdir/llvm-project" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/llvm-project" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

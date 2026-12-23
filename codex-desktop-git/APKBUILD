@@ -1,0 +1,137 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <contact@capricornus007.com>
+# Adapted from AUR: https://aur.archlinux.org/packages/codex-desktop-git
+
+# Built from a rolling main branch, since upstream publishes neither releases
+# nor tags.
+#
+# pkgver carries the ChatGPT app version on its own, and is the value Renovate
+# bumps. A pkgver() alone would not be enough: it only ever runs when somebody
+# rebuilds, so an installed copy is never told a newer app exists. Bumping this
+# line is what publishes an AUR revision that helpers surface to users, while
+# pkgver() below still stamps each build with what it actually produced.
+pkgname="codex-desktop-git"
+# 原 Arch pkgver=26.903.71938.r2110.g787dbd51；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="26.903.71938_p2110"
+pkgrel="1"
+pkgdesc="Unofficial ChatGPT desktop repackaged from OpenAI's official Linux build (ilysenko/codex-desktop-linux)"
+arch="x86_64"
+url="https://github.com/ilysenko/codex-desktop-linux"
+# MIT covers the Linux repackaging. The app payload install.sh downloads is
+# OpenAI's official Linux package, fetched from their signed APT repository
+# rather than redistributed here, and is not covered by that MIT grant.
+license="MIT LicenseRef-OpenAI-Terms"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：codex-desktop codex-desktop-linux openai-codex-desktop
+depends="bash xdg-utils hicolor-icon-theme alsa-lib at-spi2-core cairo dbus expat gcc-libs gdk-pixbuf2 glib2 glibc gtk3 libcups libdrm libglvnd libnotify libusb libx11 libxcb libxcomposite libxdamage libxext libxfixes libxkbcommon libxrandr mesa nspr nss pango systemd-libs xz !codex-desktop !codex-desktop-linux !openai-codex-desktop"
+makedepends="git curl dpkg gnupg nodejs npm python"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   git: project source control integration
+#   pulseaudio: audio integration
+#   apparmor: confine the ChatGPT binary with the shipped profile
+# codex-desktop is upstream's own identity for the app: /opt/codex-desktop, the
+# Electron WM_CLASS, the ~/.config/codex-desktop settings directory, and the name
+# its deb, rpm and pacman packages all use.
+#
+# The other two are separate AUR packagings of the same app that cannot be
+# co-installed. codex-desktop-linux builds from a soft-fork into the same paths.
+# openai-codex-desktop repackages the macOS archive and owns /usr/bin/codex-desktop
+# as well, but declares no provides, so the name has to be listed explicitly.
+# Listing it also covers chatgpt-desktop-bin, which provides and replaces it.
+provides="codex-desktop"
+options="!dbg !strip"
+# Arch 的 install 檔 codex-desktop-git.install 已轉成 apk install scripts：
+#   post_install() -> codex-desktop-git.post-install post_upgrade() -> codex-desktop-git.post-upgrade pre_remove() -> codex-desktop-git.pre-deinstall
+install="codex-desktop-git.post-install codex-desktop-git.post-upgrade codex-desktop-git.pre-deinstall"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   codex-desktop-git::git+https://github.com/ilysenko/codex-desktop-linux.git
+source="LicenseRef-OpenAI-Terms"
+sha256sums="7abd10bce8b40b17ff0902c0fa0750fcea831fd5afe67f8b4c02e4aeb8505ed3  LicenseRef-OpenAI-Terms"
+
+# The conversion runs in prepare() rather than build() so that pkgver() can read
+# the version out of its result: makepkg runs prepare() before pkgver(), and
+# build() only after it.
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：codex-desktop-git::git+https://github.com/ilysenko/codex-desktop-linux.git
+	if [ ! -d "$srcdir/codex-desktop-git/.git" ]; then
+		git clone --no-progress "https://github.com/ilysenko/codex-desktop-linux.git" "$srcdir/codex-desktop-git" || return 1
+	else
+		git -C "$srcdir/codex-desktop-git" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/codex-desktop-git" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+    cd "$pkgname"
+
+    # install.sh fetches OpenAI's official Linux deb from their signed APT
+    # repository, verifies it, and stages the patched app tree here.
+    export CODEX_INSTALL_DIR="$srcdir/codex-app"
+
+    ./install.sh
+}
+
+# Reports the version of the app that was actually built, from the deb Version
+# install.sh recorded for the official Linux package it downloaded.
+#
+# Deliberately does not derive from $pkgver: makepkg rewrites the pkgver= line
+# with whatever this returns, so appending to the previous value would compound
+# the .rN.gSHA suffix on every rebuild. The pkgver= line above stays the ChatGPT
+# app version alone, which is what Renovate bumps and what reaches users as an
+# AUR revision; makepkg's rewrite preserves its trailing annotation.
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+    local _appver
+    _appver=$(python -c '
+import json, sys
+version = json.load(open(sys.argv[1]))["upstreamLinuxPackage"]["version"]
+if not version:
+    raise SystemExit("build-info.json recorded no upstreamLinuxPackage.version")
+print(version)
+' "$srcdir/codex-app/.codex-linux/build-info.json")
+
+    cd "$pkgname"
+
+    printf '%s.r%s.g%s' \
+        "$_appver" \
+        "$(git rev-list --count HEAD)" \
+        "$(git rev-parse --short=8 HEAD)"
+}
+
+package() {
+    # Subshell: package-common.sh defines its own error(), which would otherwise
+    # shadow makepkg's for the rest of the build.
+    (
+        cd "$srcdir/$pkgname"
+
+        export REPO_DIR="$PWD"
+        export APP_DIR="$srcdir/codex-app"
+        export PACKAGE_NAME='codex-desktop'
+        export DESKTOP_TEMPLATE="$REPO_DIR/packaging/linux/codex-desktop.desktop"
+        # pacman owns updates here, so codex-update-manager, its systemd user
+        # service and its polkit action are all left out of the payload.
+        export PACKAGE_WITH_UPDATER=0
+
+        # Upstream's own staging library. scripts/build-pacman.sh cannot be
+        # called directly because it runs makepkg itself, but the PKGBUILD it
+        # renders does nothing beyond copying this staging tree into pkgdir.
+        . scripts/lib/package-common.sh
+        ICON_SOURCE="$(resolve_package_icon_source)"
+
+        stage_common_package_files "$pkgdir"
+        write_launcher_stub "$pkgdir"
+        stage_linux_feature_package_resources "$pkgdir" pacman
+        run_linux_feature_package_hooks "$pkgdir" pacman
+        normalize_package_payload_permissions "$pkgdir"
+        restore_linux_feature_payload_permissions "$pkgdir"
+        restore_linux_feature_package_resource_permissions "$pkgdir" pacman
+    )
+
+    install -Dm644 "$srcdir/$pkgname/LICENSE" \
+        "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+
+    # Every non-common licence identifier needs a file under
+    # /usr/share/licenses. OpenAI publishes no redistributable licence text to
+    # ship for theirs, so the identifier is backed by this notice.
+    install -Dm644 "$srcdir/LicenseRef-OpenAI-Terms" \
+        "$pkgdir/usr/share/licenses/$pkgname/LicenseRef-OpenAI-Terms"
+}

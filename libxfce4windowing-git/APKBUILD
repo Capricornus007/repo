@@ -1,0 +1,63 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：twa022 <twa022 at gmail dot com>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：復活自 953a4e5 的剔除清單（Xfce 4.21 鏈）。
+# 原條目用 AUR 的裸名依賴（libxfce4ui/garcon/xfconf…），但 feed 只發 -git 包，
+# 容器裡 target not found。這裡把 Xfce 家族依賴改成對應 -git 包，並把
+# xfce4-dev-tools 改成 xfce4-dev-tools-git；plan 的 -git 依賴門檻會按 DAG
+# 自動跳過尚未發布的層，等前一層進 feed 後下一輪再建。
+
+_pkgname=libxfce4windowing
+pkgname="libxfce4windowing-git"
+# 原 Arch pkgver=4.20.7+5+gbb42c8a；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="4.20.7_p5"
+pkgrel="1"
+pkgdesc="Windowing concept abstraction library for X11 and Wayland (git checkout)"
+arch="x86 x86_64 armv7 aarch64"
+url="https://docs.xfce.org/xfce/libxfce4windowing/start"
+license="GPL-2.0-or-later"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   xfce4-git
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：libxfce4windowing
+depends="libwnck3 wayland libdisplay-info !libxfce4windowing"
+makedepends="gtk-doc gobject-introspection xfce4-dev-tools-git git wayland-protocols wlr-protocols vala meson"
+provides="libxfce4windowing=4.20.7_p5"
+replaces="libxfce4windowing"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   libxfce4windowing::git+https://gitlab.xfce.org/xfce/libxfce4windowing
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "${_pkgname}"
+  git describe --long --tags | sed -r "s:^${_pkgname}.::;s/^v//;s/^xfce-//;s/-/+/g"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：libxfce4windowing::git+https://gitlab.xfce.org/xfce/libxfce4windowing
+	if [ ! -d "$srcdir/libxfce4windowing/.git" ]; then
+		git clone --no-progress "https://gitlab.xfce.org/xfce/libxfce4windowing" "$srcdir/libxfce4windowing" || return 1
+	else
+		git -C "$srcdir/libxfce4windowing" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/libxfce4windowing" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd ${_pkgname}
+  
+  git submodule init
+  git submodule update
+}
+
+build() {
+  local meson_options='-D x11=enabled -D wayland=enabled -D gtk-doc=true -D introspection=true -D vala=enabled -D tests=false'
+
+  arch-meson "${_pkgname}" build $meson_options
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

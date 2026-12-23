@@ -1,0 +1,64 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 本倉 in-tree 維護版（2026-11-04）。
+# 為什麼不直接用 AUR那份：AUR dunst-git 的 depends=('systemd' ...)——
+#   CI 的「Artix 血緣守門」檢查（build-packages.yml 白名單段）會攔：
+#   「產物聲明了 systemd／systemd-libs 卻不在白名單」。
+#   dunst 本體根本不需要 systemd：官方 Arch 倉（extra/dunst）的 depends
+#   就沒有 systemd，AUR 那行是抄了 dunst 對 systemd unit 的可選關係。
+#   目標機是 Artix + OpenRC，聲明 systemd 只會讓 pacman 在目標機拉
+#   「假 systemd 殼包」（artix-archlinux-support），純多餘。
+# 其餘與 AUR 版逐字一致（含 backup/ provides/ conflicts/ optdepends）。
+
+pkgname="dunst-git"
+_pkgname=dunst
+# 原 Arch pkgver=1.9.0.r3.g1ef38e5；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.9.0_p3"
+pkgrel="1"
+pkgdesc="A highly configurable and lightweight notification daemon"
+arch="x86 x86_64 armv7"
+url="https://dunst-project.org/"
+license="BSD"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：dunst
+depends="gdk-pixbuf2 pango libxss libxinerama libxrandr wayland !dunst"
+makedepends="git wayland-protocols libnotify"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   libnotify: dunstify
+#   xdg-utils: xdg-open
+provides="dunst notification-daemon"
+# Arch 的 backup（abuild/apk 無此欄位，原樣記錄）：
+#   etc/xdg/dunst/dunstrc
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/dunst-project/dunst.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$_pkgname"
+  git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  cd "${_pkgname}"
+  make PREFIX=/usr SYSCONFDIR=/etc/xdg
+}
+
+package() {
+  cd "${_pkgname}"
+  make DESTDIR="${pkgdir}" PREFIX=/usr SYSCONFDIR=/etc/xdg install
+  install -Dm644 LICENSE -t "${pkgdir}"/usr/share/licenses/${pkgname}
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/dunst-project/dunst.git
+	if [ ! -d "$srcdir/dunst/.git" ]; then
+		git clone --no-progress "https://github.com/dunst-project/dunst.git" "$srcdir/dunst" || return 1
+	else
+		git -C "$srcdir/dunst" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/dunst" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

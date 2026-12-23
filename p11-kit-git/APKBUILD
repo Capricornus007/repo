@@ -1,0 +1,139 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Pellegrino Prevete <pellegrinoprevete@gmail.com>
+# 倉內 override（2026-11-02）：AUR 版有兩個在 Artix 上必炸的依賴宣告，
+# 本機 pacman -Sp 乾跑實測「無法滿足依賴關係」，也就是 CI 綠但根本裝不上：
+#   1) depends=("lib${_pkgbase}=${pkgver}-${pkgrel}") —— split 出去的
+#      libp11-kit-git 只 provides 不帶版本的 "libp11-kit"，版本化依賴永遠不成立；
+#      而且把 pkgrel 也寫進依賴，就算 provides 帶 $pkgver 也對不上。
+#      → 依賴改成 libp11-kit=${pkgver}，並讓 lib split 的 provides 帶上版本。
+#   2) depends 裡的 libsystemd.so —— 實測整包沒有任何檔案 NEEDED libsystemd.so.0
+#      （objdump 全掃為空），純粹是 AUR 照 Arch 環境照抄的宣告；
+#      Artix 沒有這顆 soname → 直接刪掉這條。
+
+# Contributor: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+# Contributor: Ionut Biru <ibiru@archlinux.org>
+# Contributor: Marcell Meszaros (MarsSeed) <marcell.meszaros@runbox.eu>
+
+_base="p11"
+_pkgbase="${_base}-kit"
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="p11-kit-git"
+# 原 pkgname 陣列：p11-kit-git libp11-kit-git
+pkgname="p11-kit-git"
+subpackages="libp11-kit-git:package_libp11-kit-git"
+# 原 Arch pkgver=0.26.5+27+ge5ee541；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.26.5_p27"
+pkgrel="1"
+pkgdesc="Loads and enumerates PKCS#11 modules"
+_ns="${_base}-glue"
+url="https://p11-glue.freedesktop.org"
+arch="x86_64"
+license="BSD"
+# 原 git+ source 需要在 prepare() 裡 git clone，已補 makedepends=git
+makedepends="gtk-doc meson libtasn1 libffi systemd bash-completion git"
+_repo_url="https://github.com/${_ns}/${_pkgbase}"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/p11-glue/p11-kit
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "${_pkgbase}"
+  git describe --tags | sed 's/-/+/g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/p11-glue/p11-kit
+	if [ ! -d "$srcdir/p11-kit/.git" ]; then
+		git clone --no-progress "https://github.com/p11-glue/p11-kit" "$srcdir/p11-kit" || return 1
+	else
+		git -C "$srcdir/p11-kit" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/p11-kit" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "${_pkgbase}"
+}
+
+build() {
+  local _etc_ts="/etc/ca-certificates/trust-source"
+  local _share_ts="/usr/share/ca-certificates/trust-source"
+
+  # 2026-11-02 三處修正：
+  # 1) AUR 原文變數名打錯（宣告 _etc_ts/_share_ts，下面卻用 _etc_tp/_share_tp）
+  #    → trust_paths 實際傳進去是「:」，等於把信任路徑清空。這裡用對的名字。
+  # 2) meson 的 dependency('systemd', required: get_option('systemd')) 在
+  #    arch-meson 的 --auto-features=enabled 下變成「必須有」，Artix 沒有
+  #    systemd 的 .pc → configure 直接紅（本機 makepkg 實測）。關掉即可，
+  #    Artix 也不裝 systemd user unit。
+  arch-meson "${_pkgbase}" build \
+    -D gtk_doc=true \
+    -D man=true \
+    -D systemd=disabled \
+    -D trust_paths="${_etc_ts}:${_share_ts}"
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs
+}
+
+_pick() {
+  local p="$1" f d; shift
+  for f; do
+    d="$srcdir/$p/${f#$pkgdir/}"
+    mkdir -p "$(dirname "$d")"
+    mv "$f" "$d"
+    rmdir -p --ignore-fail-on-non-empty "$(dirname "$f")"
+  done
+}
+
+# 原 package_p11-kit-git() -> package()（abuild 主套件的 split 函式必須叫 package）
+package() {
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=("lib${_pkgbase}"
+#            coreutils
+#            "lib${_pkgbase}.so")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=("${_pkgbase}")
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("${_pkgbase}=${pkgver}")
+  :  # 佔位：避免分支被註解後變成空分支
+  # 2026-11-02：AUR 的 .install 只做 systemctl --global enable（systemd user unit），
+  # Artix+OpenRC 沒有 systemctl，留著只會在裝機時噴錯；服務由 OpenRC 服務腳本管。
+
+  meson install -C build --destdir "${pkgdir}"
+  ln -srf "${pkgdir}/usr/bin/update-ca-trust" \
+          "${pkgdir}/usr/lib/${_pkgbase}/trust-extract-compat"
+
+  # Split libp11-kit
+  _pick lib "$pkgdir"/usr/include
+  _pick lib "$pkgdir"/usr/lib/{"${_pkgbase}-proxy.so","lib${_pkgbase}."*}
+  _pick lib "$pkgdir"/usr/lib/{pkcs11,pkgconfig}
+  _pick lib "$pkgdir"/usr/share/{locale,"${_pkgbase}"}
+
+  install -Dt "$pkgdir/usr/share/licenses/${_pkgbase}" \
+          -m644 "${_pkgbase}/COPYING"
+}
+
+package_libp11-kit-git() {
+  pkgdesc+=" (library)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(glibc libtasn1 libffi)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=("lib${_pkgbase}")
+  :  # 佔位：避免分支被註解後變成空分支
+  # 實測 SONAME = libp11-kit.so.0（readelf），pacman 的 soname 形式是 libp11-kit.so=0-64。
+  # p11-kit-git 依賴這條；缺它會出現「無法滿足 libp11-kit.so=0-64」。
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("lib${_pkgbase}.so=0-64"
+#             "lib${_pkgbase}.so"
+#             "lib${_pkgbase}.so=${pkgver}"
+#             "lib${_pkgbase}=${pkgver}")
+  :  # 佔位：避免分支被註解後變成空分支
+  mv lib/* "${pkgdir}"
+
+  install -Dt "${pkgdir}/usr/share/licenses/${pkgname}" \
+          -m644 "${_pkgbase}/COPYING"
+}
+
+# vim:set sw=2 et:

@@ -1,0 +1,60 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Felix Yan <felixonmars@archlinux.org>
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Antonio Rojas <arojas@archlinux.org>
+# Contributor: Andrea Scarpino <andrea@archlinux.org>
+
+pkgname="kbreakout-git"
+pkgver="0.0.0"
+pkgrel="1"
+provides="kbreakout=0.0.0"
+pkgdesc="A Breakout-like game"
+url="https://apps.kde.org/kbreakout/"
+arch="x86_64"
+license="GPL-2.0-or-later LGPL-2.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：kbreakout
+depends="glibc kconfig kconfigwidgets kcoreaddons kcrash kdbusaddons ki18n kiconthemes kwidgetsaddons kxmlgui libkdegames libstdc++ qt6-base qt6-declarative !kbreakout"
+# 原 git+ source 需要在 prepare() 裡 git clone，已補 makedepends=git
+makedepends="extra-cmake-modules kdoctools git"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   kde-applications
+#   kde-games
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   kbreakout::git+https://invent.kde.org/games/kbreakout.git
+source=""
+sha256sums=""
+# Arch 的 validpgpkeys（abuild/apk 無此欄位，原樣記錄）：
+#   CA262C6C83DE4D2FB28A332A3A6A4DB839EAA6D7
+#   F23275E4BF10AFC1DF6914A6DBD2CE893E2D1C87
+#   D81C0CB38EB725EF6691C385BB463350D6EF31EF
+
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/kbreakout"
+  git describe --long --tags | sed -E 's/^v//;s/([^-]*-g)/r\1/;s/-/./g'
+}
+
+build() {
+  export CFLAGS="${CFLAGS:-} -march=znver3 -mtune=znver3 -O3 -pipe -fno-plt"
+  export CXXFLAGS="${CFLAGS}"
+  cmake -B build -S kbreakout \
+    -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：kbreakout::git+https://invent.kde.org/games/kbreakout.git
+	if [ ! -d "$srcdir/kbreakout/.git" ]; then
+		git clone --no-progress "https://invent.kde.org/games/kbreakout.git" "$srcdir/kbreakout" || return 1
+	else
+		git -C "$srcdir/kbreakout" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/kbreakout" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

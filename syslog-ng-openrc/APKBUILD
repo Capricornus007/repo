@@ -1,0 +1,21 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 六最搬運 2026-11-25：syslog-ng 的 openrc 服務腳本（腳本自寫，見 syslog-ng.initd）。
+# 用戶拍板 syslog-ng 取代 metalog（要 source→filter→destination 清晰配置語法）。
+pkgname="syslog-ng-openrc"
+pkgver="20261125"
+pkgrel="1"
+pkgdesc="OpenRC init script for syslog-ng (六最自寫，supervise-daemon 監管)"
+arch="all"
+url="https://github.com/syslog-ng/syslog-ng"
+license="GPL-2.0-only"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：metalog-openrc rsyslog-openrc sysklogd-openrc
+depends="syslog-ng-git openrc !metalog-openrc !rsyslog-openrc !sysklogd-openrc"
+# abuild 不允許 provides 包含本套件自己的名字，已移除：syslog-ng-openrc
+provides="logger-openrc"
+source="syslog-ng.initd"
+sha256sums="SKIP  syslog-ng.initd"
+
+package() {
+  install -Dm755 "$srcdir/syslog-ng.initd" "$pkgdir/etc/init.d/syslog-ng"
+}

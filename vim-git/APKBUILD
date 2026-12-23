@@ -1,0 +1,242 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: lilydjwg <lilydjwg@gmail.com>
+# 原 PKGBUILD 沒有頂層 pkgdesc；abuild 需要，以下為轉換器補上的值：
+pkgdesc="Vi Improved, a highly configurable, improved version of the vi text editor with additional scripting support"
+# Lily 組合包：Vim master 與 lilydjwg/vim all 合併，避免 fork 落後上游時降級。
+# 合併使用來源提交時間與固定身分，版本探測和實際構建得到相同內容與版本。
+# split 出 gvim-git／vim-runtime-git／vim-git；GVim 同時提供圖形與命令列 Vim。
+
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="vim-git"
+# 原 pkgname 陣列：gvim-git vim-runtime-git vim-git
+pkgname="vim-git"
+subpackages="gvim-git:package_gvim-git vim-runtime-git:package_vim-runtime-git"
+# 原 Arch pkgver=9.2.1276.r24815.g546f6f4；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="9.2.1276_p24815"
+pkgrel="2"
+arch="x86 x86_64"
+license="VIM"
+url="http://www.vim.org"
+makedepends="gpm gtk3 python ruby gettext wayland pkg-config sed luajit git tar desktop-file-utils libxt"
+_gitname=vim-repo
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   vim-repo::git+https://github.com/vim/vim.git#branch=master
+#   vim-lily::git+https://github.com/lilydjwg/vim.git#branch=all
+source="vimdoc.hook"
+# 原 PKGBUILD 使用 sha1sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums="SKIP  vimdoc.hook"
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：debug strip
+
+_merge_lily_source() {
+  local _lily_tip _stamp _lily_stamp
+  _lily_tip=$(git -C "$srcdir/vim-lily" rev-parse HEAD) || return
+  _stamp=$(git -C "$srcdir/$_gitname" show -s --format=%ct HEAD) || return
+  _lily_stamp=$(git -C "$srcdir/vim-lily" show -s --format=%ct HEAD) || return
+  if [ $((  _lily_stamp > _stamp  )) -ne 0 ]; then _stamp=$_lily_stamp; fi
+  git -C "$srcdir/$_gitname" -c protocol.file.allow=always fetch --quiet --no-tags \
+    "$srcdir/vim-lily" "$_lily_tip" || return
+  GIT_AUTHOR_DATE="@$_stamp +0000" GIT_COMMITTER_DATE="@$_stamp +0000" \
+    git -C "$srcdir/$_gitname" -c commit.gpgsign=false \
+      -c user.name='Package Builder' -c user.email='builder@localhost' \
+      merge --quiet --no-ff -m 'Merge Lily changes into Vim development' "$_lily_tip"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：vim-repo::git+https://github.com/vim/vim.git#branch=master
+	if [ ! -d "$srcdir/vim-repo/.git" ]; then
+		git clone --no-progress "https://github.com/vim/vim.git" "$srcdir/vim-repo" || return 1
+	else
+		git -C "$srcdir/vim-repo" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/vim-repo" checkout -q "master" || return 1
+	# 原 source：vim-lily::git+https://github.com/lilydjwg/vim.git#branch=all
+	if [ ! -d "$srcdir/vim-lily/.git" ]; then
+		git clone --no-progress "https://github.com/lilydjwg/vim.git" "$srcdir/vim-lily" || return 1
+	else
+		git -C "$srcdir/vim-lily" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/vim-lily" checkout -q "all" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  _merge_lily_source
+}
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/$_gitname"
+  local _version
+  _version="$(awk '/^#define VIM_VERSION_(MAJOR|MINOR)\>/ {print $3}' src/version.h | tr '\n' '.')$(sed -n '/ included_patches\[\]/,+3p' src/version.c | sed '/[^,]$/d;s/\s*\|,//g')"
+  printf '%s.r%s.g%s\n' "$_version" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+  cd "$srcdir/$_gitname"
+
+
+  local vim_options='--without-x --with-wayland=no --disable-canberra --disable-gui --disable-xsmp --disable-pixman'
+  local gvim_options='--enable-xsmp --enable-gui=gtk3'
+
+  for name in vim gvim; do
+    local _dir="${srcdir}"/$pkgbase
+    rm -rf "$_dir" "$srcdir/$name-build"
+    mkdir -p "$_dir"
+    git archive HEAD | tar x -C "$_dir"
+
+    pushd $_dir
+    # 修改實際構建副本；在 git archive 之前改來源會被 archive 忽略。
+    sed -i 's|^.*\(#define SYS_.*VIMRC_FILE.*"\) .*$|\1|' src/feature.h
+    sed -i 's|^.*\(#define VIMRC_FILE.*"\) .*$|\1|' src/feature.h
+    STRIP=true ./configure \
+      --prefix=/usr \
+      --localstatedir=/var/lib/vim \
+      --mandir=/usr/share/man \
+      --enable-acl \
+      --enable-cscope \
+      --enable-luainterp=dynamic \
+      --enable-multibyte \
+      --enable-python3interp=dynamic \
+      --enable-rubyinterp=dynamic \
+      --enable-terminal \
+      --with-features=huge \
+      --with-luajit \
+      --disable-icon-cache-update --disable-desktop-database-update \
+      $(eval "echo \$${name}_options") --enable-fail-if-missing \
+      --with-compiledby=百合仙子 --with-modified-by=百合仙子
+
+    msg2 "Building $name..."
+    make -C src auto/pathdef.c
+    sed -i 's/compiled_sys.*/compiled_sys = (char_u *)"次美好的百合森林";/' src/auto/pathdef.c
+    make
+
+    popd
+    mv $_dir "${srcdir}"/$name-build
+  done
+
+}
+
+# 原 package_vim-git() -> package()（abuild 主套件的 split 函式必須叫 package）
+package() {
+  pkgdesc='Vi Improved, a highly configurable, improved version of the vi text editor with additional scripting support'
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=('gpm' 'vim-runtime-git' 'acl')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   optdepends=('luajit' 'ruby' 'python')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('vim' 'gvim' 'vim-minimal')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=(vim xxd vim-minimal vim-plugin-runtime)
+  :  # 佔位：避免分支被註解後變成空分支
+
+  rm -f "${srcdir}"/$pkgbase
+  ln -sr "${srcdir}"/vim-build "${srcdir}"/$pkgbase
+  cd "${srcdir}"/vim-build
+  make -j1 VIMRCLOC=/etc DESTDIR="${pkgdir}" install
+
+  # provided by (n)vi in core
+  rm ${pkgdir}/usr/bin/{ex,view}
+
+  # delete some manpages
+  find ${pkgdir}/usr/share/man -type d -name 'man1' 2>/dev/null | \
+    while read _mandir; do
+    cd ${_mandir}
+    rm -f ex.1 view.1 # provided by (n)vi
+  done
+
+  # Runtime provided by runtime package
+  rm -r "${pkgdir}"/usr/share/vim
+
+  # license
+  install -Dm644 "${srcdir}"/vim-repo/runtime/doc/uganda.txt \
+    "${pkgdir}"/usr/share/licenses/${pkgname}/license.txt
+}
+
+package_gvim-git() {
+  pkgdesc='Vi Improved, a highly configurable, improved version of the vi text editor (with advanced features, such as a GUI) with additional scripting support'
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=('gpm' 'gtk3' 'vim-runtime-git' 'desktop-file-utils' 'libxt' 'wayland' 'libwayland-client.so')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   optdepends=('luajit' 'ruby' 'python')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('vim' 'gvim' 'vim-minimal')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=(vim xxd vim-minimal vim-plugin-runtime)
+  :  # 佔位：避免分支被註解後變成空分支
+
+  rm -f "${srcdir}"/$pkgbase
+  ln -sr "${srcdir}"/gvim-build "${srcdir}"/$pkgbase
+  cd "${srcdir}"/gvim-build
+  make -j1 VIMRCLOC=/etc DESTDIR="${pkgdir}" install
+
+  # provided by (n)vi in core
+  rm ${pkgdir}/usr/bin/{ex,view}
+
+  mv ${pkgdir}/usr/bin/{vim,gvim}
+  ln -s gvim ${pkgdir}/usr/bin/vim
+
+  # delete some manpages
+  find ${pkgdir}/usr/share/man -type d -name 'man1' 2>/dev/null | \
+    while read _mandir; do
+    cd ${_mandir}
+    rm -f ex.1 view.1 # provided by (n)vi
+  done
+
+  # Move the runtime for later packaging
+  mv "${pkgdir}"/usr/share/vim "${srcdir}"/runtime-install
+
+  # freedesktop links
+  install -Dm644 "${srcdir}"/vim-repo/runtime/vim.desktop "${pkgdir}"/usr/share/applications/vim.desktop
+  install -Dm644 "${srcdir}"/vim-repo/runtime/gvim.desktop "${pkgdir}"/usr/share/applications/gvim.desktop
+  install -Dm644 "${srcdir}"/vim-repo/runtime/vim48x48.png "${pkgdir}"/usr/share/pixmaps/gvim.png
+
+  # license
+  install -Dm644 "${srcdir}"/vim-repo/runtime/doc/uganda.txt \
+    "${pkgdir}"/usr/share/licenses/${pkgname}/license.txt
+}
+
+package_vim-runtime-git() {
+  _versiondir="vim$(echo "$pkgver" | awk -F. '{print $1$2}')"
+  if [ ! -d "${srcdir}"/runtime-install ]; then
+    package_gvim-git
+    rm -rf "$pkgdir"
+  fi
+
+  # set variables late
+  pkgdesc='Runtime for vim and gvim'
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   arch=('any')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=('vim-runtime')
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=("vim-runtime=${pkgver}-${pkgrel}")
+  :  # 佔位：避免分支被註解後變成空分支
+  # reset
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=()
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   optdepends=()
+  :  # 佔位：避免分支被註解後變成空分支
+
+  # Install the runtime split from gvim
+  install -dm755 "${pkgdir}"/usr/share
+  mv "${srcdir}"/runtime-install "${pkgdir}"/usr/share/vim
+
+  # Don't forget logtalk.dict
+  install -Dm644 "${srcdir}"/gvim-build/runtime/ftplugin/logtalk.dict \
+    "${pkgdir}"/usr/share/vim/${_versiondir}/ftplugin/logtalk.dict
+
+  # fix FS#17216
+  sed -i 's|messages,/var|messages,/var/log/messages.log,/var|' \
+    "${pkgdir}"/usr/share/vim/${_versiondir}/filetype.vim
+
+  # license
+  install -dm755 "${pkgdir}"/usr/share/licenses/vim-runtime
+  ln -s /usr/share/vim/${_versiondir}/doc/uganda.txt \
+    "${pkgdir}"/usr/share/licenses/vim-runtime/license.txt
+
+  # The official package puts it in vim-runtime so we have to do the same to avoid conflicts
+  install -Dm644 "${srcdir}"/vimdoc.hook "${pkgdir}"/usr/share/libalpm/hooks/vimdoc.hook
+
+  # why there are two versions of them??
+  cp -lf "${pkgdir}"/usr/share/vim/vim*/lang/zh_CN.UTF-8/LC_MESSAGES/vim.mo "${pkgdir}"/usr/share/vim/vim*/lang/zh_CN/LC_MESSAGES/vim.mo
+}
+
+# vim:set sw=2 sts=2 et ft=sh:

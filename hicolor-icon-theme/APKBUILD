@@ -1,0 +1,22 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：MLFS automated build
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-30：hicolor-icon-theme in-tree 化。AUR 上同名配方已被移除，且它純粹是
+# 一個 index.theme 資料包（官方 upstream 只有 tarball，沒有 configure）——舊
+# PKGBUILD 的 ./configure 呼叫必然 No such file（CI job log 實錘）。
+# 這裡直接裝 index.theme，六最由 CI 注入（資料包無需編譯）。
+pkgname="hicolor-icon-theme"
+pkgver="0.18"
+pkgrel="1"
+pkgdesc="Hicolor icon theme (fallback theme for freedesktop icons)"
+arch="all"
+url="https://www.freedesktop.org/wiki/IconThemes/"
+license="GPL-2.0-only"
+source="hicolor-icon-theme-0.18.tar.xz::https://icon-theme.freedesktop.org/releases/hicolor-icon-theme-0.18.tar.xz"
+sha256sums="SKIP  hicolor-icon-theme-0.18.tar.xz"
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  install -d "${pkgdir}/usr/share/icons/hicolor"
+  install -m644 index.theme "${pkgdir}/usr/share/icons/hicolor/index.theme"
+}

@@ -1,0 +1,38 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <contact@capricornus007.com>
+# Adapted from AUR: https://aur.archlinux.org/packages/android-apktool-bin
+# Contributor: bemxio <bemxiov at protonmail dot com>
+# Contributor: Joseph Brains <jnbrains at gmail dot com>
+
+_pkgname=android-apktool
+pkgname="android-apktool-bin"
+
+pkgdesc="A tool for reverse engineering Android .apk files"
+
+pkgver="3.0.3"
+pkgrel="1"
+
+arch="all"
+
+url="https://apktool.org"
+license="Apache-2.0"
+
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：android-apktool android-apktool-git
+depends="java-runtime>=8 !android-apktool !android-apktool-git"
+
+provides="android-apktool"
+
+source="https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_3.0.3.jar apktool"
+sha256sums="dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423  apktool_3.0.3.jar
+48a5c9d664c88c8beac4a85461e84437d104a42dac6334322a3bafca12b63bae  apktool"
+
+# Arch 的 noextract（abuild/apk 無此欄位，原樣記錄）：
+#   apktool_3.0.3.jar
+
+package() {
+  # copy the main .jar file
+  install -Dm644 "apktool_${pkgver}.jar" "${pkgdir}/usr/share/java/${_pkgname}/apktool.jar"
+
+  # copy the executable script
+  install -Dm755 apktool "${pkgdir}/usr/bin/apktool"
+}

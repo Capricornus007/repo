@@ -1,0 +1,55 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Felix Yan <felixonmars@archlinux.org>
+# $Id: PKGBUILD 226039 2017-04-27 13:52:30Z felixonmars $
+# Contributor: csslayer <wengxt AT gmail com>
+
+_pkgname=fcitx5-chinese-addons
+pkgname="fcitx5-chinese-addons-git"
+# 原 Arch pkgver=5.1.4.r12.g4208c4f；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="5.1.4_p12"
+pkgrel="2"
+pkgdesc="Addons related to Chinese, including IME previous bundled inside fcitx4"
+arch="x86 x86_64"
+url="https://github.com/fcitx/fcitx5-chinese-addons"
+license="GPL"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：fcitx5-chinese-addons
+depends="curl libime-git qt6-webengine fcitx5-qt6-git opencc !fcitx5-chinese-addons"
+makedepends="boost extra-cmake-modules git fcitx5-lua-git ninja fmt nlohmann-json"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   fcitx5-lua-git: Lua and imeapi support from pinyin
+provides="fcitx5-chinese-addons"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/fcitx/fcitx5-chinese-addons.git
+source=""
+sha512sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd fcitx5-chinese-addons
+  git describe --long | sed 's/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build(){
+  cd fcitx5-chinese-addons
+
+  cmake -GNinja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=/usr/lib -DUSE_WEBKIT=off .
+  ninja
+}
+
+package() {
+  cd fcitx5-chinese-addons
+  DESTDIR="$pkgdir" ninja install
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/fcitx/fcitx5-chinese-addons.git
+	if [ ! -d "$srcdir/fcitx5-chinese-addons/.git" ]; then
+		git clone --no-progress "https://github.com/fcitx/fcitx5-chinese-addons.git" "$srcdir/fcitx5-chinese-addons" || return 1
+	else
+		git -C "$srcdir/fcitx5-chinese-addons" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/fcitx5-chinese-addons" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,85 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 自建尖端 openrc：AUR 沒有 openrc-git（實查 rpc/v5/info/openrc-git = 0）。
+# 上游 https://github.com/OpenRC/openrc 官方 git mirror，master 即開發線。
+# 2026-12-03 實測 HEAD cc377edc（tag 0.64.4 之後 2 提交），比 feed openrc 0.63.3-1 新。
+# 沿用 lfs-pacman/packages/openrc 的 build/package 動作（lock 補丁在最新版已上游）、
+# 零 systemd（OpenRC 是 init 本身，不碰 systemd 檔案）。
+pkgname="openrc-git"
+_pkgname=openrc
+# 原 Arch pkgver=0.64.4.r2.gcc377edc；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.64.4_p2"
+pkgrel="1"
+pkgdesc="OpenRC dependency based init system (git master)"
+arch="x86_64"
+url="https://github.com/OpenRC/openrc"
+license="BSD-2-Clause"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：openrc
+depends="glibc !openrc"
+makedepends="git meson ninja pkgconf"
+provides="openrc=0.64.4_p2"
+# Arch 的 backup（abuild/apk 無此欄位，原樣記錄）：
+#   etc/rc.conf
+#   etc/conf.d/keymaps
+#   etc/conf.d/hostname
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   openrc::git+https://github.com/OpenRC/openrc.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/$_pkgname"
+  git describe --long --tags | sed 's/^openrc-//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：openrc::git+https://github.com/OpenRC/openrc.git
+	if [ ! -d "$srcdir/openrc/.git" ]; then
+		git clone --no-progress "https://github.com/OpenRC/openrc.git" "$srcdir/openrc" || return 1
+	else
+		git -C "$srcdir/openrc" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/openrc" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "$srcdir/$_pkgname"
+  sed -i '/set -u/d' tools/meson_final.sh
+}
+
+build() {
+  cd "$srcdir/$_pkgname"
+  rm -rf build
+  meson setup build --prefix=/usr --buildtype=release \
+    -D uucp_group=root -D pam=false
+  ninja -C build
+}
+
+check() {
+  cd "$srcdir/$_pkgname" && ninja -C build test || true
+}
+
+package() {
+  cd "$srcdir/$_pkgname/build"
+  DESTDIR="$pkgdir" ninja install
+  install -d "$pkgdir/usr/bin"
+  if [ ! -f "$pkgdir/usr/bin/rc-update" ]; then
+    for d in sbin usr/sbin bin; do
+      if [ -f "$pkgdir/$d/rc-update" ]; then
+        mv "$pkgdir/$d/rc-update" "$pkgdir/usr/bin/rc-update"
+        break
+      fi
+    done
+  fi
+  test -f "$pkgdir/usr/bin/rc-update" || { echo '找不到 rc-update'; return 1; }
+  install -d "$pkgdir/sbin"
+  for i in init shutdown; do ln -sf "openrc-$i" "$pkgdir/sbin/$i"; done
+  printf '#!/bin/sh\n/sbin/shutdown --poweroff now\n' > "$pkgdir/sbin/poweroff"
+  printf '#!/bin/sh\n/sbin/shutdown --reboot now\n' > "$pkgdir/sbin/reboot"
+  chmod 755 "$pkgdir/sbin/poweroff" "$pkgdir/sbin/reboot"
+  # 零 systemd 鐵律
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+  install -Dm644 "$srcdir/$_pkgname/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

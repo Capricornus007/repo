@@ -1,0 +1,69 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：twa022 <twa022 at gmail dot com>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：復活自 953a4e5 的剔除清單（Xfce 4.21 鏈）。
+# 原條目用 AUR 的裸名依賴（libxfce4ui/garcon/xfconf…），但 feed 只發 -git 包，
+# 容器裡 target not found。這裡把 Xfce 家族依賴改成對應 -git 包，並把
+# xfce4-dev-tools 改成 xfce4-dev-tools-git；plan 的 -git 依賴門檻會按 DAG
+# 自動跳過尚未發布的層，等前一層進 feed 後下一輪再建。
+
+_pkgname=xfdesktop
+pkgname="xfdesktop-git"
+# 原 Arch pkgver=4.21.1+21+g33207b6c；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="4.21.1_p21"
+pkgrel="2"
+pkgdesc="A desktop manager for Xfce (git checkout)"
+arch="x86_64 x86 armv7 aarch64"
+url="https://docs.xfce.org/xfce/xfdesktop/start"
+license="GPL-2.0-or-later"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   xfce4-git
+# libxfce4session-client-1.pc 由 xfce4-session-git 提供，穩定版 session 不含此 API。
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：xfce4-menueditor xfdesktop
+depends="thunar garcon-git hicolor-icon-theme libxfce4ui-git libxfce4util-git libxfce4windowing-git xfconf-git xfce4-session-git>=4.21.2 gtk-layer-shell>=0.7.0 libyaml libnotify gstreamer-git gst-plugin-gtk-git !xfce4-menueditor !xfdesktop"
+makedepends="git meson xfce4-dev-tools-git glib2-devel gobject-introspection"
+provides="xfdesktop=4.21.1_p21"
+replaces="xfce4-menueditor"
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：!libtool
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   xfdesktop::git+https://gitlab.xfce.org/xfce/xfdesktop
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "${srcdir}/${_pkgname}"
+  git describe --long --tags | sed -r "s:^${_pkgname}.::;s/^v//;s/^xfce-//;s/-/+/g"
+}
+
+build() {
+  local meson_options='-D tests=false -D x11=enabled -D wayland=enabled'
+
+  # arch-meson 是 Arch devtools 的殼子、Artix 容器裡查無（同 garcon-git 在
+  # run 41387684219 #12 的「arch-meson: command not found」）。原樣展開本倉
+  # meson-git/arch-meson 的旗標，只換呼叫方式、不改語意。
+  meson setup "${_pkgname}" build \
+    --prefix=/usr --libexecdir=lib --sbindir=bin \
+    --buildtype=release --auto-features=enabled --wrap-mode=nodownload \
+    -D python.bytecompile=1 \
+    $meson_options
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：xfdesktop::git+https://gitlab.xfce.org/xfce/xfdesktop
+	if [ ! -d "$srcdir/xfdesktop/.git" ]; then
+		git clone --no-progress "https://gitlab.xfce.org/xfce/xfdesktop" "$srcdir/xfdesktop" || return 1
+	else
+		git -C "$srcdir/xfdesktop" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/xfdesktop" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

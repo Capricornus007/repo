@@ -1,0 +1,67 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# font.plan（2026-11-25）：一个 ttf-font 包提供虚拟 ttf-font（满足 alacritty-sixel-git
+# /librewolf-git 等的依赖）；组合三个字体源，各自放 serif/monospace/sans-serif：
+#   ① LXGW WenKai GB：从 main 源码直出(make build) → /usr/share/fonts/TTF/serif/
+#   ② Fusion JetBrainsMapleMono：pre release zip → /usr/share/fonts/TTF/monospace/
+#   ③ 筑紫B丸.ttf（Tsukushi B Maru）：托管在本仓 font-source release → sans-serif/
+pkgname="ttf-font"
+pkgver="1.0.20261125"
+pkgrel="1"
+pkgdesc="Unified TTF font package (WenKai GB serif + JetBrains Maple Mono + Tsukushi B Maru), provides ttf-font"
+arch="all"
+url="https://github.com/lxgw/LxgwWenKaiGB"
+license="OFL-1.1 custom"
+# abuild 不允許 provides 包含本套件自己的名字，已移除：ttf-font
+provides=""
+# ① wenkaiGB 源码(含子模块)；② Fusion pre zip；③ 筑紫B丸（本仓 release，asset 名 ASCII）
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   wenkaigb::git+https://github.com/lxgw/LxgwWenKaiGB.git#branch=main
+source="JetBrainsMapleMono-NF-XX-XX-XX.zip::https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono/releases/download/pre/JetBrainsMapleMono-NF-XX-XX-XX.zip TsukushiBMaru.ttf::https://github.com/Capricornus007/repo/releases/download/font-source/TsukushiBMaru.ttf"
+sha256sums="SKIP  JetBrainsMapleMono-NF-XX-XX-XX.zip
+2ebb2c576ab7ef866e82f7b2abd4bbbb65e4f12ad8a5c184f1d67509321a01a0  TsukushiBMaru.ttf"
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：wenkaigb::git+https://github.com/lxgw/LxgwWenKaiGB.git#branch=main
+	if [ ! -d "$srcdir/wenkaigb/.git" ]; then
+		git clone --no-progress "https://github.com/lxgw/LxgwWenKaiGB.git" "$srcdir/wenkaigb" || return 1
+	else
+		git -C "$srcdir/wenkaigb" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/wenkaigb" checkout -q "main" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "$srcdir/wenkaigb"
+  git submodule update --init --recursive
+}
+
+build() {
+  cd "$srcdir/wenkaigb"
+  # 上游 Makefile: venv → merge → export → post.py，是按串行设计的——
+  # build: venv merge export 三个目标里 merge/export 没声明依赖 venv，
+  # CI 的 makepkg 带 -j 并行时 merge/export 抢跑（venv/bin/activate 尚不存在）
+  # → Error 1（run 45524416960 诊断探针实锤）。-j1 强制串行，尊重上游设计。
+  make -j1 build
+}
+
+package() {
+  install -d "$pkgdir/usr/share/fonts/TTF"/{serif,monospace,sans-serif}
+
+  # ① WenKai GB → serif
+  find "$srcdir/wenkaigb" -name '*.ttf' -type f \
+    -exec install -m644 {} "$pkgdir/usr/share/fonts/TTF/serif/" \;
+  # ② Fusion JetBrains Maple Mono → monospace
+  find "$srcdir" -maxdepth 1 -type f -name '*.ttf' \
+    -exec install -m644 {} "$pkgdir/usr/share/fonts/TTF/monospace/" \;
+  if ! ls "$srcdir"/*.ttf >/dev/null 2>&1; then
+    # zip 里的字体可能在子目录
+    find "$srcdir" -type f -name '*.ttf' ! -path '*/wenkaigb/*' \
+      -exec install -m644 {} "$pkgdir/usr/share/fonts/TTF/monospace/" \;
+  fi
+  # ③ 筑紫B丸 → sans-serif（固定名）
+  install -m644 "$srcdir/TsukushiBMaru.ttf" "$pkgdir/usr/share/fonts/TTF/sans-serif/"
+
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  install -m644 "$srcdir/wenkaigb/OFL.txt" "$pkgdir/usr/share/licenses/$pkgname/OFL-WenKaiGB"
+}

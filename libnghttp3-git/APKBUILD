@@ -1,0 +1,88 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-25 in-tree（AUR 刪包搶救）：AUR 的 libnghttp3-git 已刪除（RPC 查無、clone 空倉），
+# 改由本倉構建。基於 Arch 官方 libnghttp3 PKGBUILD（原 nghttp3，已改名）轉 -git：
+#  1. source 改 GitHub ngtcp2/nghttp3.git master（子模組 munit/sfparse 照官方 prepare 處理）
+#  2. 加 pkgver()（git describe，去 v 前綴）
+#  3. 拿掉 ?signed/validpgpkeys（CI 無簽章金鑰）
+pkgname="libnghttp3-git"
+pkgver="1.19.0"
+pkgrel="1"
+pkgdesc="HTTP/3 library written in C"
+url="https://github.com/ngtcp2/nghttp3"
+arch="x86_64"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：libnghttp3
+depends="glibc !libnghttp3"
+makedepends="git"
+# 下游 depends 裸名 libnghttp3 或 soname 契約，兩者都要能滿足
+provides="libnghttp3 libnghttp3.so"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/ngtcp2/nghttp3.git
+#   git+https://github.com/ngtcp2/munit.git
+#   git+https://github.com/ngtcp2/sfparse.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd nghttp3
+  git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/ngtcp2/nghttp3.git
+	if [ ! -d "$srcdir/nghttp3/.git" ]; then
+		git clone --no-progress "https://github.com/ngtcp2/nghttp3.git" "$srcdir/nghttp3" || return 1
+	else
+		git -C "$srcdir/nghttp3" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/nghttp3" checkout -q HEAD || return 1
+	# 原 source：git+https://github.com/ngtcp2/munit.git
+	if [ ! -d "$srcdir/munit/.git" ]; then
+		git clone --no-progress "https://github.com/ngtcp2/munit.git" "$srcdir/munit" || return 1
+	else
+		git -C "$srcdir/munit" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/munit" checkout -q HEAD || return 1
+	# 原 source：git+https://github.com/ngtcp2/sfparse.git
+	if [ ! -d "$srcdir/sfparse/.git" ]; then
+		git clone --no-progress "https://github.com/ngtcp2/sfparse.git" "$srcdir/sfparse" || return 1
+	else
+		git -C "$srcdir/sfparse" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/sfparse" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd nghttp3/
+
+  git config --file=.gitmodules submodule.tests/munit.url ../munit/
+  git config --file=.gitmodules submodule.lib/sfparse.url ../sfparse/
+
+  git submodule init
+  git -c protocol.file.allow=always submodule update
+
+  autoreconf -i
+}
+
+build() {
+  cd nghttp3/
+
+  ./configure \
+    --prefix=/usr
+  make
+}
+
+check() {
+  cd nghttp3/
+
+  make check
+}
+
+package() {
+  cd nghttp3/
+
+  make DESTDIR="${pkgdir}" install
+  install -D -m0644 COPYING -t "${pkgdir}/usr/share/licenses/${pkgname}"
+}

@@ -1,0 +1,72 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：twa022 <twa022 at gmail dot com>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：復活自 953a4e5 的剔除清單（Xfce 4.21 鏈）。
+# 原條目用 AUR 的裸名依賴（libxfce4ui/garcon/xfconf…），但 feed 只發 -git 包，
+# 容器裡 target not found。這裡把 Xfce 家族依賴改成對應 -git 包，並把
+# xfce4-dev-tools 改成 xfce4-dev-tools-git；plan 的 -git 依賴門檻會按 DAG
+# 自動跳過尚未發布的層，等前一層進 feed 後下一輪再建。
+# Contributor: m4sk1n <m4sk1n vivaldi net>
+# Contributor: Evangelos Foutras <evangelos@foutrelis.com>
+# Contributor: tobias <tobias funnychar archlinux.org>
+
+_pkgname=xfce4-panel
+pkgname="xfce4-panel-git"
+# 原 Arch pkgver=4.21.3+85+g3bf997422；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="4.21.3_p85"
+pkgrel="2"
+pkgdesc="Panel for the Xfce desktop environment (git checkout)"
+arch="x86_64 x86 armv7 aarch64"
+url="https://docs.xfce.org/xfce/xfce4-panel/start"
+license="GPL2"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   xfce4-git
+provides="xfce4-panel=4.21.3_p85"
+# session client 是執行期連結，必須取 session-git，不能讓裸名解析到穩定版。
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：xfce4-panel xfce4-statusnotifier-plugin
+depends="garcon-git libxfce4ui-git libxfce4util-git libxfce4windowing-git xfce4-session-git>=4.21.2 hicolor-icon-theme desktop-file-utils xfconf-git libdbusmenu-gtk3 gtk-layer-shell>=0.7.0 wayland !xfce4-panel !xfce4-statusnotifier-plugin"
+makedepends="gtk-doc git xfce4-dev-tools-git gobject-introspection vala glib2-devel meson"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   xfce4-panel-git-profiles
+replaces="xfce4-statusnotifier-plugin"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   xfce4-panel::git+https://gitlab.xfce.org/xfce/xfce4-panel
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "${_pkgname}"
+  git describe --long --tags | sed -r "s:^${_pkgname}.::;s/^v//;s/^xfce-//;s/-/+/g"
+}
+
+build() {
+  local meson_options='-D gtk-doc=true -D x11=enabled -D wayland=enabled -D gtk-layer-shell=enabled -D vala=enabled'
+
+  # arch-meson 是 Arch devtools 的殼子、Artix 容器裡查無（同 garcon-git 在
+  # run 41387684219 #12 的「arch-meson: command not found」）。原樣展開本倉
+  # meson-git/arch-meson 的旗標，只換呼叫方式、不改語意。
+  meson setup "${_pkgname}" build \
+    --prefix=/usr --libexecdir=lib --sbindir=bin \
+    --buildtype=release --auto-features=enabled --wrap-mode=nodownload \
+    -D python.bytecompile=1 \
+    $meson_options
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：xfce4-panel::git+https://gitlab.xfce.org/xfce/xfce4-panel
+	if [ ! -d "$srcdir/xfce4-panel/.git" ]; then
+		git clone --no-progress "https://gitlab.xfce.org/xfce/xfce4-panel" "$srcdir/xfce4-panel" || return 1
+	else
+		git -C "$srcdir/xfce4-panel" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/xfce4-panel" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

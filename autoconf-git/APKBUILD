@@ -1,0 +1,65 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Arch Linux (adapted to -git head by MLFS automated build)
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-30：從 GNU autoconf git main 尖端構建，取代 mlfs-core 的 stable autoconf。
+# provides 裸名 autoconf，讓下游 depends=('autoconf') 無痛吃到最新版。
+# 六最（LTO+PGO+znver3+O3+full-file 等等）由 CI 通用注入，配方不降標準。
+pkgname="autoconf-git"
+# 原 Arch pkgver=2.73.r0.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="2.73_p0"
+pkgrel="1"
+pkgdesc="A GNU tool for automatically configuring source code (git head)"
+arch="all"
+license="GPL2 GPL3 custom"
+url="https://www.gnu.org/software/autoconf"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：autoconf
+depends="awk m4 diffutils perl sh !autoconf"
+makedepends="git autoconf help2man perl"
+checkdepends="gcc-fortran"
+provides="autoconf=2.73_p0"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   autoconf::git+https://git.savannah.gnu.org/git/autoconf.git#branch=main
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd autoconf
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=2.73
+  printf '%s.r%s.g%s' "$_v" \
+    "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：autoconf::git+https://git.savannah.gnu.org/git/autoconf.git#branch=main
+	if [ ! -d "$srcdir/autoconf/.git" ]; then
+		git clone --no-progress "https://git.savannah.gnu.org/git/autoconf.git" "$srcdir/autoconf" || return 1
+	else
+		git -C "$srcdir/autoconf" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/autoconf" checkout -q "main" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd autoconf
+  # git 版沒有 configure，需先用系統 autoconf 生成（bootstrap）
+  ./bootstrap.sh || autoreconf -fi
+}
+
+build() {
+  cd autoconf
+  ./configure --prefix=/usr
+  make
+}
+
+check() {
+  make -C autoconf check TESTSUITEFLAGS="1-226 228-293 295-"
+}
+
+package() {
+  cd autoconf
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING.EXCEPTION "$pkgdir"/usr/share/licenses/autoconf/COPYING.EXCEPTION
+  rm -f "$pkgdir"/usr/share/info/standards.info
+}

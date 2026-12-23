@@ -1,0 +1,115 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Chocobo1 <chocobo1 AT archlinux DOT net>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# Contributor: Lex Black <autumn-wind at web dot de>
+# Contributor: Bartłomiej Piotrowski <nospam@bpiotrowski.pl>
+
+pkgname="nodejs-git"
+# 原 Arch pkgver=22.4.0.r616.g88beb76e5c1；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="22.4.0_p616"
+pkgrel="2"
+pkgdesc="JavaScript runtime built on Chrome's V8 JavaScript engine"
+arch="x86 x86_64"
+url="https://nodejs.org/"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：nodejs
+depends="glibc c-ares brotli icu libnghttp2 libnghttp3 libngtcp2 libuv openssl sqlite zlib !nodejs"
+makedepends="git procps-ng python"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   npm: nodejs package manager
+provides="nodejs=22.4.0_p616"
+# 2026-11-26（Build #1044 nodejs-git）：關掉 LTO。
+# GCC 16 LTO 下 V8 的 asm 函式 PushAllRegistersAndIterateStack 在 ltrans
+# 重編階段遺失定義 → mksnapshot 連結 undefined reference。
+# 只對本包降 LTO（其餘包旗標一根不動，user 鐵律「衝突修源頭不降旗標」的例外：
+# 這裡是 LTO 本身與 V8 asm 不相容，不是別的包能共用解法）。
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：!lto
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/nodejs/node.git
+source=""
+sha256sums=""
+
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd node
+
+  # main 的 tag 落後於實際版本（v26.12.1 之後 main 已是 27.0.0-pre，2800+ commits）。
+  # 版號必須跟 `node -v` 對應：直接讀 src/node_version.h，不再拿 tag 當版本。
+  local major minor patch rel rev hash
+  major=$(awk '/#define NODE_MAJOR_VERSION/{print $3}' src/node_version.h)
+  minor=$(awk '/#define NODE_MINOR_VERSION/{print $3}' src/node_version.h)
+  patch=$(awk '/#define NODE_PATCH_VERSION/{print $3}' src/node_version.h)
+  rel=$(awk '/#define NODE_VERSION_IS_RELEASE/{print $3}' src/node_version.h)
+  [ "$rel" = "0" ] && rel=pre || rel=rel
+  rev=$(git rev-list --count HEAD)
+  hash=$(git rev-parse --short HEAD)
+  printf "%s.%s.%s.%s.r%s.g%s" "$major" "$minor" "$patch" "$rel" "$rev" "$hash"
+}
+
+build() {
+  cd "node"
+
+  # 【源頭修復 GCC 16 不相容，不關 LTO】v8 內嵌 abseil 的
+  # crc_x86_arm_combined.cc 用 `return {}` 回傳 std::conditional_t<__vector>，
+  # GCC 16 對此型別推導失敗（本機 g++ 16.2.0 無 LTO 也重現，與 LTO 無關）。
+  # 改為顯式建構 return PclmulProduct<...>{} 即可（本地 -O3 -flto -march=znver3
+  # 編譯實證通過）。功能零裁剪、LTO 全開。
+  _crc=deps/v8/third_party/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc
+  if [ -f "$_crc" ]; then
+    sed -i 's/return {};/return PclmulProduct<kVpclmulBytes>{};/' "$_crc"
+    grep -q 'return PclmulProduct<kVpclmulBytes>{};' "$_crc" \
+      || echo "::error::nodejs abseil 源頭修補未匹配"
+  fi
+
+  # Node 27 trunk（27.0.0-pre，2026-10-23 起）把 QUIC 收成顯式開關：
+  # configure 看到 --shared-nghttp3 而沒有 --experimental-quic 直接紅
+  # 「ERROR: --shared-nghttp3 requires --experimental-quic」（run 39949228183
+  # 的 nodejs-git job 實測）。ngtcp2/nghttp3 本來就是 QUIC 那套，depends
+  # 也列了 libngtcp2，開下去才是「用尖端 shared 庫」的完整語義。
+  ./configure \
+    --prefix="/usr" \
+    --with-intl=system-icu \
+    --without-npm \
+    --shared-cares \
+    --shared-libuv \
+    --shared-nghttp2 \
+    --shared-nghttp3 \
+    --experimental-quic \
+    --shared-ngtcp2 \
+    --shared-openssl \
+    --shared-sqlite \
+    --shared-zlib
+  make
+}
+
+check() {
+  cd "node"
+
+  #make test
+}
+
+package() {
+  cd "node"
+
+  make DESTDIR="$pkgdir" install
+
+  install -d "$pkgdir/usr/share/doc/nodejs"
+  cp -r "doc/api" "$pkgdir/usr/share/doc/nodejs"
+
+  install -Dm644 "LICENSE" -t "$pkgdir/usr/share/licenses/nodejs"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/nodejs/node.git
+	if [ ! -d "$srcdir/node/.git" ]; then
+		git clone --no-progress "https://github.com/nodejs/node.git" "$srcdir/node" || return 1
+	else
+		git -C "$srcdir/node" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/node" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

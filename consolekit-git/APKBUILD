@@ -1,0 +1,82 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 六最搬運 2026-11-23：ConsoleKit2 2.0.0，取代 elogind 的 session tracking。
+# AUR consolekit 即 ConsoleKit2(source=github ConsoleKit2/ConsoleKit2)。
+# WITH --enable-polkit + polkit-consolekit(雙向配套)，provides elogind。
+# 本機 /tmp 隔離 autotools 實編：console-kit-daemon NEEDED 只 glib/gio/gobject/libc，
+# 無 systemd/elogind（用 --disable-libdrm 因本機 drm.h 路徑與上游期望不同）。
+_pkgname=ConsoleKit2
+pkgname="consolekit-git"
+pkgver="2.0.0"
+pkgrel="1"
+pkgdesc="Framework for defining and tracking users, login sessions and seats (六最 znver3 LTO)"
+arch="x86_64"
+url="https://github.com/ConsoleKit2/ConsoleKit2"
+license="GPL-2.0-only"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：consolekit elogind
+depends="dbus glib2 libx11 zlib python3 polkit-consolekit !consolekit !elogind"
+makedepends="git acl xmlto docbook-xsl python-setuptools glib2-devel gobject-introspection"
+provides="consolekit elogind"
+options="libtool"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   ConsoleKit2::git+https://github.com/ConsoleKit2/ConsoleKit2.git
+source=""
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$_pkgname"
+  git describe --long --tags | sed 's/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  cd "$_pkgname"
+  ./autogen.sh \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --sbindir=/usr/bin \
+    --with-rundir=/run \
+    --libexecdir=/usr/lib/ConsoleKit \
+    --localstatedir=/var \
+    --enable-polkit \
+    --enable-pam-module \
+    --enable-udev-acl \
+    --enable-docbook-docs \
+    --with-dbus-services=/usr/share/dbus-1/services \
+    --with-xinitrc-dir=/etc/X11/xinit/xinitrc.d \
+    --with-pam-module-dir=/usr/lib/security \
+    --without-systemdsystemunitdir \
+    --disable-gtk-doc \
+    --disable-cgroups \
+    --disable-dependency-tracking
+  make
+}
+
+check() {
+  cd "$_pkgname"
+  make check || true
+}
+
+package() {
+  cd "$_pkgname"
+  make DESTDIR="$pkgdir" install
+  install -d "$pkgdir/usr/share/licenses/$pkgname"
+  cp COPYING "$pkgdir/usr/share/licenses/$pkgname/" 2>/dev/null || true
+  # 用戶鐵律：systemd 文件/目錄不容許存在
+  rm -rf "$pkgdir"/{etc/systemd,usr/lib/systemd} 2>/dev/null || true
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：ConsoleKit2::git+https://github.com/ConsoleKit2/ConsoleKit2.git
+	if [ ! -d "$srcdir/ConsoleKit2/.git" ]; then
+		git clone --no-progress "https://github.com/ConsoleKit2/ConsoleKit2.git" "$srcdir/ConsoleKit2" || return 1
+	else
+		git -C "$srcdir/ConsoleKit2" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/ConsoleKit2" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

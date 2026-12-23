@@ -1,0 +1,67 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# License: The Better WTFPL (TBWTFPL) v114514 - https://github.com/Capricornus007/tbwtfpl/blob/main/LICENSE
+# 本倉 in-tree 維護版（2026-11-15）。基底：AUR qt5-virtualkeyboard 5.15.19-1
+# （invent.kde.org 的 kde/5.15 分支 + 固定 commit），改成吃該分支的 git HEAD。
+#
+# 為什麼不取 AUR 的 qt5-virtualkeyboard-git：那份跟的是 code.qt.io 的 5.15
+# 分支，靜態版號 5.15.9.r0.g4191fd90，比目標機上現有的 5.15.19-1 **舊**；
+# 直接入庫會造成版本回退。使用者 2026-11-15 點名要把這顆收進自動構建倉庫，
+# 故走同源的 KDE 分支（與 5.15.19 穩定版同一條線），且加 epoch=1。
+#
+# ⚠️ 版號由 pkgver() 現算 ⇒ kind: aur 借道排除「校驗和回推」。
+
+pkgname="qt5-virtualkeyboard-git"
+_basever=5.15.19
+# 原 Arch pkgver=5.15.19.kde.r1.g4fc9919e；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="5.15.19"
+pkgrel="1"
+# Arch 的 epoch=1：abuild/apk 無 epoch 欄位，不參與版本比較。
+epoch="1"
+pkgdesc="Virtual keyboard framework (KDE Qt 5.15 git)"
+arch="x86_64"
+url="https://www.qt.io"
+license="GPL3"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：qt5-virtualkeyboard
+depends="qt5-declarative qt5-svg hunspell !qt5-virtualkeyboard"
+makedepends="git"
+provides="qt5-virtualkeyboard=5.15.19"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   qtvirtualkeyboard::git+https://invent.kde.org/qt/qt/qtvirtualkeyboard.git#branch=kde/5.15
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd qtvirtualkeyboard
+  printf "%s.kde.r%s.g%s" "$_basever" \
+    "$(git rev-list --count v$_basever-lts-lgpl..HEAD 2>/dev/null || git rev-list --count HEAD)" \
+    "$(git rev-parse --short=8 HEAD)"
+}
+
+build() {
+  mkdir -p build
+  cd build
+  qmake ../qtvirtualkeyboard CONFIG+="lang-all handwriting"
+  make
+}
+
+package() {
+  cd build
+  make INSTALL_ROOT="$pkgdir" install
+  find "$pkgdir/usr/lib" -type f -name '*.prl' \
+    -exec sed -i -e '/^QMAKE_PRL_BUILD_DIR/d' {} \;
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：qtvirtualkeyboard::git+https://invent.kde.org/qt/qt/qtvirtualkeyboard.git#branch=kde/5.15
+	if [ ! -d "$srcdir/qtvirtualkeyboard/.git" ]; then
+		git clone --no-progress "https://invent.kde.org/qt/qt/qtvirtualkeyboard.git" "$srcdir/qtvirtualkeyboard" || return 1
+	else
+		git -C "$srcdir/qtvirtualkeyboard" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/qtvirtualkeyboard" checkout -q "kde/5.15" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

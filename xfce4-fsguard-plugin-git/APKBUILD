@@ -1,0 +1,63 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：復活自 953a4e5 的剔除清單（Xfce 4.21 鏈）。
+# 原條目用 AUR 的裸名依賴（libxfce4ui/garcon/xfconf…），但 feed 只發 -git 包，
+# 容器裡 target not found。這裡把 Xfce 家族依賴改成對應 -git 包，並把
+# xfce4-dev-tools 改成 xfce4-dev-tools-git；plan 的 -git 依賴門檻會按 DAG
+# 自動跳過尚未發布的層，等前一層進 feed 後下一輪再建。
+pkgname="xfce4-fsguard-plugin-git"
+_pkgname=${pkgname%-git}
+# 原 Arch pkgver=1.2.0.r21.g289fd3d；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.2.0_p21"
+pkgrel="1"
+pkgdesc="File system usage monitor plugin for the Xfce4 panel"
+arch="x86 x86_64"
+license="GPL"
+url="http://goodies.xfce.org/projects/panel-plugins/xfce4-fsguard-plugin"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   xfce4-goodies
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：xfce4-fsguard-plugin
+depends="xfce4-panel-git !xfce4-fsguard-plugin"
+replaces="xfce4-fsguard-plugin"
+provides="xfce4-fsguard-plugin"
+makedepends="xfce4-dev-tools-git intltool git meson"
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：!libtool
+# Arch 的 install 檔 xfce4-fsguard-plugin.install 已轉成 apk install scripts：
+#   post_install() -> xfce4-fsguard-plugin-git.post-install post_upgrade() -> xfce4-fsguard-plugin-git.post-upgrade post_remove() -> xfce4-fsguard-plugin-git.post-deinstall
+install="xfce4-fsguard-plugin-git.post-install xfce4-fsguard-plugin-git.post-upgrade xfce4-fsguard-plugin-git.post-deinstall"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://gitlab.xfce.org/panel-plugins/xfce4-fsguard-plugin
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+	  cd "$_pkgname"
+	    git describe --long --tags | sed 's/^xfce4-fsguard-plugin-//;s/\([^-]*-g\)/r\1/;s/-/./g'
+    }
+
+build() {
+  meson setup --prefix=/usr \
+              --buildtype=plain \
+              "$_pkgname" build
+
+  meson compile -C build
+}
+
+package() {
+  DESTDIR="$pkgdir" meson install -C build
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://gitlab.xfce.org/panel-plugins/xfce4-fsguard-plugin
+	if [ ! -d "$srcdir/xfce4-fsguard-plugin/.git" ]; then
+		git clone --no-progress "https://gitlab.xfce.org/panel-plugins/xfce4-fsguard-plugin" "$srcdir/xfce4-fsguard-plugin" || return 1
+	else
+		git -C "$srcdir/xfce4-fsguard-plugin" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/xfce4-fsguard-plugin" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,63 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 六最搬運 2026-11-25：auracle-git（零 systemd 血統版）。
+# 上游 falconindy/auracle 的事件循環深度綁定 sd-event（libsystemd），
+# 本包帶六最移植補丁：sd-event → libevent（io/timer/signal/defer/child 全換，
+# libaur_test 22/22 過、實測 AUR 查詢正常，見補丁提交說明）。
+# 依賴全部無血統：pacman(libalpm) abseil-cpp fmt glaze libcurl libevent。
+pkgname="auracle-git"
+# 原 Arch pkgver=r427.33f9097；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0_p427"
+pkgrel="1"
+pkgdesc="A flexible client for the AUR (六最零 systemd 移植版：sd-event→libevent)"
+arch="x86_64"
+url="https://github.com/falconindy/auracle"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：auracle
+depends="pacman abseil-cpp fmt libcurl.so libevent !auracle"
+makedepends="meson git glaze perl"
+checkdepends="python gtest"
+provides="auracle aur-query-client"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/falconindy/auracle
+source="0001-systemd-sd-event-libevent.patch"
+sha256sums="SKIP  0001-systemd-sd-event-libevent.patch"
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "${pkgname%-git}"
+  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/falconindy/auracle
+	if [ ! -d "$srcdir/auracle/.git" ]; then
+		git clone --no-progress "https://github.com/falconindy/auracle" "$srcdir/auracle" || return 1
+	else
+		git -C "$srcdir/auracle" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/auracle" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "${pkgname%-git}"
+  patch -Np1 -i "$srcdir/0001-systemd-sd-event-libevent.patch"
+}
+
+build() {
+  cd "${pkgname%-git}"
+  local meson_args='--prefix=/usr --libexecdir=lib --sbindir=bin --buildtype=plain'
+  # 2026-11-26 shard2 #108：前面已 cd "${pkgname%-git}"，再傳源目錄給 meson
+  # 會變成在 srcdir/auracle/ 裡找 auracle/ 子目錄 →「Neither directory exists」。
+  # cwd 已是源目錄，第一個位置參數只能是 builddir。
+  arch-meson build $meson_args
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

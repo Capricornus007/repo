@@ -1,0 +1,71 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：復活自 953a4e5 的剔除清單。
+# 舊配方用 `zig build --global-cache-dir`，但 CI 的 zig 已移除這個參數
+# （error: unrecognized argument: --global-cache-dir）。
+# 改用 ZIG_GLOBAL_CACHE_DIR 環境變數；目標機是 Artix+OpenRC，init_system 也改 openrc。
+_pkgname=ly
+pkgname="ly-git"
+# 原 Arch pkgver=1.4.0.r6.g864f5f2；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.4.0_p6"
+pkgrel="2"
+pkgdesc="TUI display manager"
+arch="x86 x86_64 aarch64"
+url="https://codeberg.org/fairyglade/ly.git"
+license="WTFPL"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：ly
+depends="pam !ly"
+makedepends="zig>=0.17 git libxcb"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   xorg-xauth: for X server sessions
+#   durdraw: for animations
+provides="ly"
+# Arch 的 backup（abuild/apk 無此欄位，原樣記錄）：
+#   etc/ly/config.lua
+#   etc/ly/config.ini
+#   etc/ly/setup.sh
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://codeberg.org/fairyglade/ly.git
+source=""
+# 原 PKGBUILD 使用 md5sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+    cd "$_pkgname"
+    git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+    cd "$_pkgname"
+    export ZIG_GLOBAL_CACHE_DIR="$srcdir/zig-global-cache"
+    zig build \
+        --cache-dir "$srcdir/zig-cache" \
+        -Doptimize=ReleaseSafe
+}
+
+package() {
+    cd "$_pkgname"
+    export ZIG_GLOBAL_CACHE_DIR="$srcdir/zig-global-cache"
+    zig build installexe \
+        --cache-dir "$srcdir/zig-cache" \
+        -Ddest_directory="$pkgdir" \
+        -Dname="ly-dm" \
+        -Dinit_system=openrc
+
+    install -Dm644 license.md "$pkgdir/usr/share/licenses/$pkgname/WTFPL"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://codeberg.org/fairyglade/ly.git
+	if [ ! -d "$srcdir/ly/.git" ]; then
+		git clone --no-progress "https://codeberg.org/fairyglade/ly.git" "$srcdir/ly" || return 1
+	else
+		git -C "$srcdir/ly" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/ly" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

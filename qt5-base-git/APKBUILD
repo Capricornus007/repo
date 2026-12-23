@@ -1,0 +1,128 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Felix Yan <felixonmars@archlinux.org>
+# in-tree 維護（2026-12-03）：qt5-base 的 -git 尖端版。
+#
+# 上游 = Arch 官方 qt5-base 同源的 KDE qt/qt5 kde/5.15 分支尖端。
+# AUR 的 qt5-base-git 停在 5.15.2+kde_r43999（2021 年），反而比本倉
+# 穩定版 5.15.19+kde+r97 舊，所以不照抄 AUR，直接跟 kde/5.15 tip。
+#
+# ⚠️ Configure 用 -no-journald：本倉零 systemd 鐵律，-journald 會讓
+#    QtCore 鏈上 libsystemd.so.0，Artix 目標機沒有這個 so，裝上直接炸。
+# 五最六最：不打 !lto、不設 NO_PGO；-ltcg 是 Qt 自己的 LTO 開關，保留。
+
+# Contributor: Andrea Scarpino <andrea@archlinux.org>
+
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="qt5-base-git"
+pkgname="qt5-base-git"
+_basever=5.15.19
+# 原 Arch pkgver=5.15.19+kde+r97；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="5.15.19_p97"
+pkgrel="1"
+pkgdesc="A cross-platform application and UI framework (git)"
+arch="x86_64"
+url="https://www.qt.io"
+license="GPL3 LGPL3 FDL custom"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：qtchooser qt5-base
+depends="libjpeg-turbo xcb-util-keysyms xcb-util-renderutil libgl fontconfig harfbuzz xdg-utils shared-mime-info xcb-util-wm libxrender libxi sqlite xcb-util-image mesa tslib libinput libxkbcommon-x11 libproxy libcups double-conversion md4c !qtchooser !qt5-base"
+makedepends="mariadb-libs unixodbc postgresql-libs alsa-lib gst-plugins-base-libs gtk3 libpulse cups freetds vulkan-headers git"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   qt5-svg: to use SVG icon themes
+#   qt5-wayland: to run Qt applications in a Wayland session
+#   postgresql-libs: PostgreSQL driver
+#   mariadb-libs: MariaDB driver
+#   unixodbc: ODBC driver
+#   libfbclient: Firebird/iBase driver
+#   freetds: MS SQL driver
+#   gtk3: GTK platform plugin
+#   perl: for fixqt4headers and syncqt
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   qt5
+_pkgfqn=qtbase
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   qtbase::git+https://invent.kde.org/qt/qt/qtbase#branch=kde/5.15
+source="0001-QSslCertificate-remove-manual-parsing-code-for-ASN.1.patch 0002-Update-sources-to-support-OpenSSL-4.patch qmake-cflags.patch qmake-config.patch"
+sha256sums="f061ea5385769613f71adff67e5bb30e704577d4bdf503c197d46e7c5f131313  0001-QSslCertificate-remove-manual-parsing-code-for-ASN.1.patch
+6ec8a575da75d43dfef1436633254eeef0d8958abce6dd3ea6403e803187da92  0002-Update-sources-to-support-OpenSSL-4.patch
+5411edbe215c24b30448fac69bd0ba7c882f545e8cf05027b2b6e2227abc5e78  qmake-cflags.patch
+4abc22150fa3e06b2fdcec32146abc9be4e316692aa4d5bd5aa53b4b726783fa  qmake-config.patch"
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$_pkgfqn"
+  echo "$_basever+kde+r$(git rev-list --count v${_basever}-lts-lgpl..HEAD)" | sed -e 's|+kde+r0||'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：qtbase::git+https://invent.kde.org/qt/qt/qtbase#branch=kde/5.15
+	if [ ! -d "$srcdir/qtbase/.git" ]; then
+		git clone --no-progress "https://invent.kde.org/qt/qt/qtbase" "$srcdir/qtbase" || return 1
+	else
+		git -C "$srcdir/qtbase" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/qtbase" checkout -q "kde/5.15" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "$_pkgfqn"
+  patch -p1 < ../0001-QSslCertificate-remove-manual-parsing-code-for-ASN.1.patch
+  patch -p1 < ../0002-Update-sources-to-support-OpenSSL-4.patch
+  patch -p1 < ../qmake-cflags.patch # Use system CFLAGS in qmake
+  patch -p1 < ../qmake-config.patch # Don't strip binaries with qmake and use -ltcg, cf. QTBUG-73834
+}
+
+build() {
+  cd "$_pkgfqn"
+
+  ./configure -confirm-license -opensource -v \
+    -prefix /usr \
+    -docdir /usr/share/doc/qt \
+    -headerdir /usr/include/qt \
+    -archdatadir /usr/lib/qt \
+    -datadir /usr/share/qt \
+    -sysconfdir /etc/xdg \
+    -examplesdir /usr/share/doc/qt/examples \
+    -plugin-sql-{psql,mysql,sqlite,odbc} \
+    -system-sqlite \
+    -openssl-linked \
+    -nomake examples \
+    -no-rpath \
+    -dbus-linked \
+    -system-harfbuzz \
+    -no-journald \
+    -libproxy \
+    -no-mimetype-database \
+    -no-use-gold-linker \
+    -no-reduce-relocations \
+    -no-strip \
+    -ltcg
+# No configure flag for fat static libs with lto
+  bin/qmake CONFIG+=fat-static-lto -- -redo
+  make
+}
+
+package() {
+  pkgdesc='A cross-platform application and UI framework (git)'
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends+=(qt5-translations)
+  :  # 佔位：避免分支被註解後變成空分支
+
+  cd "$_pkgfqn"
+  make INSTALL_ROOT="${pkgdir}" install
+
+  install -Dm644 LICENSE* -t "$pkgdir"/usr/share/licenses/$pkgbase
+
+  # Drop QMAKE_PRL_BUILD_DIR because reference the build dir
+  find "${pkgdir}/usr/lib" -type f -name '*.prl' \
+    -exec sed -i -e '/^QMAKE_PRL_BUILD_DIR/d' {} \;
+
+  # Fix wrong qmake path in pri file
+  sed -i "s|${srcdir}/${_pkgfqn}|/usr|" \
+    "${pkgdir}"/usr/lib/qt/mkspecs/modules/qt_lib_bootstrap_private.pri
+
+  # Symlinks for backwards compatibility
+  for b in "${pkgdir}"/usr/bin/*; do
+    ln -s $(basename $b) "${pkgdir}"/usr/bin/$(basename $b)-qt5
+  done
+}
+
+# vim:set sw=2 sts=-1 et:

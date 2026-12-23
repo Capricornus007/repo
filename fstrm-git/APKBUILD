@@ -1,0 +1,61 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 追上游 master；fstrm_capture 必須連結本倉 libevent 2.2，不能關掉 programs。
+# 完整取代 fstrm，保留 libfstrm.so.0、工具、headers、pkg-config 與 man pages。
+pkgname="fstrm-git"
+# 原 Arch pkgver=0.6.1.r0.g1d6e11d；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.6.1_p0"
+pkgrel="2"
+pkgdesc="C implementation of the Frame Streams data transport protocol"
+arch="x86 x86_64"
+url="https://github.com/farsightsec/fstrm"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：fstrm
+depends="glibc libevent-git libevent-2.2.so !fstrm"
+makedepends="git autoconf automake libtool pkgconf"
+_fstrm_bits=$(getconf LONG_BIT)
+provides="fstrm=0.6.1_p0 libfstrm.so=0-r64"
+replaces="fstrm"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/farsightsec/fstrm.git#branch=master
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd fstrm
+  git describe --tags --long --match 'v[0-9]*' |
+    sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/farsightsec/fstrm.git#branch=master
+	if [ ! -d "$srcdir/fstrm/.git" ]; then
+		git clone --no-progress "https://github.com/farsightsec/fstrm.git" "$srcdir/fstrm" || return 1
+	else
+		git -C "$srcdir/fstrm" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/fstrm" checkout -q "master" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd fstrm
+  ./autogen.sh
+}
+
+build() {
+  cd fstrm
+  ./configure \
+    --prefix=/usr \
+    --libdir=/usr/lib \
+    --enable-shared \
+    --disable-static \
+    --enable-programs
+  make
+}
+
+package() {
+  cd fstrm
+  make DESTDIR="$pkgdir" install
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/fstrm/LICENSE"
+}

@@ -1,0 +1,24 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <contact@capricornus007.com>
+# Adapted from AUR: https://aur.archlinux.org/packages/element-desktop-nightly-bin
+
+pkgname="element-desktop-nightly-bin"
+pkgver="2026122201"
+pkgrel="1"
+pkgdesc="All-in-one secure chat app for teams, friends and organisations (nightly .deb build)."
+arch="x86_64 aarch64"
+url="https://element.io"
+license="Apache"
+depends="sqlcipher"
+# 原 Arch 的非 x86_64 專屬來源 source_aarch64（未轉換）：
+#   https://packages.element.io/debian/pool/main/e/element-nightly/element-nightly_2026122201_arm64.deb
+source="element-desktop-nightly.sh https://packages.element.io/debian/pool/main/e/element-nightly/element-nightly_2026122201_amd64.deb"
+sha256sums="eec30e5b0e549f7fa9c9c66fd3edb60bc8e0d9d0a77b79d8659cc06deced588d  element-desktop-nightly.sh
+df19140da04a463ec076651abd18b683f6e30965205d689435e50d62af25e32b  element-nightly_2026122201_amd64.deb"
+
+package() {
+  echo "Extracting the data.tar.xz..."
+  bsdtar -xf data.tar.xz -C "$pkgdir/"
+  install -Dm755 "${srcdir}"/element-desktop-nightly.sh "${pkgdir}"/usr/bin/element-desktop-nightly
+  sed -i 's|^Exec=.*|Exec=/usr/bin/element-desktop-nightly %U|' "${pkgdir}"/usr/share/applications/element-desktop-nightly.desktop
+}

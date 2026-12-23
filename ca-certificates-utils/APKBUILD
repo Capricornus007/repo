@@ -1,0 +1,97 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
+# in-tree 維護（2026-12-03）：本倉 feed 缺失包的補建。
+#
+# 上游 = Arch 官方（pkgbase=ca-certificates，20240618 穩定版）。
+# Arch 打包成 ca-certificates-utils + ca-certificates 兩顆；後者是
+# 「預設 provider 的元包」——它 depends ca-certificates-mozilla，而那顆
+# 出自 nss 的 pkgbase、已被本倉簡化成單體 nss（不見單獨出貨）。所以這裡
+# 只出 ca-certificates-utils（>=20181109-3，helium-browser-bin 的
+# nss/ca-certificates-utils 版本要求就落在這個版本帶）。
+#
+# 零 systemd 鐵律：本包與 systemd 完全無關（只有 pacman hook +
+# update-ca-trust 腳本，跑在 PostTransaction）。
+
+# Contributor: Pierre Schmitz <pierre@archlinux.de>
+
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="ca-certificates"
+pkgname="ca-certificates-utils"
+pkgver="20240618"
+pkgrel="1"
+pkgdesc="Common CA certificates"
+url="https://src.fedoraproject.org/rpms/ca-certificates"
+arch="all"
+license="GPL-2.0-or-later"
+makedepends="asciidoc p11-kit"
+source="40-update-ca-trust.hook README.etc README.etcssl README.extr README.java README.src README.usr update-ca-trust update-ca-trust.8.txt"
+# 原 PKGBUILD 使用 b2sums；abuild 只支援 sha256sums／sha512sums，
+# 無法由現有摘要換算，請在能取得來源的環境執行 abuild checksum 更新以下佔位值：
+sha256sums="SKIP  40-update-ca-trust.hook
+SKIP  README.etc
+SKIP  README.etcssl
+SKIP  README.extr
+SKIP  README.java
+SKIP  README.src
+SKIP  README.usr
+SKIP  update-ca-trust
+SKIP  update-ca-trust.8.txt"
+
+build() {
+  a2x -v -f manpage update-ca-trust.8.txt
+}
+
+package() {
+  pkgdesc+=" (utilities)"
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   depends=(
+#     bash
+#     coreutils
+#     findutils
+#     p11-kit
+#   )
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   provides=(
+#     ca-certificates
+#     ca-certificates-java
+#   )
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   conflicts=(ca-certificates-java)
+  :  # 佔位：避免分支被註解後變成空分支
+# [Arch split 套件 metadata，abuild 不支援在函式內動態設定，已註解]   replaces=(ca-certificates-java)
+  :  # 佔位：避免分支被註解後變成空分支
+  install=ca-certificates-utils.install
+
+  install -Dt "$pkgdir/usr/bin" update-ca-trust
+  install -Dt "$pkgdir/usr/share/man/man8" -m644 update-ca-trust.8
+  install -Dt "$pkgdir/usr/share/libalpm/hooks" -m644 *.hook
+
+  local etcdir="$pkgdir/etc/$pkgbase"
+  local ssldir="$pkgdir/etc/ssl"
+  local usrdir="$pkgdir/usr/share/$pkgbase"
+
+  # Trust source directories
+  install -Dm644 README.etc "$etcdir/README"
+  install -Dm644 README.src "$etcdir/trust-source/README"
+  install -Dm644 README.usr "$usrdir/trust-source/README"
+  install -d {"$etcdir","$usrdir"}/trust-source/{anchors,blocklist}
+
+  # Directories used by update-ca-trust (aka "trust extract-compat")
+  install -Dm644 README.etcssl "$ssldir/README"
+  install -Dm644 README.java   "$ssldir/certs/java/README"
+  install -Dm644 README.extr   "$etcdir/extracted/README"
+
+  # Compatibility link for OpenSSL using /etc/ssl as CAdir
+  # Used in preference to the individual links in /etc/ssl/certs
+  ln -sr "$etcdir/extracted/tls-ca-bundle.pem" "$ssldir/cert.pem"
+
+  # Compatibility link for legacy bundle (Debian)
+  ln -sr "$etcdir/extracted/tls-ca-bundle.pem" "$ssldir/certs/ca-certificates.crt"
+
+  # Compatibility link for legacy bundle (RHEL/Fedora)
+  ln -sr "$etcdir/extracted/tls-ca-bundle.pem" "$ssldir/certs/ca-bundle.crt"
+
+  # FIXME: Make "$ssldir/certs/java/cacerts" a packaged symlink, too
+}
+
+
+# vim:set sw=2 sts=-1 et:

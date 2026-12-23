@@ -1,0 +1,57 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# License: The Better WTFPL (TBWTFPL) v114514 - https://github.com/Capricornus007/tbwtfpl/blob/main/LICENSE
+# 本倉 in-tree 維護版（2026-11-15）。基底：Arch 官方 extra/orc 0.4.44-1，
+# 改成 GitLab gstreamer/orc 的 git HEAD。AUR 上沒有 orc-git。
+# 官方 PKGBUILD 是 split（orc + orc-docs），-git 版只出主包、不產生文檔，
+# 避免 hotdoc 在尖端樹上因 API 變動失敗。git 直出無 tag → 去掉 PGP 驗證。
+# epoch=1 保證 1:0.4.44.rN.gHASH 嚴格大於 0.4.44-1，杜絕版本回退。
+# ⚠️ 版號由 pkgver() 現算 ⇒ kind: aur 借道排除「校驗和回推」。
+
+pkgname="orc-git"
+# 原 Arch pkgver=0.4.44.r1.gf4ac35cf；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.4.44_p1"
+pkgrel="1"
+# Arch 的 epoch=1：abuild/apk 無 epoch 欄位，不參與版本比較。
+epoch="1"
+pkgdesc="Optimized Inner Loop Runtime Compiler (git)"
+arch="x86_64"
+url="https://gstreamer.freedesktop.org/modules/orc.html"
+license="BSD-3-Clause"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：orc
+depends="glibc !orc"
+makedepends="git meson valgrind"
+provides="orc liborc-0.4.so liborc-test-0.4.so"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://gitlab.freedesktop.org/gstreamer/orc.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd orc
+  git describe --long --tags | sed 's/^orc-//;s/-/.r/;s/-/./g'
+}
+
+build() {
+  arch-meson orc build -D hotdoc=disabled
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+  install -Dt "$pkgdir/usr/share/licenses/$pkgname" -m644 orc/COPYING
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://gitlab.freedesktop.org/gstreamer/orc.git
+	if [ ! -d "$srcdir/orc/.git" ]; then
+		git clone --no-progress "https://gitlab.freedesktop.org/gstreamer/orc.git" "$srcdir/orc" || return 1
+	else
+		git -C "$srcdir/orc" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/orc" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,63 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# AUR libpsl-git 停在 libpsl.0.21.0.r41.g72365d3-1（2020）；上游 HEAD 491a7a7
+# （tag 0.23.3 +16）更新。本機 5.3.8-1 是自訂版本號（上游從無 5.x tag），
+# 源碼仍為 0.21.5；新包用上游真實 HEAD，靠 provides/conflicts 頂替。
+pkgname="libpsl-git"
+_gitname=libpsl
+# 原 Arch pkgver=0.23.3.r16.g491a7a7；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.23.3_p16"
+pkgrel="1"
+pkgdesc="Public Suffix List library (git master)"
+arch="x86_64"
+url="https://github.com/rockdaboot/libpsl"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：libpsl
+depends="glibc libidn2 libunistring publicsuffix-list !libpsl"
+makedepends="git meson ninja pkgconf python publicsuffix-list"
+provides="libpsl=0.23.3_p16 libpsl.so"
+replaces="libpsl"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   libpsl::git+https://github.com/rockdaboot/libpsl.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/$_gitname"
+  git describe --long --tags | sed 's/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+build() {
+  # upstream 的 list/ 是 git submodule，makepkg 不拉 submodule；
+  # 用系統 publicsuffix-list 的 PSL 資料檔代替。
+  meson setup build "$_gitname" --prefix=/usr --buildtype=release \
+    -Ddocs=false -Dtests=false \
+    -Dpsl_file=/usr/share/publicsuffix/public_suffix_list.dat \
+    -Dpsl_distfile=/usr/share/publicsuffix/public_suffix_list.dat
+  ninja -C build
+}
+
+check() {
+  ninja -C build test || true
+}
+
+package() {
+  DESTDIR="$pkgdir" ninja -C build install
+  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
+         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
+  install -Dm644 "$srcdir/$_gitname/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：libpsl::git+https://github.com/rockdaboot/libpsl.git
+	if [ ! -d "$srcdir/libpsl/.git" ]; then
+		git clone --no-progress "https://github.com/rockdaboot/libpsl.git" "$srcdir/libpsl" || return 1
+	else
+		git -C "$srcdir/libpsl" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/libpsl" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

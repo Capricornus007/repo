@@ -1,0 +1,73 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 來源：Arch 官方 python-brotli（gitlab.archlinux.org/archlinux/packaging/packages/python-brotli）
+# 為基底轉 git 源；構建方式與本倉 brotli-git/ 分包的 python 子包一致（倉庫根目錄的
+# setup.py 自帶 brotli C 源編譯，USE_SYSTEM_BROTLI 未設時不碰 pkgconfig，產出物自足）。
+# 契約：provides/conflicts python-brotli，滿足依賴 python-brotli 的下游。
+# 注意：本倉 brotli-git/（split）也會產出同名 python-brotli-git；兩者擇一安裝，
+# 檔案同路徑，同時裝會檔案衝突（pacman 會擋，不會靜默覆蓋）。
+# AUR 現況（2026-11-26 實查）：python-brotli-git 仍是 brotli-git 的分包、AUR 倉活著；
+# 「ls-remote python-brotli-git.git 為空」同樣是 AUR 以 pkgbase 命名的常規現象。
+# in-tree 化的價值：不依賴 AUR 與本倉 brotli-git 的建置狀態，獨立出包。
+
+pkgname="python-brotli-git"
+# 原 Arch pkgver=1.2.0.r25.g61af0e5；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.2.0_p25"
+pkgrel="1"
+pkgdesc="Brotli compression library (Python bindings, git master)"
+arch="x86 x86_64"
+url="https://github.com/google/brotli"
+license="MIT"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：python-brotli
+depends="glibc python !python-brotli"
+# 2026-11-25：上游 pyproject.toml 的 build-system.requires 加了 python 的
+# pkgconfig 模組，python -m build --no-isolation 會驗證 import
+# （run 45688451079 實測「Unmet dependencies: pkgconfig」）→ 補 python-pkgconfig。
+makedepends="git python-build python-installer python-setuptools python-wheel python-pkgconfig"
+provides="python-brotli=1.2.0_p25"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/google/brotli.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "brotli"
+
+  _tag=$(git tag -l --sort -v:refname | grep -E '^v?[0-9\.]+$' | head -n1)
+  _rev=$(git rev-list --count "$_tag"..HEAD)
+  _hash=$(git rev-parse --short HEAD)
+  printf "%s.r%s.g%s" "$_tag" "$_rev" "$_hash" | sed 's/^v//'
+}
+
+build() {
+  cd "brotli"
+
+  python -m build --wheel --no-isolation
+}
+
+check() {
+  # 模組要裝進 $pkgdir 才能驗；與 brotli-git 分包同款留空。
+  cd "brotli"
+}
+
+package() {
+  cd "brotli"
+
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 "LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+# vim:set ts=2 sw=2 et:
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/google/brotli.git
+	if [ ! -d "$srcdir/brotli/.git" ]; then
+		git clone --no-progress "https://github.com/google/brotli.git" "$srcdir/brotli" || return 1
+	else
+		git -C "$srcdir/brotli" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/brotli" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

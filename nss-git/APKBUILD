@@ -1,0 +1,56 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：MLFS automated build
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-12-03：NSS 的官方上游是 hg.mozilla.org（沒有 AUR nss-git），
+# 照用戶Rule 16 跟最新尖端 → 直接抓 default branch tip。
+# NSS 是 helium-browser-bin 與一堆 GTK 應用的必要依賴，先前缺它讓整條
+# 更新鏈卡死。五最六最鐵律：不禁用 PGO/LTO，不引入 systemd。
+pkgname="nss-git"
+_pkgname=nss
+# 原 Arch pkgver=3.134.r18488.g205147ac01de；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="3.134_p18488"
+pkgrel="1"
+pkgdesc="Network Security Services (Mozilla hg tip, bleeding edge)"
+arch="x86_64"
+url="https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSS"
+license="MPL-2.0 GPL-3.0-or-later LGPL-3.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：nss
+depends="nspr sqlite zlib libp11-kit libstdc++ !nss"
+makedepends="mercurial python perl nasm pkgconf gyp-next"
+provides="nss libnss3.so libnssutil3.so libsmime3.so libssl3.so"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   nss::hg+https://hg.mozilla.org/projects/nss
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+	cd "$srcdir/$_pkgname"
+	printf '3.134.r%s.g%s' "$(hg identify -n)" "$(hg identify -i | cut -c1-12)"
+}
+
+prepare() {
+	cd "$srcdir/$_pkgname"
+	# 官方 build 走 gyp/ninja，但 Arch 一貫用 nss/build.sh——它抓 NSPR 的
+	# include 從 /usr/include/nspr（Arch 的 nspr 就裝在那裡）。
+	:
+}
+
+build() {
+	cd "$srcdir/$_pkgname"
+	export BUILD_OPT=1
+	export NSS_ENABLE_WERROR=0
+	export NSS_USE_SYSTEM_SQLITE=1
+	export USE_64=1
+	./build.sh -o
+}
+
+package() {
+	cd "$srcdir/$_pkgname"
+	install -dm755 "$pkgdir/usr/lib" "$pkgdir/usr/include/nss" "$pkgdir/usr/bin"
+	cp -a dist/Linux*/lib/*.so "$pkgdir/usr/lib/" 2>/dev/null || true
+	cp -a dist/Linux*/lib/*.a "$pkgdir/usr/lib/" 2>/dev/null || true
+	cp -a dist/Linux*/include/*.h "$pkgdir/usr/include/nss/" 2>/dev/null || true
+	install -dm755 "$pkgdir/usr/share/licenses/$pkgname"
+	install -m644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/" 2>/dev/null || true
+}

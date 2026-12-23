@@ -1,0 +1,117 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Capricornus007 <Capricornus007 at gmail dot com>
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# Co-Maintainer: Stefan Husmann <stefan-husmann@t-online.de>
+# Contributor: Matthew McGinn <mamcgi@gmail.com>
+# Contributor: Andy Weidenbaum <archbaum@gmail.com>
+# Contributor: foalsrock <foalsrock at gmail dot com>
+# Contributor: jebaum <jebaum at ucla dot edu>
+
+pkgname="fzf-git"
+# 原 Arch pkgver=v0.74.0.r1.g24832e97；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="0.74.0_p1"
+pkgrel="1"
+# epoch=3（原 AUR 那份是 2）：本包自 2026-10-06 起改由本倉 in-tree 維護（見
+# build-packages.yml 的 in-tree 攔截分支），抬一等有兩個理由：
+#   1. 收編後 CI 從「本倉目錄版」抓 PKGBUILD 建置，版本公式與 AUR 那份同源，
+#      若不抬，用戶機上已裝的 2:… 會被判成「同一版」而永不換代（repo-add 不降級）。
+#   2. Go 建置工具鏈已換成自有 go-git（尖端 1.28-devel）；-git 包的 pkgrel 會被
+#      makepkg 重置為 1，所以「換編譯器」這件事只能靠 epoch 表達。
+# Arch 的 epoch=3：abuild/apk 無 epoch 欄位，不參與版本比較。
+epoch="3"
+pkgdesc="Command-line fuzzy finder"
+arch="aarch64 armhf armv7 x86 x86_64"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：fzf
+depends="ncurses !fzf"
+makedepends="git go make"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   fish: fish keybindings
+#   fzf-extras: fzf keybindings from junegunn wiki and dotfiles
+#   tmux: fzf-tmux script for launching fzf in a tmux pane
+#   zsh: zsh keybindings
+url="https://github.com/junegunn/fzf"
+license="MIT"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://github.com/junegunn/fzf
+#   git+https://github.com/junegunn/fzf.wiki
+source=""
+sha256sums=""
+provides="fzf"
+# Arch 的 install 檔 fzf.install 已轉成 apk install scripts：
+#   post_install() -> fzf-git.post-install
+install="fzf-git.post-install"
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd ${pkgname%-git}
+  git describe --tags | sed "s+-+.r+" | tr - .
+}
+
+build() {
+  cd ${pkgname%-git}
+
+  msg2 'Building...'
+  go build -o fzf .
+}
+
+package() {
+  cd ${pkgname%-git}
+
+  msg2 'Installing documentation...'
+  for _doc in README.md install uninstall; do
+    install -Dm 644 $_doc -t "$pkgdir"/usr/share/doc/fzf
+  done
+
+  msg2 'Installing wiki...'
+  cp -dpr --no-preserve=ownership "$srcdir"/fzf.wiki \
+    "$pkgdir"/usr/share/doc/fzf/wiki
+
+  msg2 'Installing manual...'
+  install -Dm 644 man/man1/fzf.1 -t "$pkgdir"/usr/share/man/man1
+  install -Dm 644 man/man1/fzf-tmux.1 -t "$pkgdir"/usr/share/man/man1
+
+  msg2 'Installing executables...'
+  install -Dm 755 fzf -t "$pkgdir"/usr/bin
+  install -Dm 755 bin/fzf-tmux -t "$pkgdir"/usr/bin
+
+  msg2 'Installing bash completion and keybindings...'
+  install -Dm 644 shell/completion.bash \
+    "$pkgdir"/usr/share/bash-completion/completions/fzf
+  install -Dm 755 shell/key-bindings.bash "$pkgdir"/etc/profile.d/fzf.bash
+
+  msg2 'Installing fish keybindings...'
+  install -Dm 644 shell/key-bindings.fish \
+    "$pkgdir"/usr/share/fish/functions/fzf.fish
+
+  msg2 'Installing vimfiles...'
+  install -Dm 644 plugin/fzf.vim \
+    "$pkgdir"/usr/share/vim/vimfiles/plugin/fzf.vim
+
+  msg2 'Installing zsh completion and keybindings...'
+  install -Dm 644 shell/completion.zsh \
+    "$pkgdir"/usr/share/zsh/site-functions/_fzf
+  install -Dm 755 shell/key-bindings.zsh "$pkgdir"/etc/profile.d/fzf.zsh
+
+  msg2 'Cleaning up pkgdir...'
+  find "$pkgdir" -type d -name .git -exec rm -r '{}' +
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://github.com/junegunn/fzf
+	if [ ! -d "$srcdir/fzf/.git" ]; then
+		git clone --no-progress "https://github.com/junegunn/fzf" "$srcdir/fzf" || return 1
+	else
+		git -C "$srcdir/fzf" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/fzf" checkout -q HEAD || return 1
+	# 原 source：git+https://github.com/junegunn/fzf.wiki
+	if [ ! -d "$srcdir/fzf.wiki/.git" ]; then
+		git clone --no-progress "https://github.com/junegunn/fzf.wiki" "$srcdir/fzf.wiki" || return 1
+	else
+		git -C "$srcdir/fzf.wiki" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/fzf.wiki" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

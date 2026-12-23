@@ -1,0 +1,82 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Ilaï Deutel <PlMWPh1WSmypRv0JQljz> (echo ... | tr 'A-Za-z' 'l-za-kL-ZA-K' | base64 -d)
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# MLFS in-tree：makedepends 用 Arch 官方 rust（CI 容器 archlinux:base-devel 有），
+# 本體與 19 個 proxy 裝到 /usr/bin 由 pacman 管；工具鏈仍由 rustup 自己管 (~/.rustup)。
+# Contributor: Jon Gjengset <jon@tsp.io>
+# Contributor: Sven-Hendrik Haase <sh@lutzhaase.com>
+# Contributor: Jonathon Fernyhough <jonathon_at_manjaro_dot_org>
+pkgname="rustup-git"
+# 原 Arch pkgver=1.28.2.r61.g3197587f；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="1.28.2_p61"
+pkgrel="1"
+pkgdesc="The Rust toolchain installer"
+arch="x86_64"
+url="https://github.com/rust-lang/rustup"
+license="MIT Apache-2.0"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：rust cargo rustfmt rust-nightly rust-nightly-bin rustup rust-analyzer
+depends="gcc-libs glibc xz zstd !rust !cargo !rustfmt !rust-nightly !rust-nightly-bin !rustup !rust-analyzer"
+makedepends="git rust"
+# Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
+#   lldb: rust-lldb script
+#   gdb: rust-gdb script
+provides="rust cargo rust-nightly cargo-nightly rustfmt rust-src lib32-rust-libs rust-musl rust-wasm rustup rust-analyzer"
+# Arch 的 install 檔 post.install 已轉成 apk install scripts：
+#   post_install() -> rustup-git.post-install post_upgrade() -> rustup-git.post-upgrade
+install="rustup-git.post-install rustup-git.post-upgrade"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   rustup-git::git+https://github.com/rust-lang/rustup.git
+source="list-proxy-names.rs"
+sha512sums="fdc9750850e8265409f2fcacf3c7f59e82b619ed40cef0c82944e08c17266107327813fb283c909b3b0821501fac064d9e3618060d688aa7c76cf16a36244626  list-proxy-names.rs"
+options=""
+# 以下 Arch options 在 abuild 沒有對應，已忽略：!lto
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd "$srcdir/${pkgname}"
+  git describe --long --tags | sed 's/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+# 原 PKGBUILD 的 prepare()（已插入 git clone 區塊）
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：rustup-git::git+https://github.com/rust-lang/rustup.git
+	if [ ! -d "$srcdir/rustup-git/.git" ]; then
+		git clone --no-progress "https://github.com/rust-lang/rustup.git" "$srcdir/rustup-git" || return 1
+	else
+		git -C "$srcdir/rustup-git" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/rustup-git" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+  cd "$srcdir/$pkgname"
+  cp ../list-proxy-names.rs src/bin
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+  cd "$srcdir/$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release --no-default-features --features reqwest-rustls-tls --features no-self-update --bin rustup-init --bin list-proxy-names
+}
+
+package() {
+  cd "$srcdir/$pkgname"
+  install -Dm755 "target/release/rustup-init" "${pkgdir}/usr/bin/rustup"
+  for proxy in $(target/release/list-proxy-names); do
+    ln -s /usr/bin/rustup "${pkgdir}/usr/bin/${proxy}"
+  done
+
+  # Generate completion files.
+  mkdir -p "$pkgdir/usr/share/bash-completion/completions"
+  "$pkgdir"/usr/bin/rustup completions bash > "$pkgdir/usr/share/bash-completion/completions/rustup"
+  "$pkgdir"/usr/bin/rustup completions bash cargo > "$pkgdir/usr/share/bash-completion/completions/cargo"
+  mkdir -p "$pkgdir/usr/share/fish/vendor_completions.d"
+  "$pkgdir"/usr/bin/rustup completions fish > "$pkgdir/usr/share/fish/vendor_completions.d/rustup.fish"
+  mkdir -p "$pkgdir/usr/share/zsh/site-functions"
+  "$pkgdir"/usr/bin/rustup completions zsh > "$pkgdir/usr/share/zsh/site-functions/_rustup"
+  "$pkgdir"/usr/bin/rustup completions zsh cargo > "$pkgdir/usr/share/zsh/site-functions/_cargo"
+
+  install -Dm644 LICENSE-MIT "${pkgdir}"/usr/share/licenses/$pkgname/LICENSE-MIT
+}

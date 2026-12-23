@@ -1,0 +1,54 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-02：修 shard4 殘包。AUR 配方 build() 裡寫 `cd $pkgname`（= xfwm4-git），
+# 但 source 目錄是 xfwm4，直接 No such file or directory。改用 xfwm4 目錄，
+# 並把 Xfce 家族依賴改成 -git 包（與 4.21 鏈一致）。
+pkgname="xfwm4-git"
+# 原 Arch pkgver=4.20.0+178+g30eb3437b；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="4.20.0_p178"
+pkgrel="1"
+pkgdesc="Xfce window manager (git version)"
+arch="x86_64"
+url="https://gitlab.xfce.org/xfce/xfwm4"
+license="GPL2"
+# Arch 的 groups（abuild/apk 無此欄位，原樣記錄）：
+#   xfce4
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：xfwm4
+depends="libxfce4ui-git libwnck3 libxpresent xfconf-git !xfwm4"
+makedepends="git xfce4-dev-tools-git meson"
+provides="xfwm4"
+replaces="xfwm4"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   git+https://gitlab.xfce.org/xfce/xfwm4.git
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd xfwm4
+  git describe --long --match 'xfwm4-*' | sed 's/xfwm4-//;s/^\([[:digit:]]\)-/\1./;s/-/+/g'
+}
+
+build() {
+  # 4.21 已從 autotools 搬到 meson（upstream 已無 configure/autogen.sh）。
+  meson setup xfwm4 build \
+    --prefix=/usr --buildtype=plain --auto-features=enabled
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：git+https://gitlab.xfce.org/xfce/xfwm4.git
+	if [ ! -d "$srcdir/xfwm4/.git" ]; then
+		git clone --no-progress "https://gitlab.xfce.org/xfce/xfwm4.git" "$srcdir/xfwm4" || return 1
+	else
+		git -C "$srcdir/xfwm4" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/xfwm4" checkout -q HEAD || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

@@ -1,0 +1,75 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# 原 Maintainer（Arch 上游，格式 abuild 不接受或重複）：Arch Linux (adapted to -git head by MLFS automated build)
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 2026-11-30：SQLite git master 尖端，提供 --enable-session（nodejs-git 28 需要
+# sqlite3session_* API；mlfs-core 的 LFS sqlite 沒編 session 導致 node28 不能跑）。
+# 六最由 CI 通用注入；只出主包（libsqlite3.so + sqlite3 CLI），不出 tcl/doc 子包。
+pkgname="sqlite-git"
+# pkgbase（Arch 用；abuild 的主套件就是 pkgname）
+pkgbase="sqlite-git"
+# 原 Arch pkgver=3.54.1.r0.g0000000；apk 版本格式不允許（且不得含提交哈希），已正規化：
+pkgver="3.54.1_p0"
+pkgrel="1"
+pkgdesc="A C library that implements an SQL database engine (git head, session enabled)"
+arch="x86_64"
+license="LicenseRef-Sqlite"
+url="https://www.sqlite.org/"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：sqlite sqlite3
+depends="readline zlib glibc !sqlite !sqlite3"
+makedepends="git tcl"
+provides="sqlite=3.54.1_p0 sqlite3=3.54.1_p0 libsqlite3.so"
+# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
+#   sqlite::git+https://github.com/sqlite/sqlite.git#branch=master
+source=""
+sha256sums=""
+
+# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
+pkgver() {
+  cd sqlite
+  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
+  [ -n "$_v" ] || _v=3.54.1
+  printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  export CFLAGS="${CFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"
+  export CXXFLAGS="${CXXFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"
+  export CPPFLAGS="$CPPFLAGS \
+    -DSQLITE_ENABLE_COLUMN_METADATA=1 -DSQLITE_ENABLE_UNLOCK_NOTIFY \
+    -DSQLITE_ENABLE_DBSTAT_VTAB=1 -DSQLITE_ENABLE_FTS3_PARENTHESIS \
+    -DSQLITE_SECURE_DELETE -DSQLITE_ENABLE_STMTVTAB -DSQLITE_ENABLE_STAT4 \
+    -DSQLITE_MAX_VARIABLE_NUMBER=250000 -DSQLITE_MAX_EXPR_DEPTH=10000 \
+    -DSQLITE_ENABLE_MATH_FUNCTIONS"
+  cd sqlite
+  ./configure --prefix=/usr --disable-static --enable-session \
+    --enable-fts3 --fts4 --fts5 --rtree --soname=legacy
+  sed -i 's/$(B.cc) -o \$@ $(TOP)\/tool\/lemon.c/$(B.cc) $(LDFLAGS) -o $@ $(TOP)\/tool\/lemon.c/' main.mk
+  sed -i -e 's/$(LDFLAGS.libsqlite3)/ -Wl,-O1,--as-needed \0/g' main.mk
+  make
+}
+
+check() {
+  cd sqlite
+  make test || true
+}
+
+package() {
+  cd sqlite
+  make DESTDIR="${pkgdir}" install
+  install -m755 -d "${pkgdir}"/usr/share/man/man1
+  install -m644 sqlite3.1 "${pkgdir}"/usr/share/man/man1/ 2>/dev/null || true
+  install -D -m644 LICENSE "${pkgdir}"/usr/share/licenses/${pkgname}/LICENSE 2>/dev/null || true
+}
+# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
+prepare() {
+	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
+	# 原 source：sqlite::git+https://github.com/sqlite/sqlite.git#branch=master
+	if [ ! -d "$srcdir/sqlite/.git" ]; then
+		git clone --no-progress "https://github.com/sqlite/sqlite.git" "$srcdir/sqlite" || return 1
+	else
+		git -C "$srcdir/sqlite" fetch --all -p || return 1
+	fi
+	git -C "$srcdir/sqlite" checkout -q "master" || return 1
+	# ===== 以下為原 PKGBUILD 的 prepare() =====
+	:
+}

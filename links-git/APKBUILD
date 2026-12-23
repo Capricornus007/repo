@@ -1,0 +1,46 @@
+# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# feed 版 links（用戶 2026-11-02 裁定的「libevent 整套遷 2.2」頂替方案一環）：
+# 官方包連 libevent-2.1.so；此版明確依賴 libevent-git 與 libevent-2.2.so，
+# 必須對 2.2 重建，不能僅用裸 libevent 讓 CI 裝回同步庫 2.1。
+# provides/conflicts/replaces=links，與函式庫一併取代官方包。
+# links 無公開 git 源（twibright 的 git、github 鏡像皆 404），故取最新 release tarball。
+# 只做文字版（用戶機上裝的就是文字版 links），跳過官方分割的 xlinks 圖形版。
+pkgname="links-git"
+pkgver="2.30"
+pkgrel="2"
+pkgdesc="A text WWW browser, similar to Lynx"
+arch="x86_64"
+url="http://links.twibright.com/"
+license="GPL-2.0-or-later"
+# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：links
+depends="brotli libbrotlidec.so bzip2 libbz2.so glibc gpm libgpm.so libevent-git libevent-2.2.so openssl libcrypto.so libssl.so xz liblzma.so zstd libzstd.so zlib libz.so !links"
+makedepends="libgomp libjpeg-turbo libpng libtiff libwebp"
+provides="links"
+replaces="links"
+source="http://links.twibright.com/download/links-2.30.tar.bz2 0001-fix-build-with-recent-gcc.patch"
+sha256sums="c4631c6b5a11527cdc3cb7872fc23b7f2b25c2b021d596be410dadb40315f166  links-2.30.tar.bz2
+0b3bd401d9ff6ff1354607e56647ad2cb7ed7c1258c99bef714bdd050d3c64bb  0001-fix-build-with-recent-gcc.patch"
+
+prepare() {
+  cd "links-${pkgver}"
+  patch -Np1 < ../0001-fix-build-with-recent-gcc.patch
+  # 近期 gcc 需顯式聲明 C++ 編譯器
+  sed -i '/AC_PROG_CC/a AC_PROG_CXX/' configure.in
+  autoreconf -fi
+}
+
+build() {
+  cd "links-${pkgver}"
+  ( cd intl; ./gen-intl; ./synclang )
+  # 文字版：不啟 graphics／X／framebuffer
+  ./configure \
+    --prefix=/usr --mandir=/usr/share/man --disable-javascript \
+    --disable-graphics --without-x --without-fb
+  make
+}
+
+package() {
+  cd "links-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+}
