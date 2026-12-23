@@ -1,0 +1,69 @@
+name: Validate APKBUILDs (apk)
+
+# apk 主分支的 APKBUILD 驗證：
+#   * 全部 APKBUILD 以 busybox ash 做語法檢查
+#   * abuild -F validate 全數通過（pkgver/pkgrel/pkgdesc/url/license/package()/
+#     checksum 對齊/split 函式/provides 等 abuild 硬性規則）
+#   * 套件目錄不得留下 PKGBUILD（pacman 分支才有 PKGBUILD）
+#
+# 推到任何分支都跑一次（使用者要求自動構建文件包括所有分支）；
+# 檢查的對象固定是 apk 主分支的內容（這一支工作流不存在於 pacman 分支）。
+on:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-apkbuild-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    container:
+      image: alpine:edge
+    steps:
+      - name: 安裝 abuild／apk-tools
+        run: apk add --no-cache abuild apk-tools busybox git
+
+      - uses: actions/checkout@v7
+        with:
+          ref: apk
+
+      - name: 檢查 APKBUILD 數量與 PKGBUILD 殘留
+        run: |
+          set -e
+          n=$(find . -mindepth 2 -maxdepth 2 -name APKBUILD | wc -l)
+          echo "APKBUILD 數量：$n"
+          [ "$n" -eq 308 ] || { echo "::error::預期 308 個 APKBUILD，實際 $n"; exit 1; }
+          left=$(find . -path ./.git -prune -o -path ./docs/upstream-pkgbuilds -prune -o -name PKGBUILD -print)
+          if [ -n "$left" ]; then
+            echo "::error::套件目錄仍有 PKGBUILD：$left"
+            exit 1
+          fi
+
+      - name: busybox ash 語法檢查
+        run: |
+          set -e
+          for f in */APKBUILD; do
+            /bin/sh -n "$f" || { echo "::error::$f 語法錯誤"; exit 1; }
+          done
+          echo "ash -n OK（全部 APKBUILD）"
+
+      - name: abuild validate（全部 APKBUILD）
+        run: |
+          set -e
+          fail=0
+          for f in */APKBUILD; do
+            d=${f%/APKBUILD}
+            if ! (cd "$d" && abuild -F validate); then
+              echo "::error::$d: abuild validate 失敗"
+              fail=1
+            fi
+          done
+          [ "$fail" -eq 0 ]
+          echo "abuild validate OK（全部 APKBUILD）"

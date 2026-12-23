@@ -11,7 +11,7 @@ name: Build Git Packages
 on:
   push:
     branches:
-      - master
+      - '**'
   schedule:
     # 每 3 小時一次（用戶 2026-10-03 指示再延長；此前是 90 分鐘：兩條 cron 湊成
     # 00:00/03:00/… 加 01:30/04:30/…）。實測一輪矩陣本身就要跑 50–95 分鐘
@@ -32,6 +32,8 @@ jobs:
       packages: ${{ steps.read.outputs.packages }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: pacman
       - id: read
         name: 讀取 matrix/packages.json 輸出為 job output
         run: |

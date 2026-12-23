@@ -1,5 +1,5 @@
 #!/bin/bash
-# 六最 setup：从本仓 master raw URL 抓 ci/ 配置、装编译器外掛、翻 makepkg.conf 预设 LTO。
+# 六最 setup：从本仓 pacman raw URL 抓 ci/ 配置、装编译器外掛、翻 makepkg.conf 预设 LTO。
 # 抽成独立脚本是因为主 setup step 的 run 块已撞 GitHub 21000 表达式上限。
 # 环境：GH_REPO（github.repository）。
 set -uo pipefail
@@ -10,7 +10,7 @@ set -uo pipefail
 sed -i 's/!lto/lto/g' /etc/makepkg.conf
 grep -qE '^OPTIONS=\(.*lto' /etc/makepkg.conf || echo 'OPTIONS+=(lto)' >> /etc/makepkg.conf
 
-_ci_base="https://raw.githubusercontent.com/${GH_REPO}/master/ci"
+_ci_base="https://raw.githubusercontent.com/${GH_REPO}/pacman/ci"
 for _try in 1 2 3; do
   curl -sfL --retry 2 "$_ci_base/makepkg-flags.conf" -o /tmp/makepkg-flags.conf \
     && curl -sfL --retry 2 "$_ci_base/gcc-znver3.sh" -o /tmp/gcc-znver3.sh \

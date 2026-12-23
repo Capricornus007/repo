@@ -28,6 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: pacman
           fetch-depth: 1
 
       - name: 掛出快照分支（不存在就建）

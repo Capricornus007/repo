@@ -38,6 +38,8 @@ jobs:
         run: pacman -Syu --noconfirm git p7zip python curl
 
       - uses: actions/checkout@v7
+        with:
+          ref: pacman
 
       - name: Check upstream and update
         env:
