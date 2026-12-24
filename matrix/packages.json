@@ -186,11 +186,6 @@
     "variant": "none"
   },
   {
-    "key": "oh-my-pi-git",
-    "repo_name": "oh-my-pi-git",
-    "variant": "none"
-  },
-  {
     "key": "protonvpn-cli-community-git",
     "repo_name": "protonvpn-cli-community-git",
     "variant": "none"

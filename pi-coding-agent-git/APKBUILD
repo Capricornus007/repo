@@ -112,11 +112,14 @@ prepare() {
 build() {
   cd "pi"
   # 六最無豁免：Rust native 部分要 explicit fat LTO。
-  export RUSTFLAGS="${RUSTFLAGS:-} -C lto=fat -C embed-bitcode=yes"
+  # 用 CARGO_PROFILE_RELEASE_LTO 而不是 RUSTFLAGS 的 -C lto=fat：
+  # RUSTFLAGS 會套到 proc-macro crate（rustc 拒絕），Cargo profile 不會。
+  export CARGO_PROFILE_RELEASE_LTO=fat
+  export RUSTFLAGS="${RUSTFLAGS:-} -C embed-bitcode=yes"
   bun install
   rustup install nightly
   rustup default nightly
-  bun run build:native
+  bun run build:native:linux
   cd packages/coding-agent
   bun run build
   sha1sum dist/omp
