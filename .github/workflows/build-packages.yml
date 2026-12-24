@@ -679,6 +679,11 @@ jobs:
           # makepkg 用 curl 下载源码，kernel.org 大文件常断连；
           # 设 120s 超时 + 3 次自动重试，再结合下游重试循环足够稳定
           echo 'CURL_OPTIONS="--connect-timeout 30 --max-time 300 --retry 5 --retry-delay 15"' >> /etc/makepkg.conf
+          # download.samba.org（Fastly）在收到 Accept-Encoding: gzip 時會以 Content-Encoding: gzip
+          # 回傳 .asc（實測 833 B → 669 B）；makepkg 直接落地成壓縮檔，gpg 讀不到簽章就報
+          # 「SIGNATURE NOT FOUND」。給 DLAGENTS 的 curl 加 --compressed 讓它自動解碼。
+          sed -i -E 's#(/usr/bin/curl) -qgb ""#\1 -q --compressed -gb ""#' /etc/makepkg.conf
+          grep -q -- '--compressed' /etc/makepkg.conf || { echo "::error::makepkg.conf 的 curl 沒加上 --compressed"; exit 1; }
           # -git 包的源码是 `git clone` 抓的，上面的 CURL_OPTIONS 管不到它。
           # freedesktop/gitlab 系仓库（mesa 等）在 HTTP/2 下偶发
           # `RPC failed; HTTP 502 … HTTP/2 stream N reset by server` → makepkg

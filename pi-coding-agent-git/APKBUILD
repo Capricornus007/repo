@@ -49,7 +49,7 @@ license="MIT"
 provides="pi"
 # Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：pi oh-my-pi-git
 depends="glibc gcc-libs bun !pi !oh-my-pi-git"
-makedepends="git rust rustup cmake make"
+makedepends="git rust rustup cmake make npm libxcb-dev"
 options="!strip"
 
 # source 指向 Capricornus007/pi：對外品牌 pi、版本 1.7.0、設定目錄 ~/.pi/agent，
