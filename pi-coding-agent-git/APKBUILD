@@ -120,8 +120,16 @@ build() {
   rustup install nightly
   rustup default nightly
   bun run build:native:linux
-  cd packages/coding-agent
+  # 上游 root build 依序建置所有 workspace 套件（telemetry→schema→chord→tui→
+  # codemode→mcp→ai→durable→env→agent→coding-agent）。只跑
+  # packages/coding-agent 的 build 不會產生 @earendil-works/pi-tui、
+  # pi-ai、pi-agent-core、pi-mcp、pi-codemode 的 dist/*.d.ts，
+  # tsc 會大量報 TS2307「Cannot find module ...」而失敗
+  # （run 51559411977 的 pi-coding-agent-git job 159350645220 實錘）。
+  # 不能用 build:offline：packages/ai/src/providers/data 是 gitignored，
+  # 必須由 root build 裡的 generate-models 產生。
   bun run build
+  cd packages/coding-agent
   sha1sum dist/omp
   pwd
 
