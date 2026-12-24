@@ -906,7 +906,7 @@ jobs:
               _it_repo="${{ github.repository }}"
               _it_pkg="${{ matrix.repo_name }}"
               _it_base="https://raw.githubusercontent.com/${_it_repo}/pacman/${_it_pkg}"
-              _it_api="https://api.github.com/repos/${_it_repo}/contents/${_it_pkg}"
+              _it_api="https://api.github.com/repos/${_it_repo}/contents/${_it_pkg}?ref=pacman"
               _it_list=$(curl -sfL -H "Accept: application/vnd.github+json" \
                 -H "Authorization: Bearer ${{ github.token }}" "$_it_api" 2>/dev/null \
                 | jq -r 'select(type=="array") | .[].name' 2>/dev/null || true)
@@ -1099,7 +1099,7 @@ jobs:
               # 把 feature 全開 → meson.build:330 找 xsltproc 直接紅（run 45138666827/#159 實測）。
               # 本倉 dbus-nosystemd-git/ 目錄的 PKGBUILD 已禁四個 docs feature + selinux + systemd，
               # 且使用者隔離實編驗證過 dbus-daemon NEEDED 無 elogind/systemd → 無條件改用它。
-              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/dbus-nosystemd-git/PKGBUILD" -o pkg_dir/PKGBUILD
+              curl -sfL "https://raw.githubusercontent.com/${{ github.repository }}/pacman/dbus-nosystemd-git/PKGBUILD" -o pkg_dir/PKGBUILD
               [ -s pkg_dir/PKGBUILD ] && grep -q 'xml_docs=disabled' pkg_dir/PKGBUILD \
                 || { echo "::error::dbus 倉庫版 PKGBUILD 抓取失敗或無 docs 禁用"; exit 1; }
               echo "dbus: 已改用倉庫版 PKGBUILD（禁 xml/doxygen/ducktype docs + selinux）"
