@@ -52,9 +52,6 @@ jobs:
       - name: 初始化容器環境（Arch／Artix）
         run: |
           set -euo pipefail
-          # Arch perl 5.44 把 pod2man 等核心工具放在 /usr/bin/core_perl，容器內非 login shell
-          # 的 PATH 不含它（dunst-git 實錘：/bin/sh: pod2man: command not found）。
-          if [ -d /usr/bin/core_perl ]; then echo "/usr/bin/core_perl" >> "$GITHUB_PATH"; fi
           # 2026-11-30：Arch 基座前置中國鏡像（fastly 常 connect timeout，規則 42）；
           # Artix 基座保留自己的 mirrorlist（unbound world.db 404 實錘）。
           curl -fsSL --retry 3 "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/ci/setup-arch-mirrors.sh" | bash -s -- '${{ matrix.kind }}'
@@ -407,6 +404,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # Arch perl 5.44 的 pod2man 等核心工具在 /usr/bin/core_perl，非 login shell 的 PATH 不含它
+          if [ -d /usr/bin/core_perl ]; then echo "/usr/bin/core_perl" >> "$GITHUB_PATH"; fi
 
             # _syu_retry：與「初始化容器環境」那步同一個函式。**step 之間不共用 shell**，
             # 所以這裡要再定義一次（2026-10-21 實測：漏了它 → line 126: command not found，rc=127）。
