@@ -17,7 +17,7 @@ arch=('i686' 'x86_64' 'armv7h')
 url="https://dunst-project.org/"
 license=('BSD')
 depends=('gdk-pixbuf2' 'pango' 'libxss' 'libxinerama' 'libxrandr' 'wayland')
-makedepends=('git' 'wayland-protocols' 'libnotify')
+makedepends=('git' 'wayland-protocols' 'libnotify' 'perl')
 optdepends=("libnotify: dunstify"
             "xdg-utils: xdg-open")
 provides=('dunst' 'notification-daemon')
