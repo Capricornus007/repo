@@ -31,7 +31,7 @@ url="https://github.com/Capricornus007/Serein"
 license="MIT Apache-2.0"
 # Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：serein
 depends="alsa-lib dbus glib2 glibc gst-plugin-pipewire gst-plugins-base gst-plugins-base-libs gst-plugins-good gstreamer gtk4 hicolor-icon-theme libgcc libpulse libsoup3 libstdc++ libxkbcommon-x11 webkitgtk-6.0 xdg-desktop-portal !serein"
-makedepends="cmake desktop-file-utils git pkgconf python rust"
+makedepends="clang cmake desktop-file-utils git pkgconf python rust"
 # Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
 #   gnome-keyring: Secret Service credential provider
 #   gst-plugins-bad: hardware screen encoding
