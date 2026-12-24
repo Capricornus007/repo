@@ -404,8 +404,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          # Arch perl 5.44 的 pod2man 等核心工具在 /usr/bin/core_perl，非 login shell 的 PATH 不含它
-          if [ -d /usr/bin/core_perl ]; then echo "/usr/bin/core_perl" >> "$GITHUB_PATH"; fi
+          # Arch perl 5.44 的 pod2man／yapp 在 /usr/bin/core_perl／vendor_perl，非 login shell 不在 PATH（PGO pass2 不 source /etc/profile → smbclient yapp not found）
+          for _pb in /usr/bin/core_perl /usr/bin/vendor_perl /usr/bin/site_perl; do
+            if [ -d "$_pb" ]; then echo "$_pb" >> "$GITHUB_PATH"; fi
+          done
 
             # _syu_retry：與「初始化容器環境」那步同一個函式。**step 之間不共用 shell**，
             # 所以這裡要再定義一次（2026-10-21 實測：漏了它 → line 126: command not found，rc=127）。
