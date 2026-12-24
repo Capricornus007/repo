@@ -79,7 +79,7 @@ _pick() {
   done
 }
 
-_ver=0.5
+_ver=0.6
 
 # 原 package_wireplumber-git() -> package()（abuild 主套件的 split 函式必須叫 package）
 package() {

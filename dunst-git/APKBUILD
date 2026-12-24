@@ -21,7 +21,7 @@ url="https://dunst-project.org/"
 license="BSD"
 # Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：dunst
 depends="gdk-pixbuf2 pango libxss libxinerama libxrandr wayland !dunst"
-makedepends="git wayland-protocols libnotify"
+makedepends="git wayland-protocols libnotify perl"
 # Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
 #   libnotify: dunstify
 #   xdg-utils: xdg-open

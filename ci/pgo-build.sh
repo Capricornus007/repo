@@ -47,6 +47,12 @@ case "$stage" in
     flags=${3:-}
     echo "::notice::PGO 兩段式 pass1：${name}（profile dir=${pd}）"
     cp /etc/makepkg.conf "$CONF_BAK"
+    # Arch 7.x 的 /etc/makepkg.conf.d/rust.conf 在 /etc/makepkg.conf 之後才 source，
+    # 且用 RUSTFLAGS="..." 無條件覆蓋；寫在 /etc/makepkg.conf 的 RUSTFLAGS+= 會被蓋掉。
+    # 另開 zz-pgo.conf（字母序最後）才吃得到。
+    RUSTCONF=/etc/makepkg.conf.d/zz-pgo.conf
+    mkdir -p /etc/makepkg.conf.d
+    rm -f "$RUSTCONF"
     rm -rf "$pd" "$pkgdir/src" "$pkgdir/pkg"
     mkdir -p "$pd"; chown -R builder "$pd" 2>/dev/null || true
     # 2026-11-26 gcc 自我插樁實錘（shard3 #94）：gcc 是本倉唯一用 xgcc 邊編邊跑
@@ -151,13 +157,13 @@ case "$stage" in
       # 跟 gcc 分支同一解法：--whole-archive 包住 libgcov.a（很小，無害），
       # link order 就不再影響。
       export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-L$_gcov_dir -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"
-      printf 'RUSTFLAGS+=" -Clink-arg=-L%s -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"\n' "$_gcov_dir" >> /etc/makepkg.conf
+      printf 'RUSTFLAGS+=" -Clink-arg=-L%s -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"\n' "$_gcov_dir" >> "$RUSTCONF"
     else
       # 連 find 都找不到時不帶 -L：gcc driver 的 default search path 仍含
       # libgcov，-Clink-arg=-lgcov 讓 lld 自己解析（總比不注入強）。
       echo '::warning::找不到 libgcov.a 檔案，RUSTFLAGS 改用 whole-archive -lgcov 由 linker 解析'
       export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"
-      printf 'RUSTFLAGS+=" -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
+      printf 'RUSTFLAGS+=" -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"\n' >> "$RUSTCONF"
     fi
     # 2026-11-28（run 45941539760 實錘）：pass2 的 makepkg 由 workflow **另一個
     # step** 執行，上面 export 的 RUSTFLAGS 在 step 間遺失；而 makepkg.conf 的
@@ -174,11 +180,11 @@ case "$stage" in
     p1flags=$(printf '%s' "$flags" | sed -E 's/ -f([ ]|$)/ /g')
     echo "::notice::pgo-build pass1：RUSTFLAGS=${RUSTFLAGS:-<empty>}"
     if ! (cd "$pkgdir" && run_makepkg "$p1flags --noarchive") 2>&1 | tee /tmp/makepkg-pgo-pass1.log; then
-      cp "$CONF_BAK" /etc/makepkg.conf
+      cp "$CONF_BAK" /etc/makepkg.conf; rm -f /etc/makepkg.conf.d/zz-pgo.conf
       echo "::error::PGO pass1 插樁編譯失敗：${name}（六最無豁免，修源頭）"
       exit 1
     fi
-    cp "$CONF_BAK" /etc/makepkg.conf
+    cp "$CONF_BAK" /etc/makepkg.conf; rm -f /etc/makepkg.conf.d/zz-pgo.conf
     # conftest.gcda 污染（run 45380396175 acl 實測、lfs-pacman 817a48e 本機 gcc16 復現確認）：
     # pass1 configure 把每個 conftest 的 profile 寫成 $PD/#<來源路徑以#分隔>#conftest.gcda
     # ——basename 以 '#' 開頭，不是 'conftest'！舊的 find -name 'conftest*.gcda'
@@ -202,7 +208,7 @@ case "$stage" in
       if [ "$gcno" -eq 0 ]; then
         echo "::notice::${name} PGO 訓練零 .gcda 但亦零 .gcno（無 C 代碼，結構性無 profile），放行"
       else
-        cp "$CONF_BAK" /etc/makepkg.conf
+        cp "$CONF_BAK" /etc/makepkg.conf; rm -f /etc/makepkg.conf.d/zz-pgo.conf
         echo "::error::${name} PGO 訓練零 .gcda（有 ${gcno} 個插樁對象但訓練沒跑到；六最無豁免，修 /usr/local/bin/pgo-train 訓練負載）"
         exit 1
       fi
@@ -230,7 +236,7 @@ case "$stage" in
     fi
     ;;
   post)
-    [ -f "$CONF_BAK" ] && cp "$CONF_BAK" /etc/makepkg.conf
+    [ -f "$CONF_BAK" ] && cp "$CONF_BAK" /etc/makepkg.conf; rm -f /etc/makepkg.conf.d/zz-pgo.conf
     gcda="?"; [ -f "$GCDA_COUNT_FILE" ] && gcda=$(cat "$GCDA_COUNT_FILE")
     echo "::notice::PGO 兩段式完成：${name}（${gcda} 個 .gcda 餵進 pass2）"
     ;;
