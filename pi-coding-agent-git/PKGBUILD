@@ -44,8 +44,8 @@ url="https://github.com/Capricornus007/pi"
 license=('MIT')
 provides=('pi')
 conflicts=('pi' 'oh-my-pi-git')
-depends=('glibc' 'gcc-libs' 'bun')
-makedepends=('git' 'rust' 'rustup' 'cmake' 'make' 'npm' 'libxcb')
+depends=('glibc' 'gcc-libs' 'nodejs')
+makedepends=('git' 'rust' 'rustup' 'cmake' 'make' 'npm' 'libxcb' 'bun')
 options=('!strip')
 
 # source 指向 Capricornus007/pi：對外品牌 pi、版本 1.7.0、設定目錄 ~/.pi/agent，
@@ -112,20 +112,61 @@ build() {
   # 不能用 build:offline：packages/ai/src/providers/data 是 gitignored，
   # 必須由 root build 裡的 generate-models 產生。
   bun run build
-  cd packages/coding-agent
-  sha1sum dist/omp
-  pwd
 
-  # 產物必須「能跑」而不只是「能建」：上面那個 bytecode bug 就是 makepkg 全綠、
-  # 裝上去卻連 omp --version 都印不出來。用上游自己的 --smoke-test 當閘口
-  # （上游 ci:test:smoke 亦用同一旗標），壞版在這裡就會把 job 打紅。
-  ./dist/omp --version
-  ./dist/omp --smoke-test
+  # 產物自檢：上游 npm 套件的 CLI 入口是 dist/bundle/cli.js（package.json 的 bin.pi），
+  # 不是舊 oh-my-pi 的 dist/omp 單一執行檔。
+  cd packages/coding-agent
+  [ -f dist/bundle/cli.js ] || { echo "FATAL: 找不到 dist/bundle/cli.js" >&2; exit 1; }
+  local ver
+  ver=$(node dist/bundle/cli.js --version)
+  echo "pi --version: $ver"
+  [ -n "$ver" ] || { echo "FATAL: pi --version 無輸出" >&2; exit 1; }
+  sha1sum dist/bundle/cli.js
+
+  # 執行期外部依賴：@earendil-works/* 已被 esbuild 打包進 bundle，
+  # 其餘 dependencies 安裝到 pi-runtime/node_modules，一併放進套件目錄，
+  # 這樣 dist/bundle/cli.js 的 require("jiti")／photon-node 才找得到。
+  rm -rf "${srcdir}/pi-runtime"
+  mkdir -p "${srcdir}/pi-runtime"
+  node -e '
+    const fs = require("fs");
+    const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
+    const deps = {};
+    for (const [k, v] of Object.entries(p.dependencies || {})) {
+      if (!k.startsWith("@earendil-works/")) deps[k] = v;
+    }
+    fs.writeFileSync(process.argv[1] + "/package.json",
+      JSON.stringify({ name: "pi-runtime", private: true, version: "1.0.0", dependencies: deps }, null, 2));
+  ' "${srcdir}/pi-runtime"
+  (cd "${srcdir}/pi-runtime" && npm install --omit=dev --ignore-scripts --no-audit --no-fund)
 }
 
 package() {
-  pwd
-  sha1sum "${srcdir}/pi/packages/coding-agent/dist/omp"
-  install -Dm755 "${srcdir}/pi/packages/coding-agent/dist/omp" "${pkgdir}/usr/bin/pi"
-  sha1sum "${pkgdir}/usr/bin/pi"
+  local pkgdir_node="$pkgdir/usr/lib/node_modules/pi-coding-agent"
+  install -d "$pkgdir_node"
+  cd "${srcdir}/pi/packages/coding-agent"
+  for f in package.json README.md CHANGELOG.md containerization.md dist docs examples schemas; do
+    if [ -e "$f" ]; then cp -a "$f" "$pkgdir_node/"; fi
+  done
+  cp -a "${srcdir}/pi-runtime/node_modules" "$pkgdir_node/node_modules"
+
+  # tui 的 X11 剪貼簿原生 helper：bundle 內找不到 @earendil-works/pi-tui 時，
+  # 會退回 <dist>/native/linux/prebuilds/linux-<arch>/linux-platform-x11.node。
+  local _arch=x64
+  [ "$(uname -m)" = "aarch64" ] && _arch=arm64
+  local _native="${srcdir}/pi/packages/tui/native/linux/prebuilds/linux-${_arch}/linux-platform-x11.node"
+  if [ -f "$_native" ]; then
+    install -Dm755 "$_native" "$pkgdir_node/dist/native/linux/prebuilds/linux-${_arch}/linux-platform-x11.node"
+  fi
+
+  # /usr/bin/pi：與 pi-wrapper 相同的 node 啟動器
+  install -d "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/pi" <<'EOF'
+#!/bin/sh
+export PI_PACKAGE_DIR="${PI_PACKAGE_DIR:-/usr/lib/node_modules/pi-coding-agent}"
+exec node "$PI_PACKAGE_DIR/dist/bundle/cli.js" "$@"
+EOF
+  chmod 755 "$pkgdir/usr/bin/pi"
+  echo "installed pi bundle:"
+  sha1sum "$pkgdir_node/dist/bundle/cli.js"
 }

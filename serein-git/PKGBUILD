@@ -47,7 +47,7 @@ depends=(
     'webkitgtk-6.0'
     'xdg-desktop-portal'
 )
-makedepends=('cmake' 'desktop-file-utils' 'git' 'pkgconf' 'python' 'rust')
+makedepends=('clang' 'cmake' 'desktop-file-utils' 'git' 'pkgconf' 'python' 'rust')
 optdepends=(
     'gnome-keyring: Secret Service credential provider'
     'gst-plugins-bad: hardware screen encoding'
