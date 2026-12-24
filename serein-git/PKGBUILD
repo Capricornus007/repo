@@ -94,6 +94,16 @@ build() {
     # 自動跳過 proc-macro crate。
     export CARGO_PROFILE_RELEASE_LTO=fat
     export RUSTFLAGS="${RUSTFLAGS:-} -C embed-bitcode=yes"
+    # 六最 v2.26 的 makepkg／abuild CFLAGS 帶 -flto=auto，Cargo 透過 cc／cmake
+    # 建 BoringSSL 時會產出 LTO bitcode；btls-sys 建置腳本接著執行
+    #   objcopy --redefine-syms=... libssl.a
+    # GNU objcopy 對 LTO 物件直接報
+    #   objcopy: redefining symbols does not work on LTO-compiled object files
+    # 而 panic（run 51559411977 的 serein-git job 159350644599 實錘）。
+    # Rust 端已用 CARGO_PROFILE_RELEASE_LTO=fat，C/C++ 依賴不需要再做 LTO：
+    # 只在這個套件的 build() 內把 CFLAGS／CXXFLAGS 的 -flto* 剝掉。
+    export CFLAGS="$(printf '%s\n' "${CFLAGS:-}" | sed -E 's/(^|[[:space:]])-flto[^[:space:]]*/\1/g')"
+    export CXXFLAGS="$(printf '%s\n' "${CXXFLAGS:-}" | sed -E 's/(^|[[:space:]])-flto[^[:space:]]*/\1/g')"
     cargo xtask package --format dir
 }
 
