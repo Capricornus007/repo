@@ -39,7 +39,7 @@ jobs:
           set -e
           n=$(find . -mindepth 2 -maxdepth 2 -name APKBUILD | wc -l)
           echo "APKBUILD 數量：$n"
-          [ "$n" -eq 308 ] || { echo "::error::預期 308 個 APKBUILD，實際 $n"; exit 1; }
+          [ "$n" -eq 309 ] || { echo "::error::預期 309 個 APKBUILD，實際 $n"; exit 1; }
           left=$(find . -path ./.git -prune -o -path ./docs/upstream-pkgbuilds -prune -o -name PKGBUILD -print)
           if [ -n "$left" ]; then
             echo "::error::套件目錄仍有 PKGBUILD：$left"

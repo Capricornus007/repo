@@ -1,0 +1,31 @@
+# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
+# 手寫配方（非 PKGBUILD 轉換，原 PKGBUILD 對應物不存在）：
+# 讓 apk 接受 AUR 風格版本號（例如 2.0.r6.ga17a017）。
+# 補丁只改 src/version.c：在驗證與比較前把 ".r<N>" 正規化成 "_p<N>"、
+# ".g<HEX>" 正規化成 "~<hex>"；套件 metadata 仍保存原始版本字串，
+# 標準 apk 版本號不受影響（原語法本來就不允許 ".r"／".g"）。
+pkgname="apk-tools"
+pkgver="3.0.8"
+pkgrel="1"
+pkgdesc="Alpine Package Keeper (with AUR-style version support)"
+arch="x86_64"
+url="https://gitlab.alpinelinux.org/alpine/apk-tools"
+license="GPL-2.0-only"
+makedepends="meson ninja"
+source="https://gitlab.alpinelinux.org/alpine/apk-tools/-/archive/v3.0.8/apk-tools-v3.0.8.tar.gz
+	aur-style-version.patch"
+sha256sums="e81c64a6e7c3806d45d4622c253e757aee970be84048554fa0eed79310e9453e  apk-tools-v3.0.8.tar.gz
+025791324eda5188a32b25d2ab1ceeff6dfffbeb504456e876a2879cd3be26c8  aur-style-version.patch"
+
+build() {
+	cd "$srcdir/apk-tools-v3.0.8"
+	meson setup build \
+		--prefix=/usr --libdir=lib \
+		-Ddocs=disabled -Dlua=disabled -Dpython=disabled -Dtests=disabled
+	meson compile -C build
+}
+
+package() {
+	cd "$srcdir/apk-tools-v3.0.8"
+	meson install -C build --destdir "$pkgdir"
+}

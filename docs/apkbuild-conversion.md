@@ -13,6 +13,7 @@
 
 - 掃描並轉換 **308 / 308** 個 PKGBUILD → APKBUILD，全部成功。
 - 轉換後套件目錄：**308 個 APKBUILD、0 個 PKGBUILD**。
+- 另有 1 個手寫配方 `apk-tools/`（非轉換來源，內含 `aur-style-version.patch`，讓 apk 接受 AUR 風格版本號如 `2.0.r6.ga17a017`），全倉共 **309 個 APKBUILD**。
 - 20 個 split pkgname（含 64 個子套件）轉成 `subpackages="<子名>:package_<子名> …"`。
 - 12 個 `.install` 檔轉成 **27** 個 apk install scripts（`<pkg>.<pre-install|post-install|pre-upgrade|post-upgrade|pre-deinstall|post-deinstall>`）。
 - 232 個套件的 git+ 來源移出 `source=`，改成 `prepare()` 開頭的 `git clone` 區塊；`hg+` 來源（nss／nss-git）改成 `hg clone`。

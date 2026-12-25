@@ -1,0 +1,76 @@
+--- a/src/version.c
++++ b/src/version.c
+@@ -270,10 +270,56 @@
+ 	return apk_version_result_mask_blob(APK_BLOB_STR(op));
+ }
+ 
++/* AUR-style versions such as 2.0.r6.ga17a017 are normalized internally to
++ * an equivalent apk version before validation and comparison:
++ *   ".r<N>"    -> "_p<N>"
++ *   ".g<HEX>"  -> "~<hex>"
++ * The original version string is kept in package metadata; only parsing and
++ * comparison use the normalized form.  Standard apk versions are unchanged
++ * because ".r" and ".g" are invalid in the original grammar anyway. */
++#define APK_VERSION_NORMALIZE_LEN 1024
++static apk_blob_t apk_version_normalize(apk_blob_t ver, char *buf, size_t bufsz)
++{
++	size_t i = 0, o = 0;
++	while (i < ver.len) {
++		if (ver.ptr[i] == '.' && i + 2 < ver.len &&
++		    (ver.ptr[i+1] == 'r' || ver.ptr[i+1] == 'g')) {
++			char kind = ver.ptr[i+1];
++			size_t j = i + 2, k = j;
++			if (kind == 'r') {
++				while (k < ver.len && ver.ptr[k] >= '0' && ver.ptr[k] <= '9') k++;
++				if (k > j && o + 2 + (k - j) < bufsz) {
++					buf[o++] = '_';
++					buf[o++] = 'p';
++					memcpy(buf + o, ver.ptr + j, k - j);
++					o += k - j;
++					i = k;
++					continue;
++				}
++			} else {
++				while (k < ver.len && isxdigit((unsigned char)ver.ptr[k])) k++;
++				if (k > j && o + 1 + (k - j) < bufsz) {
++					size_t h;
++					buf[o++] = '~';
++					for (h = j; h < k; h++)
++						buf[o++] = tolower((unsigned char)ver.ptr[h]);
++					i = k;
++					continue;
++				}
++			}
++		}
++		if (o + 1 >= bufsz) break;
++		buf[o++] = ver.ptr[i++];
++	}
++	return APK_BLOB_PTR_LEN(buf, o);
++}
++
+ int apk_version_validate(apk_blob_t ver)
+ {
+ 	struct token_state t;
+-	for (token_first(&t, &ver); t.token < TOKEN_END; token_next(&t, &ver))
++	char buf[APK_VERSION_NORMALIZE_LEN];
++	apk_blob_t norm = apk_version_normalize(ver, buf, sizeof(buf));
++	for (token_first(&t, &norm); t.token < TOKEN_END; token_next(&t, &norm))
+ 		;
+ 	return t.token == TOKEN_END;
+ }
+@@ -281,12 +327,15 @@
+ static int apk_version_compare_fuzzy(apk_blob_t a, apk_blob_t b, bool fuzzy)
+ {
+ 	struct token_state ta, tb;
++	char abuf[APK_VERSION_NORMALIZE_LEN], bbuf[APK_VERSION_NORMALIZE_LEN];
+ 
+ 	if (APK_BLOB_IS_NULL(a) || APK_BLOB_IS_NULL(b)) {
+ 		if (APK_BLOB_IS_NULL(a) && APK_BLOB_IS_NULL(b))
+ 			return APK_VERSION_EQUAL;
+ 		return APK_VERSION_EQUAL | APK_VERSION_GREATER | APK_VERSION_LESS;
+ 	}
++	a = apk_version_normalize(a, abuf, sizeof(abuf));
++	b = apk_version_normalize(b, bbuf, sizeof(bbuf));
+ 
+ 	for (token_first(&ta, &a), token_first(&tb, &b);
+ 	     ta.token == tb.token && ta.token < TOKEN_END;
