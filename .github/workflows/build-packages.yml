@@ -369,7 +369,7 @@ jobs:
           done
           echo "第三方倉已就緒：$(pacman -Sl chaotic-aur archlinuxcn arch4edu ownstuff andontie-aur herecura 2>/dev/null | wc -l) 個條目"
           # GitHub release CDN 讓 pacman 內置下載器存壞包(checksum 恆不符,2026-11-23 #94)→ 用 curl
-          printf '#!/bin/sh\nexec curl -fL --remove-on-error --retry 5 --connect-timeout 30 --max-time 300 -o "$1" "$2"\n' > /usr/local/bin/pacman-xfer
+          printf '#!/bin/sh\nfor i in 1 2 3 4 5 6; do curl -fL --remove-on-error --connect-timeout 30 --max-time 300 -o "$1" "$2" && exit 0; sleep $((i*3)); done; exit 1\n' > /usr/local/bin/pacman-xfer
           chmod +x /usr/local/bin/pacman-xfer
 
           if [ "${{ matrix.repo_name }}" = 'fcitx5-qt-git' ]; then
