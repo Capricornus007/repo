@@ -64,7 +64,7 @@ source=("git+https://github.com/rime/librime.git"
         'cxx20-for-capnp-2.patch'
         'opencc-empty-conversion-chain.patch'
         'proto-capnp-2-text-reader.patch')
-sha512sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha512sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 pkgver() {
   # ⚠️ 不能假設「$srcdir/$_pkgname 一定存在可以 cd」：CI 的「更新校验和并回推
