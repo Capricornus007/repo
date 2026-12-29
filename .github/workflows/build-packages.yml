@@ -2873,7 +2873,9 @@ jobs:
                 links-git|fstrm-git|libverto-git) _extra_gate_deps="libevent-git" ;;
                 # protobuf-c-git 必須列進門檻：unbound 的 makedepends 已從正式版
                 # protobuf-c 換成它，沒等它進 feed 就建會拿到舊 plugin 而失敗。
-                unbound-git)               _extra_gate_deps="libevent-git fstrm-git protobuf-c-git" ;;
+                # protoc-gen-c 插件檢查會呼叫 protoc（由 protobuf-git 提供），少了它
+                # configure 會報 "protoc-gen-c plugin is not working properly"。
+                unbound-git)               _extra_gate_deps="libevent-git fstrm-git protobuf-c-git protobuf-git" ;;
                 # syslog-ng-openrc 是 in-tree 純腳本包，depends 的 syslog-ng-git 本倉自建、
                 # openrc 已補進矩陣（AUR 0.64.1，産品無任何 systemd 檔案）。兩顆沒進
                 # junlin03-aur 之前 makepkg -s 會直接 `target not found` 判紅，
