@@ -53,6 +53,8 @@ build() {
 	# protobuf 36 的 FindProtobuf 模組只給 imported target，autofdo 的舊
 	# CMakeLists 直接讀 Protobuf_LIBRARIES → 明確餵三個變數，別讓它找不到。
 	_protobuf_cmake_args=(
+		# CMake 4 拒絕第三方 glog 舊 cmake_policy(<3.5)，只放寬政策版本，不改功能
+		-DCMAKE_POLICY_VERSION_MINIMUM=3.5
 		-DProtobuf_LIBRARIES=/usr/lib/libprotobuf.so
 		-DProtobuf_INCLUDE_DIRS=/usr/include
 		-DProtobuf_PROTOC_EXECUTABLE=/usr/bin/protoc
