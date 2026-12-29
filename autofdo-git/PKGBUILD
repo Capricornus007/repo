@@ -55,6 +55,8 @@ build() {
 	_protobuf_cmake_args=(
 		# CMake 4 拒絕第三方 glog 舊 cmake_policy(<3.5)，只放寬政策版本，不改功能
 		-DCMAKE_POLICY_VERSION_MINIMUM=3.5
+		# 內嵌的 llvm-project 要求明確指定 CMAKE_BUILD_TYPE
+		-DCMAKE_BUILD_TYPE=Release
 		-DProtobuf_LIBRARIES=/usr/lib/libprotobuf.so
 		-DProtobuf_INCLUDE_DIRS=/usr/include
 		-DProtobuf_PROTOC_EXECUTABLE=/usr/bin/protoc
