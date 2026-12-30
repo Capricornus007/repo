@@ -1576,13 +1576,8 @@ jobs:
               # 【真正修源碼，不關 LTO】上游 src/multilib_rename.h 漏了 KVZ_SEL_ENCRYPTION 的
               # kvz_intra_get_dir_luma_predictor_encry → 10/12bit 版沒被重命名成 *_10bit/*_12bit，
               # 三套 lib 鏈一起必 multiple definition（run 45296720065 實測）。
-              # 【時機修正】本 step 在原始碼下載之前執行（原始碼要到「云端編譯」step 的
-              # makepkg 才抓），直接 find pkg_dir -name multilib_rename.h 必然找不到
-              # （run 45296720065 ::error::kvazaar 找不到 multilib_rename.h 即為此）。
-              # 改為把修補命令注入 prepare() 末尾——原始碼在 makepkg prepare 階段就位後自動跑。
-              # 用 awk 找 prepare() 的首個頂層 }，在其前插入 sed（不依賴行號）。
-              # 用 base64 承載注入腳本（避免 heredoc 多行在 YAML block scalar 的縮排
-              # 陷阱；原始碼在 makepkg 的 srcdir/kvazaar/ 下，prepare() cwd 即 srcdir）。
+              # 【時機修正】本 step 在原始碼下載前跑，改把修補注入 prepare() 末尾；
+              # base64 承載避免 YAML heredoc 縮排陷阱（run 45296720065）。
               echo 'aW1wb3J0IHN5cwpwID0gc3lzLmFyZ3ZbMV0KcyA9IG9wZW4ocCwgZW5jb2Rpbmc9J3V0Zi04JykucmVhZCgpCmlmICdrdnpfaW50cmFfZ2V0X2Rpcl9sdW1hX3ByZWRpY3Rvcl9lbmNyeScgaW4gczoKICAgIHByaW50KCdrdmF6YWFyOiBQS0dCVUlMRCDlt7LlkKvkv67oo5zvvIznlaXpgY4nKQogICAgc3lzLmV4aXQoMCkKbGluZXMgPSBzLnNwbGl0bGluZXMoKQpzdGFydCA9IG5leHQoKGkgZm9yIGksIGwgaW4gZW51bWVyYXRlKGxpbmVzKSBpZiBsLnN0YXJ0c3dpdGgoJ3ByZXBhcmUoKScpKSwgTm9uZSkKaWYgc3RhcnQgaXMgTm9uZToKICAgIHN5cy5leGl0KCdrdmF6YWFyOiDmib7kuI3liLAgcHJlcGFyZSgpJykKY2xvc2UgPSBuZXh0KChpIGZvciBpIGluIHJhbmdlKHN0YXJ0ICsgMSwgbGVuKGxpbmVzKSkgaWYgbGluZXNbaV0gPT0gJ30nKSwgTm9uZSkKaWYgY2xvc2UgaXMgTm9uZToKICAgIHN5cy5leGl0KCdrdmF6YWFyOiDmib7kuI3liLAgcHJlcGFyZSgpIOe1kOadn+Wkp+aLrOiZnycpCnBhdGNoID0gcicnJyAgIyDoo5zkuIrmuLggbXVsdGlsaWJfcmVuYW1lLmgg5ryP5o6J55qE5Yqg5a+G5Ye95byP6YeN5ZG95ZCN77yI5rqQ6aCt5L+u5b6p77yMTFRPIOWFqOmWi++8iQogIHB5dGhvbjMgLSA8PCdLVlBZJwppbXBvcnQgaW8sIHN5cwpwID0gJ2t2YXphYXIvc3JjL211bHRpbGliX3JlbmFtZS5oJwpzID0gaW8ub3BlbihwLCBlbmNvZGluZz0ndXRmLTgnKS5yZWFkKCkKb2xkID0gJyNkZWZpbmUga3Z6X2ludHJhX2dldF9kaXJfbHVtYV9wcmVkaWN0b3IgJwpuZXcgPSAoJyNkZWZpbmUga3Z6X2ludHJhX2dldF9kaXJfbHVtYV9wcmVkaWN0b3JfZW5jcnkgICBLVlpfTVVMVElMSUJfTkFNRShrdnpfaW50cmFfZ2V0X2Rpcl9sdW1hX3ByZWRpY3Rvcl9lbmNyeSlcbicKICAgICAgICcjZGVmaW5lIGt2el9pbnRyYV9nZXRfZGlyX2x1bWFfcHJlZGljdG9yICcpCmlmICdrdnpfaW50cmFfZ2V0X2Rpcl9sdW1hX3ByZWRpY3Rvcl9lbmNyeScgbm90IGluIHM6CiAgICBpZiBvbGQgbm90IGluIHM6CiAgICAgICAgc3lzLmV4aXQoJ2t2YXphYXI6IG11bHRpbGliX3JlbmFtZS5oIOaJvuS4jeWIsOmMqOm7nicpCiAgICBpby5vcGVuKHAsICd3JywgZW5jb2Rpbmc9J3V0Zi04Jykud3JpdGUocy5yZXBsYWNlKG9sZCwgbmV3LCAxKSkKS1ZQWQogIGdyZXAgLXEgJ14jZGVmaW5lIGt2el9pbnRyYV9nZXRfZGlyX2x1bWFfcHJlZGljdG9yX2VuY3J5ICcga3ZhemFhci9zcmMvbXVsdGlsaWJfcmVuYW1lLmggXAogICAgfHwgeyBlY2hvICI6OmVycm9yOjprdmF6YWFyIOijnOmHjeWRveWQjeWkseaVlyI7IHJldHVybiAxOyB9JycnLnNwbGl0bGluZXMoKQpsaW5lc1tjbG9zZTpjbG9zZV0gPSBwYXRjaApvcGVuKHAsICd3JywgZW5jb2Rpbmc9J3V0Zi04Jykud3JpdGUoJ1xuJy5qb2luKGxpbmVzKSArICdcbicpCnByaW50KCdrdmF6YWFyOiBwcmVwYXJlKCkg5bey5rOo5YWlIG11bHRpbGliX3JlbmFtZS5oIOS/ruijnCcpCg==' | base64 -d | python3 - pkg_dir/PKGBUILD
               grep -q 'kvz_intra_get_dir_luma_predictor_encry' pkg_dir/PKGBUILD \
                 || { echo "::error::kvazaar prepare() 注入修補失敗"; exit 1; }
@@ -1598,14 +1593,8 @@ jobs:
               ln -sf /usr/bin/ar /usr/local/bin/ar
               ln -sf /usr/bin/llvm-ar /usr/local/bin/llvm-ar 2>/dev/null || true ;;
             rsync-git|tumbler-git|unbound-git|xfce4-notifyd-git)
-              # 用戶鐵律：產物內一切 systemd 文件/目錄不容許存在。這幾顆上游
-              # package() 會裝 /usr/lib/systemd/system 或 sysusers.d（Artix 無 systemd，
-              # 全是死檔案），但 Alter 硬閘會在打包後攔下 → 在 package() 右大括號前
-              # 插入 rm（用 awk 找首個頂層 }，不依賴具體行號）。
-              # 2026-11-24: xfce4-notifyd-git 上游 package() 裝
-              #   /usr/lib/systemd/user/xfce4-notifyd.service（run #104 實測被硬閘攔下），
-              #   加入本清單清除。
-              # 純單行 sed（多行續行會破壞 YAML block scalar 縮排）
+              # 零 systemd 鐵律：上游 package() 裝 systemd 死檔案會被硬閘攔下，
+              # 在 package() 右大括號前插入 rm（awk 找頂層 }；含 xfce4-notifyd-git）。
               _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1)
               [ -n "$_pkg_line" ] || { echo "::error::找不到 package()"; exit 1; }
               _close=$(awk -v s="$_pkg_line" 'NR>s && /^}/ {print NR; exit}' pkg_dir/PKGBUILD)
