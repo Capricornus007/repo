@@ -1777,6 +1777,69 @@ jobs:
           chmod +x pkg_dir/certdata2pem.py pkg_dir/bundle.sh 2>/dev/null || true
           echo "nss: certdata2pem.py 與 bundle.sh 執行權限已補"
 
+      - name: libglvnd-git 的 entrypointFunctions 去 static（獨立 step——LTO 下 asm 引用要原名）
+        if: matrix.repo_name == 'libglvnd-git'
+        run: |
+          set -euo pipefail
+          # GCC 17 LTO 會把 static 的 entrypointFunctions 改名／內部化，glvnd_genentry.c 的
+          # 內嵌 asm 仍引用原名 → PGO pass1 連結 undefined reference（run #341 實測）。
+          # 去掉 static（libGLX 已 gnu_symbol_visibility=hidden，不會外洩符號）。
+          sed -i '/^build()/a\  sed -i "s/^USED static GLVNDentrypointStub entrypointFunctions/USED GLVNDentrypointStub entrypointFunctions/" "$srcdir/libglvnd/src/GLX/glvnd_genentry.c"' pkg_dir/PKGBUILD
+          grep -q 'USED GLVNDentrypointStub entrypointFunctions' pkg_dir/PKGBUILD
+          echo "libglvnd-git: entrypointFunctions 去 static 已注入"
+      - name: vapoursynth-git 改走上游 Meson（python -m build）＋wheel 安裝（獨立 step）
+        if: matrix.repo_name == 'vapoursynth-git'
+        run: |
+          set -euo pipefail
+          # 上游 R70 之後刪掉 autotools（Makefile.am），AUR 的 prepare() sed Makefile.am 直接紅
+          # （run #341 實測）。改走 Arch 官方同款 meson-python wheel 流程；測試照跑不跳。
+          python3 - <<'VS_PY'
+          import pathlib, re
+          p = pathlib.Path('pkg_dir/PKGBUILD')
+          s = p.read_text()
+          for fn in ('prepare', 'build', 'check', 'package'):
+              s = re.sub(r'(?ms)^' + fn + r'\(\)\s*\{.*?^\}\n?', '', s)
+          s += '\nmakedepends+=(meson-python python-build python-installer)\n'
+          s += '''
+          build() {
+            cd vapoursynth
+            python -m build --wheel --no-isolation
+          }
+
+          check() {
+            cd vapoursynth
+            local _fr="$srcdir/fakeroot"
+            rm -rf "$_fr"
+            python -m installer --destdir="$_fr" dist/*.whl
+            local _sp
+            _sp="$(python -c 'import site; print(site.getsitepackages()[0])')"
+            PYTHONPATH="$_fr$_sp:$_sp" LD_LIBRARY_PATH="$_fr$_sp/vapoursynth" \
+              python -m unittest discover -s test -p "*test.py" -v
+          }
+
+          package() {
+            cd vapoursynth
+            python -m installer --destdir="$pkgdir" dist/*.whl
+            local _sp
+            _sp="$(python -c 'import site; print(site.getsitepackages()[0])')"
+            install -d "$pkgdir/usr/lib" "$pkgdir/usr/include" "$pkgdir/usr/lib/pkgconfig"
+            for f in "$pkgdir$_sp/vapoursynth"/libvapoursynth.so.* "$pkgdir$_sp/vapoursynth"/libvsscript.so.*; do
+              [ -e "$f" ] && ln -sr "$f" "$pkgdir/usr/lib/"
+            done
+            ln -sr "$pkgdir$_sp/vapoursynth/libvapoursynth.so" "$pkgdir/usr/lib/libvapoursynth.so" 2>/dev/null || true
+            ln -sr "$pkgdir$_sp/vapoursynth/include" "$pkgdir/usr/include/vapoursynth"
+            ln -sr "$pkgdir$_sp/vapoursynth/pkgconfig/vapoursynth.pc" "$pkgdir/usr/lib/pkgconfig/vapoursynth.pc"
+            install -Dm644 "$srcdir/vapoursynth.xml" "$pkgdir/usr/share/mime/packages/vapoursynth.xml"
+            install -Dm644 src/core/ter-116n.ofl.txt "$pkgdir/usr/share/licenses/$pkgname/ofl.txt"
+            install -Dm644 "$srcdir/wtfpl.txt" "$pkgdir/usr/share/licenses/$pkgname/wtfpl.txt"
+          }
+          '''
+          p.write_text(s)
+          VS_PY
+          grep -q 'python -m build' pkg_dir/PKGBUILD
+          bash -n pkg_dir/PKGBUILD
+          echo "vapoursynth-git: 已改 meson-python wheel 流程"
+
       - name: i3lock-color-git 的 fancy×color 合一（獨立 step——大 step 已貼著 21000 表達式上限）
         if: matrix.repo_name == 'i3lock-color-git'
         run: |
