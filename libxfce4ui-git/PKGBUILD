@@ -10,7 +10,11 @@
 
 _pkgname=libxfce4ui
 pkgname="${_pkgname}"-git
-epoch=1
+# 2026-12-30：feed 舊包是 1:4.22pre1+52+g1a548055-1（meson 版本 4.21.11-dev），
+# 現在 master 的 git describe 是 4.21.12+3+gd0cc8e9（meson 版本 4.21.12-dev，
+# 才滿足 xfce4-power-manager-git 的 libxfce4ui-2 >= 4.21.12）。
+# pacman 排序 4.22pre1+52 > 4.21.12+3，新包會被當成降級 → epoch 2 保證向上更新。
+epoch=2
 pkgver=4.21.9+25+g67733d03
 pkgrel=1
 pkgdesc="Commonly used Xfce widgets among Xfce applications (git checkout)"
