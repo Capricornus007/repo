@@ -74,6 +74,9 @@ build() {
     --enable-bind-now --enable-cet --enable-kernel=5.15 --enable-multi-arch \
     --enable-stack-protector=strong --disable-crypt --disable-profile \
     --disable-werror
+  # PGO：libc.so 含被插樁物件；elf/Makefile 的 -fno-profile-arcs 會抑制 gcc
+  # 自動加 -lgcov，故在物件之後（Makerules build-shlib-objlist）顯式鏈接 libgcov。
+  echo 'LDLIBS-c.so += -lgcov' >> configparms
   make -O
   sed -i '/build-programs=/s#no#yes#' configparms
   echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2' >> configparms
