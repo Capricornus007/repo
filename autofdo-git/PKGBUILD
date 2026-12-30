@@ -43,6 +43,17 @@ prepare() {
   sed -i 's/Arena::CreateMessage<PerfDataProto>/Arena::Create<PerfDataProto>/' \
     third_party/perf_data_converter/src/quipper/perf_reader.cc
 
+  # 新版 Abseil 以後置的 absl_nonnull 取代 Nonnull<T>。
+  # 只處理 AutoFDO 自身的原始碼，避免改寫 LLVM 等第三方子模組。
+  local file
+  for file in *.h *.cc; do
+    grep -q 'absl::Nonnull<' "$file" || continue
+    if ! grep -q 'absl/base/nullability.h' "$file"; then
+      sed -i '0,/^#include /s|^#include |#include <absl/base/nullability.h>\n#include |' "$file"
+    fi
+    sed -Ei 's/absl::Nonnull<(std::unique_ptr<[^<>]+>|[^<>]+\*)>/\1 absl_nonnull/g' "$file"
+  done
+
   # Arch 的 protobuf CMake 設定匯入配套的 absl::*。原始碼有寫死的
   # third_party/abseil/absl/... 引用，標頭也必須來自同一套 Abseil。
   mkdir -p third_party/abseil
