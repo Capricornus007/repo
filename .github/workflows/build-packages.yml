@@ -1909,7 +1909,9 @@ jobs:
               echo "gstreamer-git: 預抓 $_fname 校驗通過（DB sha=$_sha）"
               echo "gstreamer-git: DB desc:"; printf '%s\n' "$_desc"
               echo "gstreamer-git: cache sha:"; sha256sum "$_dst"
-              pacman -Sw --noconfirm mpeghdec-git
+              # 直接先裝進容器：pacman -Sw 已自證 cache 檔案與 DB sha256 一致，
+              # 已安裝後 makepkg -s 就不會再對同一包跑那條會誤判 corrupt 的交易。
+              pacman -S --noconfirm --needed mpeghdec-git
               exit 0
             fi
             rm -f "$_dst"
