@@ -62,17 +62,18 @@ build() {
     --disable-werror
   make -O
   sed -i '/build-programs=/s#no#yes#' configparms
-  # 第二階段直接從環境移除 profile-generate（configparms 的 += 被 makepkg.conf 覆蓋，
-  # 實測 run #342 仍 link libgcov → __tls_get_addr DSO missing）。第一階段 libraries
-  # 已插樁並產生 .gcda，零 gcda 檢查不受影響。
-  export CFLAGS="$(printf '%s' "$CFLAGS" | sed -E 's/-fprofile-generate(=[^ ]*)?//g; s/-fprofile-arcs//g')"
-  export LDFLAGS="$(printf '%s' "$LDFLAGS" | sed -E 's/-fprofile-generate(=[^ ]*)?//g; s/-fprofile-arcs//g')"
-  # 2026-12-30（#342 實錘）：第二階段 build-programs=yes 編 iconv_prog 等程式時，
-  # -fprofile-generate 讓 gcc 自動 link libgcov，libgcov 要 __tls_get_addr 而 glibc
-  # 建置的 ld.so 不在 command line → DSO missing。第一階段 libraries 已插樁（有 .gcda），
-  # 第二階段程式改不插樁即可（pass2 的 -fprofile-use 照常）。
-  echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2 -fno-profile-generate -fno-profile-arcs' >> configparms
-  echo 'LDFLAGS += -fno-profile-generate -fno-profile-arcs' >> configparms
+  # 2026-12-30：所有小工具（iconv_prog／iconvconfig 等）照常 PGO 插樁，不拿掉
+  # -fprofile-generate=PATH，也不關任何測試。改從根源修 libgcov.a：
+  # libgcov 的 indirect call profiler 要 __tls_get_addr@@GLIBC_2.3，而 glibc 自舉時
+  # link 小工具的命令列只有剛編好的 elf/ld.so、沒有 libc.so → linker 報
+  #「DSO missing from command line」。elf/ld.so 本身實作 __tls_get_addr，
+  # 所以只給 build-programs=yes 階段的 link 明確補上這個 DSO，libgcov 就能完整 link。
+  cat >> Makeconfig <<EOF
+ifeq (\$(build-programs),yes)
+override LDFLAGS += -Wl,--no-as-needed $PWD/elf/ld.so -Wl,--as-needed
+endif
+EOF
+  echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2' >> configparms
   make -O
   make info
 }

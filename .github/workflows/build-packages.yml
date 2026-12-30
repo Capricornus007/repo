@@ -4398,7 +4398,8 @@ jobs:
           # 用戶鐵律：Artix/OpenRC 目標機沒有 systemd，也沒有 selinux。
           # 不只是 /usr/lib/systemd：凡 systemd/selinux 及相關／可能相關的
           # 檔案、目錄、unit、sysusers.d、tmpfiles.d、NSS/PAM 模組、名稱，
-          # 一律不進產物；同時把 depends/makedepends 裡的對應套件拿掉，
+          # 一律不進產物（elogind／logind 不在屏蔽範圍，使用者明確不排斥）；
+          # 同時把 depends/makedepends 裡的對應套件拿掉，
           # 讓 meson/cmake 自動探測不到就禁用，硬閘（下步）仍逐包實掃。
           [ -f pkg_dir/PKGBUILD ] || { echo "::error::找不到 pkg_dir/PKGBUILD"; exit 1; }
           if grep -q '通用清除 systemd/selinux' pkg_dir/PKGBUILD; then
@@ -4409,14 +4410,14 @@ jobs:
           import pathlib, re
           p = pathlib.Path('pkg_dir/PKGBUILD')
           s = p.read_text()
-          banned = re.compile(r'(systemd|selinux|sepolicy|libselinux|libsemanage|libsepol|journald|logind|resolved|networkd|timesyncd|sysusers|tmpfiles)', re.I)
+          banned = re.compile(r'(systemd|selinux|sepolicy|libselinux|libsemanage|libsepol|journald|resolved|networkd|timesyncd|sysusers|tmpfiles)', re.I)
           # 1) 依賴陣列移除一切 systemd/selinux 相關套件名
           s = re.sub(r'(?ms)^((?:check)?(?:make|opt)?depends[+]*=\()(.*?)(\))',
                      lambda m: m.group(1) + ' '.join(x for x in m.group(2).split() if not banned.search(x)) + m.group(3), s)
           # 2) 每個 package*() 結束前注入通用清理（含 selinux 與所有 unit/相關路徑）
           cleanup = r'''  # 通用清除 systemd/selinux 及相關死檔案（用戶鐵律）
             rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" "$pkgdir/usr/lib/tmpfiles.d" "$pkgdir/usr/share/tmpfiles.d" "$pkgdir/usr/lib/binfmt.d" "$pkgdir/usr/lib/modules-load.d" "$pkgdir/usr/lib/sysctl.d" "$pkgdir/etc/selinux" "$pkgdir/usr/share/selinux" "$pkgdir/usr/lib/selinux" 2>/dev/null || true
-            find "$pkgdir" \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
+            find "$pkgdir" -not -path '*/elogind/*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
           lines = s.split('\n')
           out = []
           inpkg = False
@@ -4720,11 +4721,12 @@ jobs:
             # 是 OpenRC 也在用的正當檔案，非 systemd unit。
             # 例外：/usr/include/elogind/systemd/*.h 是 elogind API 相容頭，保留。
             # 用戶鐵律（2026-12-30 擴充）：systemd 與 selinux 及一切相關／可能相關的
-            # 檔案、目錄、unit、名稱、依賴、NEEDED 全部不容許存在（無白名單）。
+            # 檔案、目錄、unit、名稱、依賴、NEEDED 全部不容許存在（無白名單）；
+            # elogind／logind 路徑與依賴例外保留（使用者明確不排斥 elogind 與 logind）。
             case "$f" in
               *systemd*|*selinux*) echo "::error::$f 產物檔名含 systemd/selinux"; _sysd_link=1 ;;
             esac
-            _sysd_files=$(find "$chk" \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
+            _sysd_files=$(find "$chk" -not -path '*/elogind/*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
                  -o -iname '*semanage*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' \
                  -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' \
                  -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' \
@@ -4742,7 +4744,7 @@ jobs:
               echo "::error::$f 的產物 NEEDED systemd/selinux 相關庫 —— Artix/OpenRC 上裝下去一跑就死"; _sysd_link=1
             fi
             d="$(bsdtar -xOf "$f" .PKGINFO 2>/dev/null \
-                 | grep -aE '^(depend|makedepend|optdepend) = .*(systemd|selinux|sepolicy|journald|logind|resolved|networkd|timesyncd)' \
+                 | grep -aE '^(depend|makedepend|optdepend) = .*(systemd|selinux|sepolicy|journald|resolved|networkd|timesyncd)' \
                  | sed -E 's/^[^ ]+ = //; s/ *$//' | tr '\n' ' ')" || d=''
             [ -z "$d" ] || _sysd_dep="$_sysd_dep  $f → [$d]"
             rm -rf "$chk"
