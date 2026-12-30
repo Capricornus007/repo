@@ -62,7 +62,11 @@ build() {
     --disable-werror
   make -O
   sed -i '/build-programs=/s#no#yes#' configparms
-  echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2' >> configparms
+  # 2026-12-30（#342 實錘）：第二階段 build-programs=yes 編 iconv_prog 等程式時，
+  # -fprofile-generate 讓 gcc 自動 link libgcov，libgcov 要 __tls_get_addr 而 glibc
+  # 建置的 ld.so 不在 command line → DSO missing。第一階段 libraries 已插樁（有 .gcda），
+  # 第二階段程式改不插樁即可（pass2 的 -fprofile-use 照常）。
+  echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2 -fno-profile-generate -fno-profile-arcs' >> configparms
   make -O
   make info
 }
