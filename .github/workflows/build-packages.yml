@@ -4417,7 +4417,7 @@ jobs:
           # 2) 每個 package*() 結束前注入通用清理（含 selinux 與所有 unit/相關路徑）
           cleanup = r'''  # 通用清除 systemd/selinux 及相關死檔案（用戶鐵律）
             rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" "$pkgdir/usr/lib/tmpfiles.d" "$pkgdir/usr/share/tmpfiles.d" "$pkgdir/usr/lib/binfmt.d" "$pkgdir/usr/lib/modules-load.d" "$pkgdir/usr/lib/sysctl.d" "$pkgdir/etc/selinux" "$pkgdir/usr/share/selinux" "$pkgdir/usr/lib/selinux" 2>/dev/null || true
-            find "$pkgdir" -not -path '*/elogind/*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
+            find "$pkgdir" -mindepth 1 -not -path '*/elogind/*' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
           lines = s.split('\n')
           out = []
           inpkg = False
@@ -4724,9 +4724,10 @@ jobs:
             # 檔案、目錄、unit、名稱、依賴、NEEDED 全部不容許存在（無白名單）；
             # elogind／logind 路徑與依賴例外保留（使用者明確不排斥 elogind 與 logind）。
             case "$f" in
+              *nosystemd*) : ;;
               *systemd*|*selinux*) echo "::error::$f 產物檔名含 systemd/selinux"; _sysd_link=1 ;;
             esac
-            _sysd_files=$(find "$chk" -not -path '*/elogind/*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
+            _sysd_files=$(find "$chk" -mindepth 1 -not -path '*/elogind/*' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
                  -o -iname '*semanage*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' \
                  -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' \
                  -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' \
@@ -4745,7 +4746,7 @@ jobs:
             fi
             d="$(bsdtar -xOf "$f" .PKGINFO 2>/dev/null \
                  | grep -aE '^(depend|makedepend|optdepend) = .*(systemd|selinux|sepolicy|journald|resolved|networkd|timesyncd)' \
-                 | sed -E 's/^[^ ]+ = //; s/ *$//' | tr '\n' ' ')" || d=''
+                 | grep -v 'nosystemd' | sed -E 's/^[^ ]+ = //; s/ *$//' | tr '\n' ' ')" || d=''
             [ -z "$d" ] || _sysd_dep="$_sysd_dep  $f → [$d]"
             rm -rf "$chk"
           done
