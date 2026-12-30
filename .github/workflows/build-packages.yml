@@ -1839,6 +1839,39 @@ jobs:
           grep -q 'python -m build' pkg_dir/PKGBUILD
           bash -n pkg_dir/PKGBUILD
           echo "vapoursynth-git: 已改 meson-python wheel 流程"
+      - name: 2026-12-30 第二批源頭修補（mbedtls3／openvino／parted-git／sndio，獨立 step）
+        if: contains(fromJSON('["mbedtls3","openvino","parted-git","sndio"]'), matrix.repo_name)
+        run: |
+          set -euo pipefail
+          python3 - <<'PATCH_PY'
+          import pathlib
+          p = pathlib.Path('pkg_dir/PKGBUILD')
+          s = p.read_text()
+          n = "${{ matrix.repo_name }}"
+          if n == 'mbedtls3':
+              # GCC 17 在 bignum.c:1089 報 -Werror=stringop-overflow（inlined from add_sub_mpi 的誤報）
+              ins = '  export CFLAGS+=" -Wno-error=stringop-overflow"\n'
+              s = s.replace('build() {\n', 'build() {\n' + ins, 1)
+          elif n == 'openvino':
+              # GCC 17 支援 clang::musttail 但對 protobuf tctable 兩處判「cannot tail-call」；
+              # 把 port_def.inc 的 musttail 條件關成 #if 0（功能不變，只取消強制 tail call）。
+              ins = '  sed -i "s/^#if ABSL_HAVE_CPP_ATTRIBUTE(clang::musttail) && /#if 0 \\&\\& /" "$srcdir"/openvino/thirdparty/protobuf/protobuf/src/google/protobuf/port_def.inc\n'
+              s = s.replace('build() {\n', 'build() {\n' + ins, 1)
+          elif n == 'parted-git':
+              # bootstrap 要 bc（run #341: ./bootstrap: bc: command not found）
+              s += '\nmakedepends+=(bc)\n'
+          elif n == 'sndio':
+              # sndio.org TLS 對我們的 client 回 alert decode error（run #341）→ 改用 Alpine distfiles
+              # 同版本 tarball（sha256 不變），該站沒有 .asc 所以移除簽章檔與 validpgpkeys；
+              # 另外 Arch PKGBUILD 會裝 systemd service，依零 systemd 鐵律刪掉該行。
+              s = s.replace('source=("https://sndio.org/sndio-${pkgver}.tar.gz"{,.asc})',
+                            'source=("https://distfiles.alpinelinux.org/distfiles/edge/sndio-${pkgver}.tar.gz")')
+              s = s.replace("            'SKIP')", "            )")
+              s = '\n'.join(l for l in s.splitlines() if not l.startswith('validpgpkeys=') and 'systemd/system' not in l) + '\n'
+          p.write_text(s)
+          PATCH_PY
+          bash -n pkg_dir/PKGBUILD
+          echo "batch2 patch: ${{ matrix.repo_name }} ok"
 
       - name: i3lock-color-git 的 fancy×color 合一（獨立 step——大 step 已貼著 21000 表達式上限）
         if: matrix.repo_name == 'i3lock-color-git'
