@@ -369,7 +369,7 @@ jobs:
           echo "第三方倉已就緒：$(pacman -Sl chaotic-aur archlinuxcn arch4edu ownstuff andontie-aur herecura 2>/dev/null | wc -l) 個條目"
           # GitHub release CDN 讓 pacman 內置下載器存壞包(checksum 恆不符,2026-11-23 #94)→ 用 curl
           # 下載後驗壓縮容器完整性（GitHub Release 偶發截斷 → pacman 判 corrupt，run #341 gstreamer-git）
-          printf '#!/bin/sh\nfor i in 1 2 3 4 5 6; do curl -fL --remove-on-error --connect-timeout 30 --max-time 300 -o "$1" "$2" || { sleep $((i*3)); continue; }; case "${1%%.part}" in *.zst) zstd -t "$1";; *.xz) xz -t "$1";; *.gz) gzip -t "$1";; esac 2>/dev/null || { rm -f "$1"; sleep $((i*3)); continue; }; exit 0; done; exit 1\n' > /usr/local/bin/pacman-xfer
+          printf '#!/bin/sh\nfor i in 1 2 3 4 5 6; do curl -fL -H "Cache-Control: no-cache" --connect-timeout 30 --max-time 300 -o "$1" "$2" && { case "${1%%.part}" in *.zst) zstd -t "$1";; *.xz) xz -t "$1";; *.gz) gzip -t "$1";; esac 2>/dev/null && exit 0; }; sleep $((i*3)); done; exit 1\n' > /usr/local/bin/pacman-xfer
           chmod +x /usr/local/bin/pacman-xfer
 
           if [ "${{ matrix.repo_name }}" = 'fcitx5-qt-git' ]; then
@@ -1526,7 +1526,7 @@ jobs:
               # ）。AUR PKGBUILD 還在傳 -Dplugin_powerd=…，刪掉該行。
               sed -i -E '/plugin_powerd|-[D][[:space:]]*launchd=/d' pkg_dir/PKGBUILD
               # prepare() 查 textual>=0.50（TUI 不可關）→ 補 python-textual（run #341）
-              printf "\n%s\n" "makedepends+=(rust python-textual)" >> pkg_dir/PKGBUILD
+              printf "\n%s\n" "makedepends+=(rust python-textual python-dbusmock umockdev)" >> pkg_dir/PKGBUILD
               grep -q plugin_powerd pkg_dir/PKGBUILD && { echo "::error::fwupd 的 plugin_powerd 選項沒刪乾淨"; exit 1; }
               echo "fwupd: plugin_powerd 選項已移除（上游已刪）" ;;
             nvme-cli-git)
@@ -1534,7 +1534,7 @@ jobs:
               printf "\n%s\n" "makedepends+=(asciidoc xmlto python-sphinx)" >> pkg_dir/PKGBUILD
               # 上游 man 清單列了 nvme-ocp-clear-pcie-uncorrectable-errors.1 但該檔未 commit（404）
               # → build() 前若檔不存在就從 Documentation/meson.build 刪該行（run #341）
-              sed -i '/^build()/a\  [ -e "$srcdir/nvme-cli/Documentation/nvme-ocp-clear-pcie-uncorrectable-errors.1" ] || sed -i "/nvme-ocp-clear-pcie-uncorrectable-errors/d" "$srcdir/nvme-cli/Documentation/meson.build"' pkg_dir/PKGBUILD
+              sed -i '/^build()/a\  [ -e "$srcdir/nvme-cli-git/Documentation/nvme-ocp-clear-pcie-uncorrectable-errors.1" ] || sed -i "/nvme-ocp-clear-pcie-uncorrectable-errors/d" "$srcdir/nvme-cli-git/Documentation/meson.build"' pkg_dir/PKGBUILD
               grep -q 'nvme-ocp-clear-pcie-uncorrectable-errors' pkg_dir/PKGBUILD \
                 || { echo "::error::nvme-cli 的 man 頁守衛沒注入"; exit 1; } ;;
             openvpn-git)
@@ -1623,7 +1623,7 @@ jobs:
             thunar-git)
               # libxfce4session-client-1.pc 由 Xfce 的 session 專案提供。
               # Thunar 4.22 terminal 要 vte-2.91 >= 0.76（run #341）→ 補官方 vte3
-              printf "\n%s\n" "depends+=(xfce4-session-git vte3)" >> pkg_dir/PKGBUILD ;;
+              printf "\n%s\n" "depends+=(xfce4-session-git vte3 libcanberra)" >> pkg_dir/PKGBUILD ;;
             lxsession-git)
               # intltoolize 要複製 m4/intltool.m4，但源碼樹沒有 m4/ 目錄
               # （run #88 實測「cp: cannot create regular file 'm4/intltool.m4'」
