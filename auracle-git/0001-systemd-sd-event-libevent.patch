@@ -359,7 +359,7 @@ index 165e56d..a6ae9a0 100644
 -  sd_event_add_defer(event_, &cancel, &ClientImpl::OnCancel, this);
 -  active_requests_.insert(cancel);
 +  // sd_event_add_defer 的等價物：下一輪循環迭代時觸發。
-+  event_base_once(base_, -1, 0, &ClientImpl::OnCancel, this, nullptr);
++  if (event_base_once(base_, -1, EV_TIMEOUT, &ClientImpl::OnCancel, this, nullptr) < 0) OnCancel(-1, EV_TIMEOUT, this);
  }
  
 -// static

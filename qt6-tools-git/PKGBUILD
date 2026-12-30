@@ -24,8 +24,11 @@ sha256sums=('SKIP')
 
 pkgver() {
   cd qttools
-  _v=$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null | sed 's/^v//;s/-.*//')
-  echo "${_v:-6.12.0}.dev"
+  # dev 分支可能已跨越發行標籤，用實際 CMake 模組版本與提交來判斷是否重建。
+  local version
+  version=$(sed -nE 's/^[[:space:]]*set\(QT_REPO_MODULE_VERSION "([0-9.]+)"\).*/\1/p' .cmake.conf)
+  [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+  printf '%s.dev.r%s.g%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 build() {
