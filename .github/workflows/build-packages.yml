@@ -84,10 +84,8 @@ jobs:
           # libclang.so 實際由 clang 本體提供，這裡只讓求解器放行。
           until pacman -Syu --noconfirm --disable-download-timeout --assume-installed libclang $_init_pkgs; do
             _pi=$((_pi + 1))
-            # 必須用 if，不能用 `[ … ] && { … ; exit 1; }`：本步驟 shell 是 `sh -e`（runner 上就是 dash），
-            # dash 的 errexit 對「AND-OR 清單裡最後執行那條失敗」會直接退出，測試為假時 [ ] 就是
-            # 最後執行的命令 → set -e 殺掉整個腳本、重試迴圈變死碼（run #306 實測：第一次 pacman
-            # 失敗後 7 秒內結束、日誌 0 條 ::warning::）。bash 豁免這種寫法，所以本地測不出來。
+            # 必須用 if（不能 `[ ] && { exit 1; }`）：本步驟 shell 是 sh -e（dash），AND-OR 最後一條
+            # 失敗就 errexit（run #306 實測）；bash 豁免所以本地測不出來。
             if [ "$_pi" -ge 4 ]; then
               echo "::error::連續 4 次失敗"
               exit 1
@@ -370,23 +368,8 @@ jobs:
           done
           echo "第三方倉已就緒：$(pacman -Sl chaotic-aur archlinuxcn arch4edu ownstuff andontie-aur herecura 2>/dev/null | wc -l) 個條目"
           # GitHub release CDN 讓 pacman 內置下載器存壞包(checksum 恆不符,2026-11-23 #94)→ 用 curl
-          cat > /usr/local/bin/pacman-xfer <<'PACMAN_XFER'
-          #!/bin/sh
-          # 下載後先驗壓縮容器完整性再交回 pacman：GitHub Release 偶發傳輸截斷，
-          # 下載「成功」但位元組不完整 → pacman 在校驗階段判 corrupt 並中止整個依賴安裝
-          # （run #341 gstreamer-git 實測 mpeghdec-git 就是這樣死的）。
-          # zstd/xz/gzip 尾部都有校驗，截斷必被抓到；壞檔刪掉重下，最多 6 次。
-          for i in 1 2 3 4 5 6; do
-            curl -fL --remove-on-error --connect-timeout 30 --max-time 300 -o "$1" "$2" || { sleep $((i*3)); continue; }
-            case "$1" in
-              *.zst|*.zst.part) zstd -t "$1" >/dev/null 2>&1 || { rm -f "$1"; sleep $((i*3)); continue; } ;;
-              *.xz|*.xz.part)   xz -t "$1" 2>/dev/null    || { rm -f "$1"; sleep $((i*3)); continue; } ;;
-              *.gz|*.gz.part)   gzip -t "$1" 2>/dev/null  || { rm -f "$1"; sleep $((i*3)); continue; } ;;
-            esac
-            exit 0
-          done
-          exit 1
-          PACMAN_XFER
+          # 下載後驗壓縮容器完整性（GitHub Release 偶發截斷 → pacman 判 corrupt，run #341 gstreamer-git）
+          printf '#!/bin/sh\nfor i in 1 2 3 4 5 6; do curl -fL --remove-on-error --connect-timeout 30 --max-time 300 -o "$1" "$2" || { sleep $((i*3)); continue; }; case "${1%%.part}" in *.zst) zstd -t "$1";; *.xz) xz -t "$1";; *.gz) gzip -t "$1";; esac 2>/dev/null || { rm -f "$1"; sleep $((i*3)); continue; }; exit 0; done; exit 1\n' > /usr/local/bin/pacman-xfer
           chmod +x /usr/local/bin/pacman-xfer
 
           if [ "${{ matrix.repo_name }}" = 'fcitx5-qt-git' ]; then
@@ -1542,29 +1525,16 @@ jobs:
               #   fwupd-git/meson.build:1:0: ERROR: Unknown option: "plugin_powerd".
               # ）。AUR PKGBUILD 還在傳 -Dplugin_powerd=…，刪掉該行。
               sed -i -E '/plugin_powerd|-[D][[:space:]]*launchd=/d' pkg_dir/PKGBUILD
-              # prepare() 的 arch-meson 會查 importlib.metadata.version("textual") 並要求
-              # >= 0.50（TUI 功能，不能關）→ run #341 實測 PackageNotFoundError: textual。
-              # Arch extra 的 python-textual 8.2.8 滿足；補 makedepends，TUI 照編。
+              # prepare() 查 textual>=0.50（TUI 不可關）→ 補 python-textual（run #341）
               printf "\n%s\n" "makedepends+=(rust python-textual)" >> pkg_dir/PKGBUILD
               grep -q plugin_powerd pkg_dir/PKGBUILD && { echo "::error::fwupd 的 plugin_powerd 選項沒刪乾淨"; exit 1; }
               echo "fwupd: plugin_powerd 選項已移除（上游已刪）" ;;
             nvme-cli-git)
               # git 樹沒有完整的預製 man 頁，讓 Meson 從文件來源重建。
               printf "\n%s\n" "makedepends+=(asciidoc xmlto python-sphinx)" >> pkg_dir/PKGBUILD
-              # 上游 Documentation/meson.build 的 adoc_sources_man1 列了
-              # nvme-ocp-clear-pcie-uncorrectable-errors，但 .1 檔從未 commit（GitHub master 404）
-              # → meson configure 的 files(adoc + '.1') 直接 fail（run #341 實測）。
-              # 在 build() 開頭插守衛：該 .1 不存在時才從清單刪那一行，存在就照裝。
-              python3 - <<'NVME_DOC'
-          import pathlib
-          p = pathlib.Path('pkg_dir/PKGBUILD')
-          s = p.read_text()
-          line = ('  if [ ! -e "$srcdir/nvme-cli/Documentation/nvme-ocp-clear-pcie-uncorrectable-errors.1" ]; then '
-                  'sed -i "/\'nvme-ocp-clear-pcie-uncorrectable-errors\',/d" '
-                  '"$srcdir/nvme-cli/Documentation/meson.build"; fi')
-          assert 'build() {' in s
-          p.write_text(s.replace('build() {\n', 'build() {\n' + line + '\n', 1))
-          NVME_DOC
+              # 上游 man 清單列了 nvme-ocp-clear-pcie-uncorrectable-errors.1 但該檔未 commit（404）
+              # → build() 前若檔不存在就從 Documentation/meson.build 刪該行（run #341）
+              sed -i '/^build()/a\  [ -e "$srcdir/nvme-cli/Documentation/nvme-ocp-clear-pcie-uncorrectable-errors.1" ] || sed -i "/nvme-ocp-clear-pcie-uncorrectable-errors/d" "$srcdir/nvme-cli/Documentation/meson.build"' pkg_dir/PKGBUILD
               grep -q 'nvme-ocp-clear-pcie-uncorrectable-errors' pkg_dir/PKGBUILD \
                 || { echo "::error::nvme-cli 的 man 頁守衛沒注入"; exit 1; } ;;
             openvpn-git)
@@ -1652,9 +1622,7 @@ jobs:
               tail -2 pkg_dir/PKGBUILD ;;
             thunar-git)
               # libxfce4session-client-1.pc 由 Xfce 的 session 專案提供。
-              # Thunar 4.22 的 terminal 功能用 VTE（meson: dependency('vte-2.91') >= 0.76.0），
-              # AUR PKGBUILD 沒列 → run #341 實測 Package 'vte-2.91' not found。
-              # Arch extra 的 vte3 0.84.3 提供 vte-2.91.pc（feed 的 vte3-git 只是 0.0.1 樁包）。
+              # Thunar 4.22 terminal 要 vte-2.91 >= 0.76（run #341）→ 補官方 vte3
               printf "\n%s\n" "depends+=(xfce4-session-git vte3)" >> pkg_dir/PKGBUILD ;;
             lxsession-git)
               # intltoolize 要複製 m4/intltool.m4，但源碼樹沒有 m4/ 目錄
@@ -1887,9 +1855,7 @@ jobs:
             gstreamer-git) echo 'makedepends+=(mpeghdec-git)' >> PKGBUILD ;;
             nemo-git)
               sed -i 's:data/nemo\.desktop\.in$:data/nemo.desktop:' PKGBUILD
-              # Nemo 的影片預覽要 GStreamer >= 1.22（meson: gstreamer-1.0 / pbutils / app / video），
-              # AUR PKGBUILD 的 depends 與 makedepends 都沒列 → run #341 實測 Package 'gstreamer-1.0' not found。
-              # Arch extra 的 gstreamer 1.28.10 加 gst-plugins-base-libs 提供全部四個 .pc。
+              # Nemo 影片預覽要 gstreamer-1.0/pbutils/app/video >= 1.22（run #341）→ 補官方 gstreamer
               echo 'depends+=(gstreamer gst-plugins-base-libs)' >> PKGBUILD ;;
             tcpdump-git) sed -i '/^  \.\/configure /i\  ./autogen.sh' PKGBUILD ;;
             qqc2-desktop-style-git) echo 'makedepends+=(qt6-tools)' >> PKGBUILD ;;
