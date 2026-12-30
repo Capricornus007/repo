@@ -66,7 +66,10 @@ build() {
 check() {
   # Python's output buffering messes with the tests reading stdout lines from
   # http2-server.py through a pipe
-  PYTHONUNBUFFERED=1 meson test -C build --print-errorlogs
+  # 2026-12-30（#341 實錘）：PGO 插樁的測試二進位較慢，5 個測試在預設 30 秒被 SIGTERM
+  # （multithread/range/auth/connection/proxy-test TIMEOUT，Fail 0）。放寬超時倍率重跑，
+  # 不跳測試、不關測試。
+  PYTHONUNBUFFERED=1 meson test -C build --print-errorlogs --timeout-multiplier=5
 }
 
 package_libsoup3() {
