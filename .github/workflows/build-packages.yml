@@ -129,6 +129,7 @@ jobs:
              || [ "${{ matrix.repo_name }}" = 'spirv-llvm-translator-git' ] \
              || [ "${{ matrix.repo_name }}" = 'doxygen-git' ] \
              || [ "${{ matrix.repo_name }}" = 'librime-git' ] \
+             || [ "${{ matrix.repo_name }}" = 'gstreamer-git' ] \
              || [ "${{ matrix.repo_name }}" = 'spirv-tools-git' ] \
              || [ "${{ matrix.repo_name }}" = 'spirv-headers-git' ] \
              || [ "${{ matrix.repo_name }}" = 'fcitx5-qt-git' ] \
@@ -1525,19 +1526,12 @@ jobs:
               #   fwupd-git/meson.build:1:0: ERROR: Unknown option: "plugin_powerd".
               # ）。AUR PKGBUILD 還在傳 -Dplugin_powerd=…，刪掉該行。
               sed -i -E '/plugin_powerd|-[D][[:space:]]*launchd=/d' pkg_dir/PKGBUILD
+              printf "\n%s\n" "makedepends+=(rust)" >> pkg_dir/PKGBUILD
               grep -q plugin_powerd pkg_dir/PKGBUILD && { echo "::error::fwupd 的 plugin_powerd 選項沒刪乾淨"; exit 1; }
               echo "fwupd: plugin_powerd 選項已移除（上游已刪）" ;;
             nvme-cli-git)
-              # 上游 Documentation/meson.build 引用 nvme-amzn-id-ctrl.1，但 master 樹裡
-              # 該檔案已不存在（run #86：
-              #   Documentation/meson.build:605:22: ERROR: File nvme-amzn-id-ctrl.1 does not exist.
-              # 上游刪 man 頁時漏改 meson.build）。在 meson.build 裡把該檔從
-              # man 頁清單剔除——比 checkout 舊 tag 乾淨。
-              sed -i "/nvme-amzn-id-ctrl\.1/d" pkg_dir/src/nvme-cli/Documentation/meson.build 2>/dev/null || true
-              if grep -q 'nvme-amzn-id-ctrl.1' pkg_dir/src/nvme-cli/Documentation/meson.build 2>/dev/null; then
-                echo "::error::nvme-cli 的 amzn-id-ctrl man 頁引用沒剔除"; exit 1
-              fi
-              echo "nvme-cli: nvme-amzn-id-ctrl.1 引用已剔除" ;;
+              # git 樹沒有完整的預製 man 頁，讓 Meson 從文件來源重建。
+              printf "\n%s\n" "makedepends+=(asciidoc xmlto python-sphinx)" >> pkg_dir/PKGBUILD ;;
             openvpn-git)
               # AUR 那份的 0001-unprivileged.patch（降權運行）打在
               # distro/systemd/openvpn-{client,server}@.service.in 上，上游改了
@@ -1570,6 +1564,8 @@ jobs:
               printf "\n%s\n" "makedepends+=('cmake' 'perl')" >> pkg_dir/PKGBUILD
               printf "\n%s\n" "export CMAKE_POLICY_VERSION_MINIMUM=3.5" >> pkg_dir/PKGBUILD
               printf "\n%s\n" "export RUSTFLAGS=\"\${RUSTFLAGS:-} -C link-arg=-Wl,--allow-shlib-undefined\"" >> pkg_dir/PKGBUILD
+              # 讓 Rust 連結器能從 gcc 的 LTO 靜態庫讀取原生物件，保留 Rust thin LTO。
+              sed -i '/^build() {/a\  export CFLAGS="$CFLAGS -ffat-lto-objects" CXXFLAGS="$CXXFLAGS -ffat-lto-objects" CARGO_PROFILE_RELEASE_LTO=thin' pkg_dir/PKGBUILD
               tail -3 pkg_dir/PKGBUILD ;;
             kvazaar-git)
               # 【真正修源碼，不關 LTO】上游 src/multilib_rename.h 漏了 KVZ_SEL_ENCRYPTION 的
@@ -1620,13 +1616,8 @@ jobs:
               printf "\n%s\n" "makedepends+=('libadwaita') depends+=('qrencode')" >> pkg_dir/PKGBUILD
               tail -2 pkg_dir/PKGBUILD ;;
             thunar-git)
-              # 2026-11-27（#121 實錘）：此特例原本硬加 makedepends=libxfce4session，
-              # 但 (1) AUR 上游 PKGBUILD 根本沒列該依賴（實查 aur thunar-git
-              # makedepends 只有 meson/xfce4-dev-tools/xfce4-panel/gtk-doc/gobject-introspection）；
-              # (2) 該 pkgname 在 CI 所有倉庫都解析不到 → `error: target not found:
-              # libxfce4session`，pacman 依賴解析直接死。這是自我傷害，移除注入，
-              # 回到 AUR PKGBUILD 原樣。若 meson 真的缺模組，應由上游套件提供。
-              echo "thunar: 移除錯誤的 libxfce4session 依賴注入（AUR 原樣）" ;;
+              # libxfce4session-client-1.pc 由 Xfce 的 session 專案提供。
+              printf "\n%s\n" "depends+=(xfce4-session-git)" >> pkg_dir/PKGBUILD ;;
             lxsession-git)
               # intltoolize 要複製 m4/intltool.m4，但源碼樹沒有 m4/ 目錄
               # （run #88 實測「cp: cannot create regular file 'm4/intltool.m4'」
@@ -1842,7 +1833,7 @@ jobs:
           echo 'sdl3-git: SDL_TESTS=OFF + testcontroller 安裝已略過（PGO 不變）'
 
       - name: 調整上游配方的建置依賴與已移除的選項
-        if: contains(fromJSON('["lapack-git","upower-git","sdl_gfx","iptables-git","openrc","zlib-ng-git","gstreamer-git"]'), matrix.repo_name)
+        if: contains(fromJSON('["lapack-git","upower-git","sdl_gfx","iptables-git","openrc","zlib-ng-git","gstreamer-git","nemo-git","tcpdump-git","qqc2-desktop-style-git","kitty-git","kitty-terminfo-git","kitty-shell-integration-git"]'), matrix.repo_name)
         env:
           PKG: ${{ matrix.repo_name }}
         run: |
@@ -1851,8 +1842,28 @@ jobs:
           case "$PKG" in
             lapack-git)    echo 'makedepends+=(libquadmath)' >> PKGBUILD ;;
             upower-git)    echo 'depends+=(polkit)' >> PKGBUILD ;;
-            sdl_gfx)       echo 'makedepends+=(sndio)' >> PKGBUILD ;;
+            sdl_gfx)
+              # 第三方 sdl 依賴已下架的 libsndio.so.7，使用同步庫中的 SDL 1.2 相容實作。
+              sed -i 's/^depends=(sdl)$/depends=(sdl12-compat)/' PKGBUILD
+              grep -q '^depends=(sdl12-compat)' PKGBUILD ;;
             gstreamer-git) echo 'makedepends+=(mpeghdec-git)' >> PKGBUILD ;;
+            nemo-git) sed -i 's:data/nemo\.desktop\.in$:data/nemo.desktop:' PKGBUILD ;;
+            tcpdump-git) sed -i '/^  \.\/configure /i\  ./autogen.sh' PKGBUILD ;;
+            qqc2-desktop-style-git) echo 'makedepends+=(qt6-tools)' >> PKGBUILD ;;
+            kitty-git|kitty-terminfo-git|kitty-shell-integration-git)
+              # 新版 Go 的 ExtendToUint32 保持向量的位元寬度，先擴寬再轉換。
+              # 一個 split 配方會產生 kitty、terminfo 與 shell integration 三包。
+              if grep -Eq '^prepare[[:space:]]*\(' PKGBUILD; then
+                echo "::error::kitty 上游新增了 prepare()，請合併 SIMD 修正"; exit 1
+              fi
+              cat >> PKGBUILD <<'KITTY'
+          prepare() {
+            local f="$srcdir/kitty/tools/simdstring/utf8_decode_amd64.go"
+            sed -i -e '/StoreArray((\*\[8\]uint32)/s/v\.ExtendToUint32()/v.Enlarge().ExtendToUint32()/' \
+                   -e '/StoreArray((\*\[16\]uint32)/s/v\.ExtendToUint32()/v.Enlarge().Enlarge().ExtendToUint32()/' "$f"
+          }
+          KITTY
+              ;;
             iptables-git)  sed -i 's|rm "include/linux/types.h"|rm -f "include/linux/types.h"|' PKGBUILD ;;
             openrc)        sed -i '/-Dpkg_prefix=/d' PKGBUILD ;;
             zlib-ng-git)
