@@ -1767,14 +1767,15 @@ jobs:
           echo "pod2man: $_pod2man"
           echo "lrzip-git: pod2man（perl-podlators）依賴已補（含 PGO pass2）"
 
-      - name: nss 的 certdata2pem.py 補執行權限（獨立 step——大 step 已貼 21000 上限）
+      - name: nss 的 certdata2pem.py 與 bundle.sh 補執行權限（獨立 step——大 step 已貼 21000 上限）
         if: matrix.repo_name == 'nss'
         run: |
           set -euo pipefail
           # 2026-11-27（#121 實錘）：PKGBUILD build() 直接跑 ../certdata2pem.py，
           # 但 AUR 來源檔沒有 +x → Permission denied。chmod 補上。
-          chmod +x pkg_dir/certdata2pem.py 2>/dev/null || true
-          echo "nss: certdata2pem.py 執行權限已補"
+          # 2026-12-30（#341 實錘）：build() 第 68 行 ./bundle.sh 也沒 +x → 一起補。
+          chmod +x pkg_dir/certdata2pem.py pkg_dir/bundle.sh 2>/dev/null || true
+          echo "nss: certdata2pem.py 與 bundle.sh 執行權限已補"
 
       - name: i3lock-color-git 的 fancy×color 合一（獨立 step——大 step 已貼著 21000 表達式上限）
         if: matrix.repo_name == 'i3lock-color-git'
