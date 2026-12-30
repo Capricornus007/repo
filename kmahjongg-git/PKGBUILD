@@ -44,7 +44,7 @@ build() {
   export CFLAGS="${CFLAGS:-} -march=znver3 -mtune=znver3 -O3 -pipe -fno-plt"
   export CXXFLAGS="${CFLAGS}"
   # 目前 KDEGames6 公開標頭仍使用 Qt 的 QPair 別名。
-  printf '\ntarget_compile_options(kmahjongg PRIVATE -UQT_NO_QPAIR)\n' >> kmahjongg/src/CMakeLists.txt
+  printf '\ntarget_compile_options(kmahjongg PRIVATE -UQT_NO_QPAIR -include QPair)\n' >> kmahjongg/src/CMakeLists.txt
   cmake -B build -S kmahjongg \
     -DBUILD_TESTING=OFF
   cmake --build build

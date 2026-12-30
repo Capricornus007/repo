@@ -16,6 +16,10 @@ makedepends=('git' 'python' 'gd' 'perl')
 provides=("glibc=$pkgver")
 conflicts=('glibc')
 replaces=('glibc')
+# glibc 上游不支援 LTO（Arch 官方 PKGBUILD 同樣 options=(!lto)）；
+# -flto=auto 會讓 libc_pic.os 的 -r 部分鏈結在 lto1 報
+# missing resolution data for *__GI___strncat。PGO 與 CET 保留。
+options=('!lto')
 backup=('etc/gai.conf' 'etc/locale.gen' 'etc/nscd.conf' 'etc/ld.so.conf'
         'etc/nsswitch.conf')
 source=("$_gitname::git+https://sourceware.org/git/glibc.git"
