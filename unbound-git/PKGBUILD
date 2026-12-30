@@ -7,21 +7,19 @@
 # （pacman -Qql unbound）裝的就是同一組檔案，unbound 使用者 958 也在。
 # 明確依賴 libevent-git 與 fstrm-git，保證 CI 對本倉 2.2 重建；
 # 裸 libevent 會被同步庫 2.1 的同名實包搶走，無法完成 ABI 遷移。
-# 2026-11-26：dnstap 改用 protobuf-c-git（從原始碼現場編譯，protoc-gen-c 跟本倉
-# protobuf 36.x 的 protoc 同版）。正式版 protobuf-c 1.5.2 的 plugin 是舊 protoc
-# 產物，與 protobuf 36.2 不相容。禁止改回 protobuf-c，禁止 --disable-dnstap 降功能。
+# dnstap 使用本倉 protobuf-c-git 的 C 執行庫，產生器另以開發版原始碼建置。
 # Maintainer: Petr Špaček <pspacek@isc.org>
 
 basen=unbound
 pkgname=${basen}-git
-pkgver=1.26.2.r88.ge78d0a1c0
+pkgver=1.26.3.r150.g414506f8b
 pkgrel=2
 pkgdesc="Validating, recursive, and caching DNS resolver"
 arch=(x86_64)
 url="https://unbound.net/"
 license=(BSD)
 depends=(dnssec-anchors fstrm-git hiredis ldns libevent-git libevent-2.2.so libnghttp2 libsodium openssl)
-makedepends=(git expat protobuf protobuf-c-git python swig)
+makedepends=(cmake expat git ninja protobuf-c-git python swig)
 optdepends=(
   'expat: for unbound-anchor'
   'sh: for unbound-control-setup'
@@ -32,8 +30,9 @@ conflicts=(unbound)
 provides=(unbound 'libunbound.so=8-64')
 replaces=(unbound)
 backup=(etc/${basen}/${basen}.conf)
-# 已發布的 protoc-gen-c 需要 libprotoc.so.36.1.0。用相同版本的
-# protobuf-c 原始碼對目前容器的 protoc 重建產生器，保留本倉的 C 執行庫。
+# 固定同一輪查核的上游 HEAD，避免系統 protoc 和外掛所需的 SONAME 不一致。
+_pb_rev=7763a1617b21f4f25fcf4b7c94a293881188d86b
+_absl_rev=71d41bbf04f497d1a8be44653e1afea635cc2aad
 _pbc_rev=4719fdd7760624388c2c5b9d6759eb6a47490626
 source=(
   "git+https://github.com/NLnetLabs/unbound.git#branch=master"
@@ -43,18 +42,26 @@ source=(
   ${basen}-trusted-key.hook
   "protobuf-c-${_pbc_rev}.tar.gz::https://codeload.github.com/protobuf-c/protobuf-c/tar.gz/${_pbc_rev}"
   "compat-patch.sh::https://raw.githubusercontent.com/Capricornus007/repo/51922a4ceba46c7c7c132240cbea349d1db8a9aa/protobuf-c-git/compat-patch.sh"
+  "protobuf-${_pb_rev}.tar.gz::https://codeload.github.com/protocolbuffers/protobuf/tar.gz/${_pb_rev}"
+  "abseil-cpp-${_absl_rev}.tar.gz::https://codeload.github.com/abseil/abseil-cpp/tar.gz/${_absl_rev}"
+  CMakeLists.txt
 )
 sha512sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
   'c3a3afd9707b054420ab26097fc84caf3f6260a6e0fc4cf0a8845c411d0598f8ccb6ee6e57ecf2087055f8d671a5e204a2d77de3f1efca10b78acd6a5b76ead2'
-  'bff4029b6b5fc36184e6e87e11392bbdf06aa6163a8a455da232656e999aaa49fcd464229b6c3181508b5b3d3b76f73a7d19b3d0af69d80e4358c62317bf6d7a')
+  'bff4029b6b5fc36184e6e87e11392bbdf06aa6163a8a455da232656e999aaa49fcd464229b6c3181508b5b3d3b76f73a7d19b3d0af69d80e4358c62317bf6d7a'
+  '48ce8fcd404038c586208c2cf57f81661fdd55fc3eb109137298ffc4ca3c16037169a0eda04eb26d5e8f65ef3b8c39877f6899393049fc83bbb36e97cc4eb348'
+  'aa3271bfeeeb185b9573be5ac347982c8a620d57a898ba4cce529de881782ea51d16fcabb9918d9adbf9f0784534669605e5d589e53ff1db616a50fac52bacca'
+  'f6baa67f2dcb30340b1174242004b392ba4c5514c585d07178d9e32200c2b107322eebb67717d41b3d199235ef3a10b58109bf16422a45840339f4a28cb212ad')
 b2sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
   'f1a5e7e3bd53ab38a6035aaf92d5bf2dd530c6de3b75706d88b144651f107b805d46d4968aff6a3b57dfd188994936a63c7c7ff3159eebfafc68378a8204cbd0'
-  'f701f5467ee53c74c09605763d2767b66d6e2588e03371829476541b54d442cb72df2a565dc1cc3f40523cfdbdbc5294a32317976dcfa08479527ce292014b85')
+  'f701f5467ee53c74c09605763d2767b66d6e2588e03371829476541b54d442cb72df2a565dc1cc3f40523cfdbdbc5294a32317976dcfa08479527ce292014b85'
+  '38431eb602d053c81cdcca9e4e118408e3a7a0c8f9db7c9bdcfcc8adbd46e703aab20d81c88d8323da018546d9f5ae77b324b8bad70b035948eff2296864d5a0'
+  '21e73a9e4e63a7df3e48b81c24ccf500b48c040c52cb3c6d31507410c6a93290cf979051d47c92fd4d53cb96215acaa55693d70c960597febcb0ab47a9a7b507'
+  'b0d3ede2c823a9e4227c9791d3552c7812c5bdf0b9ca477c231c5fd40a28e5bcc892f0a1bf174b52454e33e13a5aa5026c1512a1d3b2ab42c6be3a83ca51fd9b')
 
 prepare() {
   cd "$srcdir/protobuf-c-$_pbc_rev"
   bash "$srcdir/compat-patch.sh"
-  autoreconf -fi
   cd "$srcdir/$basen"
   # enable trusted-anchor-file and set it to an unbound specific location
   patch -Np1 -i ../"${basen}-1.14.0-trust_anchor_file.patch"
@@ -67,14 +74,28 @@ pkgver() {
 }
 
 build() {
-  cd "$srcdir/protobuf-c-$_pbc_rev"
-  ./configure --prefix=/usr
-  make protoc-gen-c/protoc-gen-c
-  local -x PATH="$PWD/protoc-gen-c:$PATH"
+  local tools="$srcdir/dnstap-tools"
+  # 這兩個建置工具不進產物，也不應把自己的 profile 混入 Unbound 的 PGO。
+  env -u CFLAGS -u CXXFLAGS -u LDFLAGS cmake -G Ninja -S "$srcdir" -B "$tools" \
+    -DABSL_SRC="$srcdir/abseil-cpp-$_absl_rev" \
+    -DPB_SRC="$srcdir/protobuf-$_pb_rev" \
+    -DPBC_SRC="$srcdir/protobuf-c-$_pbc_rev" \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O1 -DNDEBUG"
+  cmake --build "$tools" --target protoc-gen-c --parallel "$(nproc)"
+  local -x PATH="$tools/bin:$PATH"
+  local tool libs
+  for tool in protoc protoc-gen-c; do
+    [[ $(command -v "$tool") == "$tools/bin/$tool" ]] || return 1
+    libs=$(ldd "$tools/bin/$tool") || return 1
+    printf '%s\n' "$tool" "$libs"
+    [[ $libs != *"not found"* && $libs != *libproto* && $libs != *libabsl* ]] || return 1
+  done
+  protoc --version
 
   cd "$srcdir/$basen"
-  # 直接用 Unbound 的 schema 驗證產生器，出錯時保留 protoc 的診斷。
   protoc --c_out=. dnstap/dnstap.proto
+  [[ -s dnstap/dnstap.pb-c.c && -s dnstap/dnstap.pb-c.h ]] || return 1
+  echo "dnstap.proto -> dnstap.pb-c.c + dnstap.pb-c.h"
   ./configure --prefix=/usr \
               --sysconfdir=/etc \
               --localstatedir=/var \
@@ -111,6 +132,10 @@ package() {
 
   cd ${basen}
   make DESTDIR="${pkgdir}" install
+  local libs
+  libs=$(LD_LIBRARY_PATH="$pkgdir/usr/lib" ldd "$pkgdir/usr/bin/unbound") || return 1
+  printf '%s\n' "$libs"
+  [[ $libs == *libprotobuf-c.so.* && $libs != *"not found"* ]] || return 1
   install -vDm 644 LICENSE -t "${pkgdir}"/usr/share/licenses/${basen}/
   install -vDm 644 ../${basen}-sysusers.conf "${pkgdir}"/usr/lib/sysusers.d/${basen}.conf
   install -vDm 644 ../${basen}-tmpfiles.conf "${pkgdir}"/usr/lib/tmpfiles.d/${basen}.conf
