@@ -21,7 +21,7 @@ arch=(x86_64)
 url="https://unbound.net/"
 license=(BSD)
 depends=(dnssec-anchors fstrm-git hiredis ldns libevent-git libevent-2.2.so libnghttp2 libsodium openssl)
-makedepends=(git expat protobuf-c-git python swig)
+makedepends=(git expat protobuf protobuf-c-git python swig)
 optdepends=(
   'expat: for unbound-anchor'
   'sh: for unbound-control-setup'
@@ -32,18 +32,30 @@ conflicts=(unbound)
 provides=(unbound 'libunbound.so=8-64')
 replaces=(unbound)
 backup=(etc/${basen}/${basen}.conf)
+# 已發布的 protoc-gen-c 需要 libprotoc.so.36.1.0。用相同版本的
+# protobuf-c 原始碼對目前容器的 protoc 重建產生器，保留本倉的 C 執行庫。
+_pbc_rev=4719fdd7760624388c2c5b9d6759eb6a47490626
 source=(
   "git+https://github.com/NLnetLabs/unbound.git#branch=master"
   "${basen}-1.14.0-trust_anchor_file.patch"
   ${basen}-sysusers.conf
   ${basen}-tmpfiles.conf
   ${basen}-trusted-key.hook
+  "protobuf-c-${_pbc_rev}.tar.gz::https://codeload.github.com/protobuf-c/protobuf-c/tar.gz/${_pbc_rev}"
+  "compat-patch.sh::https://raw.githubusercontent.com/Capricornus007/repo/51922a4ceba46c7c7c132240cbea349d1db8a9aa/protobuf-c-git/compat-patch.sh"
 )
-sha512sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
-b2sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha512sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+  'c3a3afd9707b054420ab26097fc84caf3f6260a6e0fc4cf0a8845c411d0598f8ccb6ee6e57ecf2087055f8d671a5e204a2d77de3f1efca10b78acd6a5b76ead2'
+  'bff4029b6b5fc36184e6e87e11392bbdf06aa6163a8a455da232656e999aaa49fcd464229b6c3181508b5b3d3b76f73a7d19b3d0af69d80e4358c62317bf6d7a')
+b2sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+  'f1a5e7e3bd53ab38a6035aaf92d5bf2dd530c6de3b75706d88b144651f107b805d46d4968aff6a3b57dfd188994936a63c7c7ff3159eebfafc68378a8204cbd0'
+  'f701f5467ee53c74c09605763d2767b66d6e2588e03371829476541b54d442cb72df2a565dc1cc3f40523cfdbdbc5294a32317976dcfa08479527ce292014b85')
 
 prepare() {
-  cd ${basen}
+  cd "$srcdir/protobuf-c-$_pbc_rev"
+  bash "$srcdir/compat-patch.sh"
+  autoreconf -fi
+  cd "$srcdir/$basen"
   # enable trusted-anchor-file and set it to an unbound specific location
   patch -Np1 -i ../"${basen}-1.14.0-trust_anchor_file.patch"
   autoreconf -fiv
@@ -55,7 +67,14 @@ pkgver() {
 }
 
 build() {
-  cd ${basen}
+  cd "$srcdir/protobuf-c-$_pbc_rev"
+  ./configure --prefix=/usr
+  make protoc-gen-c/protoc-gen-c
+  local -x PATH="$PWD/protoc-gen-c:$PATH"
+
+  cd "$srcdir/$basen"
+  # 直接用 Unbound 的 schema 驗證產生器，出錯時保留 protoc 的診斷。
+  protoc --c_out=. dnstap/dnstap.proto
   ./configure --prefix=/usr \
               --sysconfdir=/etc \
               --localstatedir=/var \

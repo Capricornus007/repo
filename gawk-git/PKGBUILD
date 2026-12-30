@@ -1,8 +1,8 @@
 # Maintainer: Arch Linux (adapted to -git head by MLFS automated build)
 # 2026-11-30：GNU gawk git main 尖端，取代 stable gawk。
 pkgname=gawk-git
-pkgver=5.4.1.r0.g0000000
-pkgrel=1
+pkgver=5.4.2.r8238.gc948d7cc7
+pkgrel=2
 pkgdesc="GNU version of awk (git head)"
 arch=('x86_64')
 url="https://www.gnu.org/software/gawk/"
@@ -35,6 +35,14 @@ build() {
 
 check() {
   cd gawk
+  # 上游的 NEED_LOCALE_EN 測試會自行指定 en_US.UTF-8。
+  # 在精簡容器內只為本次測試產生語系，不改動系統的 locale archive。
+  if [[ $(LC_ALL=en_US.UTF-8 locale charmap 2>/dev/null) != UTF-8 ]]; then
+    local -x LOCPATH="$srcdir/test-locales"
+    mkdir -p "$LOCPATH"
+    localedef --no-archive -i en_US -f UTF-8 "$LOCPATH/en_US.utf8"
+    [[ $(LC_ALL=en_US.UTF-8 locale charmap) == UTF-8 ]] || return 1
+  fi
   make check
 }
 
