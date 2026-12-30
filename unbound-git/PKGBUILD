@@ -60,6 +60,9 @@ b2sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
   'b0d3ede2c823a9e4227c9791d3552c7812c5bdf0b9ca477c231c5fd40a28e5bcc892f0a1bf174b52454e33e13a5aa5026c1512a1d3b2ab42c6be3a83ca51fd9b')
 
 prepare() {
+  # GCC 無法把空的初始化串列直接轉成 SIMD 向量，顯式初始化同型別的零值。
+  sed -i '/PclmulStream(V128\* partialCRC) {/,/^  }/s/return {};/PclmulProduct<kVpclmulBytes> zero{}; return zero;/' \
+    "$srcdir/abseil-cpp-$_absl_rev/absl/crc/internal/crc_x86_arm_combined.cc"
   cd "$srcdir/protobuf-c-$_pbc_rev"
   bash "$srcdir/compat-patch.sh"
   cd "$srcdir/$basen"

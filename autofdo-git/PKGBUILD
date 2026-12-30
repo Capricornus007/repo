@@ -39,6 +39,10 @@ prepare() {
     third_party/{perf_data_converter,glog,googletest}
   git submodule update --init --depth=1 -- third_party/llvm-project
 
+  # 跟進 perf_data_converter 的 Arena API，保留 AutoFDO 指定的其餘子模組內容。
+  sed -i 's/Arena::CreateMessage<PerfDataProto>/Arena::Create<PerfDataProto>/' \
+    third_party/perf_data_converter/src/quipper/perf_reader.cc
+
   # Arch 的 protobuf CMake 設定匯入配套的 absl::*。原始碼有寫死的
   # third_party/abseil/absl/... 引用，標頭也必須來自同一套 Abseil。
   mkdir -p third_party/abseil
