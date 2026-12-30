@@ -1907,6 +1907,25 @@ jobs:
             _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)$i"
           done
           echo "::error::mpeghdec-git 預抓六次都與 DB sha256 不符"; exit 1
+      - name: fwupd-git package() 清 systemd 死檔與 rmdir 容錯（獨立 step）
+        if: matrix.repo_name == 'fwupd-git'
+        run: |
+          set -euo pipefail
+          python3 - <<'PATCH_PY'
+          import pathlib
+          p = pathlib.Path('pkg_dir/PKGBUILD')
+          s = p.read_text()
+          # 上游 modules-load.d 新增第二個 .conf → AUR 單行 rmdir 失敗（run #342）
+          s = s.replace('    rmdir "${pkgdir}"/usr/lib/modules-load.d',
+                        '    rmdir "${pkgdir}"/usr/lib/modules-load.d 2>/dev/null || true')
+          # 零 systemd 鐵律：上游 meson install 會裝 usr/lib/systemd/system/fwupd.service
+          ins = '    rm -rf "${pkgdir}"/usr/lib/systemd "${pkgdir}"/etc/systemd "${pkgdir}"/usr/lib/sysusers.d 2>/dev/null || true\n'
+          s = s.replace('    rm -r "${pkgdir}"/usr/share/installed-tests/',
+                        ins + '    rm -r "${pkgdir}"/usr/share/installed-tests/', 1)
+          p.write_text(s)
+          PATCH_PY
+          bash -n pkg_dir/PKGBUILD
+          echo "fwupd-git: rmdir 容錯與零 systemd 清理已注入"
 
       - name: i3lock-color-git 的 fancy×color 合一（獨立 step——大 step 已貼著 21000 表達式上限）
         if: matrix.repo_name == 'i3lock-color-git'
