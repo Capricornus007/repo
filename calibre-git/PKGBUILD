@@ -80,7 +80,7 @@ makedepends=(cmake
              rapydscript-ng
              sip
              xdg-utils
-             python-sphinx
+             python-sphinx python-build python-installer python-setuptools python-wheel
              # 2026-11-02：build() 的 manual/build.py --man-pages 會 import calibre，
              # 而 calibre 的 i18n 模組硬依賴 tzlocal → 只放在 checkdepends 不夠
              # （CI 用 --nocheck 根本不裝 checkdepends），實測 ModuleNotFoundError: tzlocal。
@@ -102,11 +102,13 @@ conflicts=("${pkgname%-git}"
 source=("git+https://github.com/kovidgoyal/${pkgname%-git}.git"
         "git+https://github.com/kovidgoyal/${pkgname%-git}-translations.git"
         user-agent-data.json
-        parallel_build.py)
+        parallel_build.py
+        "https://files.pythonhosted.org/packages/source/k/kgcss/kgcss-1.5.0.tar.gz")
 sha256sums=('SKIP'
             'SKIP'
             '77a3b62ae46566583c4a772aadd54b237c9f8b3635d40cd74eb7990c535340dc'
-            '8232ade057e0dd8f9e2ba7668da7f920fdcbcf99552e00123e1a3848c50ad065')
+            '8232ade057e0dd8f9e2ba7668da7f920fdcbcf99552e00123e1a3848c50ad065'
+            '30d51868e44e10192441f3d8200b12b40d0f0f4ad66537fa1f2e4ed39b11368b')
 # Kovid Goyal (New longer key) <kovid@kovidgoyal.net>:
 # https://keyserver.ubuntu.com/pks/lookup?search=06BC317B515ACE7C&fingerprint=on&op=index
 validpgpkeys=('3CE1780F78DD88DF45194FD706BC317B515ACE7C')
@@ -137,6 +139,8 @@ prepare(){
 }
 
 check() {
+	local kgsite=("$srcdir"/kgcss-root/usr/lib/python*/site-packages)
+	export PYTHONPATH="${kgsite[0]}${PYTHONPATH:+:$PYTHONPATH}"
 	cd "${pkgname%-git}"
 	export LANG=C.UTF-8 LC_ALL=C.UTF-8
 	export CALIBRE_CONFIG_DIRECTORY="$(mktemp -d)"
@@ -145,6 +149,12 @@ check() {
  }
 
 build() {
+	# kgcss 尚未進同步庫，從原始碼建置並隨 calibre 放在自己的 Python 搜尋路徑。
+	( cd kgcss-1.5.0 && python -m build --wheel --no-isolation )
+	python -m installer --destdir="$srcdir/kgcss-root" kgcss-1.5.0/dist/*.whl
+	local kgsite=("$srcdir"/kgcss-root/usr/lib/python*/site-packages)
+	export PYTHONPATH="${kgsite[0]}${PYTHONPATH:+:$PYTHONPATH}"
+	python -c 'from kgcss import DeclarationBlock, SerializeOptions, Stylesheet, iter_urls, replace_urls'
 	cd "${pkgname%-git}"
 	# glibc 隨包提供 C.UTF-8；精簡建置環境沒有生成 en_US.UTF-8。
 	export LANG=C.UTF-8 LC_ALL=C.UTF-8
@@ -162,6 +172,8 @@ build() {
 
 
 package() {
+	local kgsite=("$srcdir"/kgcss-root/usr/lib/python*/site-packages)
+	export PYTHONPATH="${kgsite[0]}${PYTHONPATH:+:$PYTHONPATH}"
 	cd "${pkgname%-git}"
 	export LANG=C.UTF-8 LC_ALL=C.UTF-8
 
@@ -173,6 +185,9 @@ package() {
 		--prefix=/usr \
 		--system-plugins-location=/usr/share/calibre/system-plugins
 
+	cp -a "${kgsite[0]}/kgcss" "$pkgdir/usr/lib/calibre/"
+	install -Dm644 "$srcdir/kgcss-1.5.0/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/kgcss/LICENSE"
+	PYTHONPATH="$pkgdir/usr/lib/calibre" python -c 'import kgcss; print(kgcss.__file__)'
 	cp -a man-pages/ "${pkgdir}/usr/share/man"
 
 	cp -f "$srcdir/user-agent-data.json" "${pkgdir}/usr/share/calibre/user-agent-data.json"

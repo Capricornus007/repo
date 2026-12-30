@@ -54,7 +54,7 @@ apply_linux_runtime_patches() {
         (
             cd "$asar_tool_dir"
             npm init -y >/dev/null 2>&1
-            npm install @electron/asar --no-audit --no-fund --silent 2>&1
+            npm install @electron/asar@4.3.4 --no-audit --no-fund --silent 2>&1
         ) || {
             warn "  Failed to install @electron/asar; skipping Linux patches"
             return 0

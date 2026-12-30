@@ -1,0 +1,44 @@
+--- a/tests/auracle_test.py
++++ b/tests/auracle_test.py
+@@ -88,3 +88,3 @@
+         q = multiprocessing.Queue()
+-        self.server = multiprocessing.Process(target=fakeaur.server.Serve, args=(q,))
++        self.server = multiprocessing.Process(target=fakeaur.server.Serve, args=(q,), kwargs={"tmpdir": self.tempdir})
+         self.server.start()
+--- a/tests/fakeaur/git
++++ b/tests/fakeaur/git
+@@ -34,2 +34,3 @@
+     trap 'kill "$sleep_pid" 2>/dev/null; touch "$AURACLE_TEST_TMPDIR/$pkgname.sigterm-received"; exit 0' TERM
++    touch "$AURACLE_TEST_TMPDIR/$pkgname.ready"
+     wait "$sleep_pid"
+--- a/tests/fakeaur/server.py
++++ b/tests/fakeaur/server.py
+@@ -8,2 +8,3 @@
+ import sys
++import time
+ import urllib.parse
+@@ -77,2 +78,15 @@
+         results = []
++
++        if 'sigterm-clone-target' in args and self.server.tmpdir:
++            self.server.clone_ready = os.path.join(
++                self.server.tmpdir, 'sigterm-clone-target.ready'
++            )
++        if args == {'503'} and hasattr(self.server, 'clone_ready'):
++            # Wait for the trap before triggering cancellation. The test still
++            # requires the child itself to acknowledge SIGTERM and exit.
++            deadline = time.monotonic() + 2
++            while not os.path.exists(self.server.clone_ready):
++                if time.monotonic() >= deadline:
++                    return self.respond(status_code=504)
++                time.sleep(0.01)
+
+@@ -148,3 +162,3 @@
+
+-def Serve(queue=None, port=0):
++def Serve(queue=None, port=0, tmpdir=None):
+
+@@ -155,2 +169,3 @@
+     with FakeAurServer(('localhost', port), FakeAurHandler) as server:
++        server.tmpdir = tmpdir
+         host, port = server.socket.getsockname()[:2]

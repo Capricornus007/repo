@@ -16,8 +16,10 @@ checkdepends=('python' 'gtest')
 provides=("${pkgname%-git}" 'aur-query-client')
 conflicts=("${pkgname%-git}")
 source=("git+$url"
-        "0001-systemd-sd-event-libevent.patch")
-sha256sums=('SKIP' 'SKIP')
+        "0001-systemd-sd-event-libevent.patch"
+        "sync-clone-test.patch")
+sha256sums=('SKIP' 'SKIP'
+            '63f4fff26210424d3761d865fd5823f1e6a8d78739b9fade9764d8a353a88cf6')
 
 pkgver() {
   cd "${pkgname%-git}"
@@ -27,6 +29,8 @@ pkgver() {
 prepare() {
   cd "${pkgname%-git}"
   patch -Np1 -i "$srcdir/0001-systemd-sd-event-libevent.patch"
+  # 確保測試用 git 已安裝 SIGTERM trap 再讓伺服器送出 503。
+  patch -Np1 -i "$srcdir/sync-clone-test.patch"
 }
 
 build() {

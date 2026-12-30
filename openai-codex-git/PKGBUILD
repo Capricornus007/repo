@@ -52,9 +52,9 @@ pkgver() {
   local _tag _base _n _h
   # 跟上游最新 tag（含 alpha 預釋版，規則 16：一切跟尖端）。
   # pacman pkgver 不準連字號，故 rust-v0.174.0-alpha.16 → 0.174.0.alpha16。
-  # 上游有少數畸形 tag（rust-vrust-v0.140.0-alpha.6），先削掉重複前綴。
-  # 用 --sort=-v:refname 按版本序取最新（alpha 也算，尖端正是在 alpha 線上）。
-  _tag=$(git tag -l 'rust-v*' --sort=-v:refname | sed 's/^rust-vrust-v/rust-v/' | head -n1)
+  # 先排除 rust-vv、rust-vrust-v 等畸形標籤，保留實際存在的 ref 來計算距離。
+  _tag=$(git tag -l 'rust-v*' --sort=-v:refname |
+    awk '/^rust-v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$/ && !seen++ {print}')
   _h=$(git rev-parse --short HEAD)
   [ -n "$_tag" ] || { printf "0.0.0.r%s.g%s" "$(git rev-list --count HEAD)" "$_h"; return; }
   _base=$(printf '%s' "$_tag" | sed -e 's/^rust-v//' -e 's/-alpha\./.alpha/g' -e 's/-beta\./.beta/g' -e 's/-rc\./.rc/g')
@@ -82,32 +82,26 @@ _upstream_toolchain() {
 # pkgver() 拿不到穩定 tag 時回退成 0.0.0.rN.gH（淺克隆無 tag 實測過），那種值是
 # 垃圾、不該蓋進 Cargo，故這種情況與呼叫失敗時退回 $pkgver。
 #
-# 形勢：AUR 的 0.156.1.r3546.g7dae8c53d9，semver 不允許 patch 後再掛點分段，所以
-# 把第一個 .r 換成 build metadata 的 + → 0.156.1+r3546.g7dae8c53d9；commit 數與短
-# hash 全留，且 build metadata 不參與優先序比較（用 -r3546 會被當成比 0.156.1 更
-# 舊的前釋版）。剛好落在 tag 上時沒有 .r，原樣返回。
+# pacman 的 .alpha12.r34.gHASH 要還原為 Cargo 的 -alpha.12+r34.gHASH。
 _pkg_semver() {
   local v
-  v=$(cd "$srcdir" 2>/dev/null && pkgver 2>/dev/null) || v=""
+  v=$(cd "$srcdir" && pkgver) || return 1
   case "$v" in
     0.0.0.* | "") v="$pkgver" ;;
   esac
-  printf '%s' "${v/.r/+}"
+  [[ $v =~ ^([0-9]+\.[0-9]+\.[0-9]+)(\.(alpha|beta|rc)([0-9]+))?(\.(r[0-9]+\.g[0-9a-f]+))?$ ]] || return 1
+  local -a parts=("${BASH_REMATCH[@]}")
+  printf '%s' "${parts[1]}"
+  if [[ -n ${parts[3]} ]]; then printf -- '-%s.%s' "${parts[3]}" "${parts[4]}"; fi
+  if [[ -n ${parts[6]} ]]; then printf '+%s' "${parts[6]}"; fi
 }
 
 prepare() {
   cd "${pkgname%-git}"
 
-  # 上游只在 codex-rs/exec/src/lib.rs 設了 #![recursion_limit = "256"]，但 bin 目標
-  # （codex-exec 的 main.rs，crate 名同為 codex_exec）仍是預設的 128，於是 CI 編那個
-  # bin 時炸「error: queries overflow the depth limit!」（2026-09-23 run #223 實測，
-  # 推導 codex_app_server 那個 async fn 的佈局就多吃 130 層）。
-  # 哪天上游自己補上，patch -N 會回報已套用：這時只要確認屬性存在就放過，別判紅。
-  if ! patch -p1 -N --quiet -i "$srcdir/exec-bin-recursion-limit.patch"; then
-    grep -q 'recursion_limit' codex-rs/exec/src/main.rs || {
-      echo "::error::無法套用 recursion_limit 補丁，上游也沒有該屬性"
-      return 1
-    }
+  # 新版上游已設定查詢深度，只有舊版需要補丁。
+  if ! grep -Eq '^#!\[recursion_limit[[:space:]]*=' codex-rs/exec/src/main.rs; then
+    patch -p1 -N -i "$srcdir/exec-bin-recursion-limit.patch"
   fi
 
   # 用戶 2026-10-22 要求「跟官方一樣打開直接就是界面，不要那鬼服務器」。
@@ -142,7 +136,7 @@ prepare() {
   # 失敗，所以兩邊一起改。實測這 157 個全是本倉成員（155 個 codex* 加
   # app_test_support、core_test_support），無第三方同值，整批替換安全。
   local _semver
-  _semver=$(_pkg_semver)
+  _semver=$(_pkg_semver) || return 1
   if [ -n "$_semver" ] && [ "$_semver" != "0.0.0" ]; then
     find . -name Cargo.toml -exec sed -i "s/^version = \"0\.0\.0\"\$/version = \"$_semver\"/" {} +
     sed -i "s/^version = \"0\.0\.0\"\$/version = \"$_semver\"/" Cargo.lock
@@ -264,7 +258,7 @@ package() {
   # rg/bwrap 餵發行版二进制，避免腳本去抓預構建檔；zsh 不傳 → 套件裡不帶 bundled zsh
   # （layout 的必須檔清單裡沒有它，跳過不會讓校驗失敗）。
   local _semver
-  _semver=$(_pkg_semver)
+  _semver=$(_pkg_semver) || return 1
   # 目標 triple 用實際 host，且沿用上游鎖定的 toolchain 去問（容器裡 rustc 是 rustup
   # 的 shim，沒 RUSTUP_TOOLCHAIN 時默認 toolchain 未必存在）。問不到就退回 gnu。
   local _toolchain _host

@@ -88,7 +88,7 @@ function walk(node, prefix) {
             // we just recreate them directly.
             try {
                 fs.mkdirSync(path.dirname(abs), { recursive: true });
-                fs.symlinkSync(entry.link, abs);
+                fs.symlinkSync(path.relative(path.dirname(rel), entry.link), abs);
             } catch (err) {
                 console.warn('  [apply-linux-patches] skipped symlink ' + rel + ': ' + err.message);
             }
@@ -925,153 +925,39 @@ if (fs.existsSync(lydellLinuxSrc) && !fs.existsSync(lydellLinuxDst)) {
 // ---------------------------------------------------------------------------
 // 3. Repack.
 //
-// @electron/asar's glob-based --unpack matcher has O(2^n) behaviour on a
-// brace list the size of ours (~850 entries). Instead we build a Set of
-// the original unpacked paths, use a catch-all minimatch pattern that
-// accepts everything, and pass a `dot: true` pattern per directory. But
-// the cleanest route with the public API is: pass a minimatch function
-// that is fast. Turns out the simplest workable approach is to use the
-// pattern scheme once per "class" of entry. On inspection, the original
-// header's unpacked set is exactly:
-//     cli/**   +   resources/**   +   a specific subset of node_modules/**
-//
-// For node_modules, the unpacked subset is always a whole package tree
-// (better-sqlite3, @lydell/*, node-pty, nunjucks, @tencent/docs-engine).
-//
-// We compute that per-top-level-dir unpacked set dynamically from the
-// original header and emit an asar `--unpack=…` pattern that names each
-// top-level directory that must be fully unpacked. That's small enough
-// for minimatch to handle in microseconds.
-// ---------------------------------------------------------------------------
-function collectFullyUnpackedDirs() {
-    // Find every directory where 100% of its immediate children are unpacked
-    // (recursively). Start from each top-level dir.
-    const dirs = [];
-    function visit(node, relPath) {
-        if (!node.files) return { total: 0, unpacked: 0 };
-        let total = 0, unpacked = 0;
-        for (const [name, entry] of Object.entries(node.files)) {
-            const child = relPath ? relPath + '/' + name : name;
-            if (entry.files) {
-                const sub = visit(entry, child);
-                total += sub.total;
-                unpacked += sub.unpacked;
-            } else if (entry.link) {
-                // links aren't packed or unpacked; ignore for the ratio
+// Preserve individual header flags instead of approximating a mixed tree
+// with a single minimatch pattern. Large bundles exceed its length limit.
+const nativeExt = new Set(['.node', '.so', '.dylib', '.dll', '.wasm']);
+const beforeUnpacked = new Set(unpackedFiles);
+function repackEntries(root, original) {
+    const entries = [];
+    function visit(dir, prefix, node) {
+        for (const name of fs.readdirSync(dir)) {
+            const rel = prefix ? prefix + '/' + name : name;
+            const abs = path.join(dir, name);
+            const prior = node?.files?.[name];
+            const stat = fs.lstatSync(abs);
+            const unpacked = !!prior?.unpacked ||
+                rel.startsWith('node_modules/@lydell/node-pty-linux-x64/') ||
+                (stat.isFile() && nativeExt.has(path.extname(name).toLowerCase()));
+            if (stat.isDirectory()) {
+                entries.push({ type: 'directory', path: rel, unpacked });
+                visit(abs, rel, prior);
             } else {
-                total++;
-                if (entry.unpacked) unpacked++;
-            }
-        }
-        if (total > 0 && total === unpacked && relPath) {
-            dirs.push(relPath);
-        }
-        return { total, unpacked };
-    }
-    visit(header, '');
-    // Only keep maximal directories (drop any dir whose parent is also in
-    // the set), so the asar glob pattern stays minimal.
-    const set = new Set(dirs);
-    return dirs.filter(d => {
-        const parts = d.split('/');
-        for (let i = 1; i < parts.length; i++) {
-            const parent = parts.slice(0, i).join('/');
-            if (set.has(parent)) return false;
-        }
-        return true;
-    });
-}
-
-const fullyUnpackedDirs = collectFullyUnpackedDirs();
-// Also include any Linux platform packages we injected into the tmpDir
-// that weren't in the original macOS header.
-const extraUnpackDirs = ['node_modules/@lydell/node-pty-linux-x64'];
-for (const d of extraUnpackDirs) {
-    if (fs.existsSync(path.join(tmpDir, d)) && !fullyUnpackedDirs.includes(d)) {
-        fullyUnpackedDirs.push(d);
-    }
-}
-log('Fully-unpacked top directories: ' + fullyUnpackedDirs.length);
-
-// Also compute any individual unpacked files that live in partially-packed
-// directories (e.g. a single file under node_modules/foo/ where only that
-// one file is unpacked). Collect them and use an explicit --unpack glob.
-const partialUnpackedFiles = [];
-const partialUnpackedBytesByDir = new Map();
-function findPartialFiles(node, relPath) {
-    if (!node.files) return;
-    if (fullyUnpackedDirs.includes(relPath)) return; // covered by unpackDir
-    for (const [name, entry] of Object.entries(node.files)) {
-        const child = relPath ? relPath + '/' + name : name;
-        if (entry.files) {
-            if (!fullyUnpackedDirs.includes(child)) {
-                findPartialFiles(entry, child);
-            }
-        } else if (entry.unpacked && !entry.link) {
-            // Is the child's directory already in the fully-unpacked set?
-            const parent = child.split('/').slice(0, -1).join('/');
-            if (!fullyUnpackedDirs.some(d => parent === d || parent.startsWith(d + '/'))) {
-                partialUnpackedFiles.push(child);
-                if (parent) {
-                    partialUnpackedBytesByDir.set(parent,
-                        (partialUnpackedBytesByDir.get(parent) || 0) + (Number(entry.size) || 0));
+                const entry = { path: rel, stat, unpacked, streamGenerator: () => fs.createReadStream(abs) };
+                if (stat.isSymbolicLink()) {
+                    entries.push({ ...entry, type: 'link', symlink: fs.readlinkSync(abs) });
+                } else if (stat.isFile()) {
+                    entries.push({ ...entry, type: 'file' });
+                } else {
+                    throw new Error('Unsupported ASAR entry: ' + rel);
                 }
             }
         }
     }
+    visit(root, '', original);
+    return entries;
 }
-findPartialFiles(header, '');
-log('Partially-unpacked individual files: ' + partialUnpackedFiles.length);
-
-// ---------------------------------------------------------------------------
-// Keep the archive layout faithful to the upstream one.
-//
-// @electron/asar's `unpack` glob is capped at ~1024 characters, so the 1700+
-// individually unpacked files cannot be listed by name (that aborted a repack
-// once). Anything no pattern matches gets packed INTO app.asar while its copy
-// stays in app.asar.unpacked/, which duplicated ~122 MiB into the archive (it
-// grew from 96 MB to 198 MB) and left two copies of every renderer asset in
-// the installed tree.
-//
-// Those files are not scattered: they cluster in a handful of directories
-// (renderer/assets alone is 1706 of them), so listing the *heavy* parent
-// directories as unpackDir patterns preserves the original layout with a
-// two-word pattern. Lighter directories stay packed - a single small file is
-// not worth rearranging the archive for.
-// ---------------------------------------------------------------------------
-const UNPACK_DIR_MIN_BYTES = 1024 * 1024;
-const heavyPartialDirs = [...partialUnpackedBytesByDir.entries()]
-    .filter(([, bytes]) => bytes >= UNPACK_DIR_MIN_BYTES)
-    .map(([dir]) => dir)
-    .sort((a, b) => a.split('/').length - b.split('/').length)
-    .filter(dir => !fullyUnpackedDirs.some(d => dir === d || dir.startsWith(d + '/')));
-for (const dir of heavyPartialDirs) {
-    fullyUnpackedDirs.push(dir);
-    log('keeping ' + dir + '/ unpacked (' +
-        Math.round(partialUnpackedBytesByDir.get(dir) / 1048576) + ' MiB of upstream-unpacked files)');
-}
-
-// Compose the asar `unpackDir` glob. It is matched against directory
-// entries, so "cli" matches the cli/ tree recursively. Brace-list of
-// ~10 paths is fast.
-const unpackDirPattern = '{' + fullyUnpackedDirs.map(d =>
-    d.replace(/[{}(),*?[\]!|+@\\]/g, ch => '\\' + ch)
-).join(',') + '}';
-if (unpackDirPattern.length > 1000) {
-    console.error('[apply-linux-patches] ERROR: unpackDir pattern is ' + unpackDirPattern.length +
-        ' characters; createPackageWithOptions would abort with "pattern is too long". ' +
-        'Raise UNPACK_DIR_MIN_BYTES or group the directories before rebuilding.');
-    process.exit(8);
-}
-
-// @electron/asar 4.x accepts a single minimatch pattern for `unpack` and
-// rejects anything longer than 1024 characters. Building one brace list out
-// of the ~1700 partially-unpacked entries trips that limit ("pattern is too
-// long") and aborted the whole repack, leaving app.asar unpatched. Only
-// native libraries MUST stay unpacked (dlopen cannot read from an asar);
-// everything else is readable through the asar fs shim. So the pattern stays
-// tiny and the result is verified below.
-const unpackPattern = '{*.node,*.so,*.dylib,*.dll,*.wasm}';
 
 // ---------------------------------------------------------------------------
 // Pack.
@@ -1091,17 +977,13 @@ const unpackPattern = '{*.node,*.so,*.dylib,*.dll,*.wasm}';
     try { fs.rmSync(outPath, { force: true }); } catch (_) {}
     try { fs.rmSync(stagingSidecar, { recursive: true, force: true }); } catch (_) {}
 
-    await asar.createPackageWithOptions(tmpDir, outPath, {
-        unpackDir: unpackDirPattern,
-        unpack: unpackPattern,
-    });
+    await asar.createPackageFromStreams(outPath, repackEntries(tmpDir, header));
     log('wrote ' + path.basename(outPath) + ' (' + fs.statSync(outPath).size + ' bytes)');
 
     // Verify the repacked header before it replaces the real app.asar: every
     // native library that was unpacked before must still be unpacked, and
     // every entry the new header marks unpacked must exist in the on-disk
     // sidecar (the staged sidecar is thrown away below).
-    const nativeExt = new Set(['.node', '.so', '.dylib', '.dll', '.wasm']);
     function collectUnpacked(node, prefix, out) {
         if (!node.files) return out;
         for (const [name, entry] of Object.entries(node.files)) {
@@ -1114,26 +996,11 @@ const unpackPattern = '{*.node,*.so,*.dylib,*.dll,*.wasm}';
         }
         return out;
     }
-    const beforeUnpacked = new Set(unpackedFiles);
     const afterUnpacked = collectUnpacked(asar.getRawHeader(outPath).header, '', new Set());
 
-    const lostNative = [...beforeUnpacked].filter(
-        rel => nativeExt.has(path.extname(rel).toLowerCase()) && !afterUnpacked.has(rel)
-    );
-    if (lostNative.length) {
-        throw new Error(
-            'repack would pack ' + lostNative.length + ' native file(s) into the asar, e.g. ' +
-            lostNative.slice(0, 5).join(', ')
-        );
-    }
-
-    // Everything else that moves from the sidecar into the archive is harmless
-    // (JS/JSON is readable through the asar shim either way) but it is churn,
-    // so surface it instead of hiding it.
-    const repacked = [...beforeUnpacked].filter(rel => !afterUnpacked.has(rel));
-    if (repacked.length) {
-        log('note: ' + repacked.length + ' previously unpacked file(s) are now packed into app.asar, e.g. ' +
-            repacked.slice(0, 3).join(', '));
+    const lost = [...beforeUnpacked].filter(rel => !afterUnpacked.has(rel));
+    if (lost.length) {
+        throw new Error('repack lost unpacked entries: ' + lost.slice(0, 5).join(', '));
     }
 
     // Anything the new header unpacks must physically exist in the sidecar we
