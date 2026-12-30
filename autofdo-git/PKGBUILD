@@ -7,20 +7,19 @@ _fragment="${FRAGMENT:-#branch=master}"
 
 _pkgname=autofdo
 pkgname=$_pkgname-git
-pkgver=0.1.r202.gd2313ec
+pkgver=0.1.r280.gf95d1a1
 pkgrel=1
 pkgdesc="a tool to convert perf.data profile to AutoFDO profile that can be used by GCC and LLVM"
 arch=('x86_64')
 url="https://github.com/google/autofdo"
 license=('Apache')
-depends=('google-glog' 'protobuf') # common dependencies
+depends=('abseil-cpp' 'google-glog' 'protobuf')
 depends+=('libelf' 'openssl' 'zlib' 'zstd')
-makedepends=('clang' 'cmake' 'git' 'llvm' 'ninja' 'python')
+makedepends=('cmake' 'git' 'ninja' 'python')
 optdepends=('llvm: for LLVM support')
 provides=("${_pkgname}=${pkgver%.r*}")
 conflicts=("${_pkgname}")
 source=("${_pkgname}::git+${url}${_fragment}"
-        "abseil-cpp::git+https://github.com/abseil/abseil-cpp"
         "perf_data_converter::git+https://github.com/google/perf_data_converter"
         "glog::git+https://github.com/google/glog"
         "googletest::git+https://github.com/google/googletest"
@@ -28,15 +27,27 @@ source=("${_pkgname}::git+${url}${_fragment}"
 md5sums=('SKIP'
          'SKIP'
          'SKIP'
-         'SKIP'
          'SKIP')
 
 prepare() {
-  git -C "$srcdir/autofdo" config submodule.third_party/abseil.url "$srcdir/abseil-cpp"
-  git -C "$srcdir/autofdo" config submodule.third_party/perf_data_converter.url "$srcdir/perf_data_converter"
-  git -C "$srcdir/autofdo" config submodule.third_party/glog.url "$srcdir/glog"
-  git -C "$srcdir/autofdo" config submodule.third_party/googletest.url "$srcdir/googletest"
-  git -C "$srcdir/autofdo" -c protocol.file.allow=always submodule update --init --progress --recursive
+  cd "$srcdir/autofdo"
+  local mod
+  for mod in perf_data_converter glog googletest; do
+    git config "submodule.third_party/$mod.url" "$srcdir/$mod"
+  done
+  git -c protocol.file.allow=always submodule update --init --recursive -- \
+    third_party/{perf_data_converter,glog,googletest}
+  git submodule update --init --depth=1 -- third_party/llvm-project
+
+  # Arch 的 protobuf CMake 設定匯入配套的 absl::*。原始碼有寫死的
+  # third_party/abseil/absl/... 引用，標頭也必須來自同一套 Abseil。
+  mkdir -p third_party/abseil
+  ln -sfn /usr/include/absl third_party/abseil/absl
+  sed -i -e 's/find_package(Protobuf REQUIRED)/find_package(Protobuf CONFIG REQUIRED)/' \
+         -e '/add_subdirectory(third_party\/abseil)/d' \
+         -e 's@COMMAND rm -f ${absl_BINARY_DIR}/CTestTestfile.cmake)@)@' \
+         -e 's@add_subdirectory(third_party/llvm-project/llvm)@add_subdirectory(third_party/llvm-project/llvm EXCLUDE_FROM_ALL)@' \
+         CMakeLists.txt
 }
 
 pkgver() {
@@ -48,42 +59,28 @@ build() {
   # 六最 CFLAGS 內聯（CI 容器無本機 profile.d）
   export CFLAGS="${CFLAGS:-} -march=znver3 -mtune=znver3 -O3 -pipe -fno-plt"
   export CXXFLAGS="${CFLAGS}"
-# Note: "-DCMAKE_INSTALL_PREFIX=." must be used, because there is a bug in the basil cmakelist. (check: README.rst)
-# Build LLVM variant
-	# protobuf 36 的 FindProtobuf 模組只給 imported target，autofdo 的舊
-	# CMakeLists 直接讀 Protobuf_LIBRARIES → 明確餵三個變數，別讓它找不到。
-	local -a _cmake_args=(
-		# CMake 4 拒絕第三方 glog 舊 cmake_policy(<3.5)，只放寬政策版本，不改功能
-		-DCMAKE_POLICY_VERSION_MINIMUM=3.5
-		# 內嵌的 llvm-project 要求明確指定 CMAKE_BUILD_TYPE
-		-DCMAKE_BUILD_TYPE=Release
-		# 上游預設強制 -static 且只找 .a，Arch 的 zlib 等依賴提供共享庫。
-		# 專案內部函式庫仍靜態併入，避免安裝後依賴建置目錄。
-		-DBUILD_SHARED=ON
-		-DBUILD_SHARED_LIBS=OFF
-		-DProtobuf_LIBRARIES=/usr/lib/libprotobuf.so
-		-DProtobuf_INCLUDE_DIRS=/usr/include
-		-DProtobuf_PROTOC_EXECUTABLE=/usr/bin/protoc
-	)
-	cmake -G Ninja -S "$srcdir/${_pkgname}" -B build_with_llvm \
-		-DCMAKE_INSTALL_PREFIX=. \
-		-DENABLE_TOOL=LLVM \
-		-DLLVM_PARALLEL_LINK_JOBS=1 \
-		-DCMAKE_C_COMPILER=clang \
-		-DCMAKE_CXX_COMPILER=clang++ \
-		"${_cmake_args[@]}"
-	ninja -C build_with_llvm
-# Build GCC variant
-	cmake -G Ninja -S "$srcdir/${_pkgname}" -B build_without_llvm \
-		-DCMAKE_INSTALL_PREFIX=. \
-		-DENABLE_TOOL=GCOV \
-		"${_cmake_args[@]}"
-	ninja -C build_without_llvm
+  # 兩種輸出均用 GCC，沿用 CI 的兩階段 .gcda 與 LTO 旗標。
+  local -a _cmake_args=(
+    -G Ninja -S "$srcdir/$_pkgname"
+    -DCMAKE_INSTALL_PREFIX=.
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_C_COMPILER=gcc
+    -DCMAKE_CXX_COMPILER=g++
+    -DBUILD_SHARED=ON
+    -DBUILD_SHARED_LIBS=OFF
+  )
+  cmake "${_cmake_args[@]}" -B build_without_llvm -DENABLE_TOOL=GCOV
+  ninja -C build_without_llvm
+  # 只編譯工具和測試需要的 LLVM 目標，保留上游指定的 LLVM commit。
+  cmake "${_cmake_args[@]}" -B build_with_llvm -DENABLE_TOOL=LLVM \
+    -DLLVM_ENABLE_PROJECTS= -DLLVM_PARALLEL_LINK_JOBS=1
+  ninja -C build_with_llvm
 }
 
 check() {
-	ninja -C build_with_llvm test
-	ninja -C build_without_llvm test
+  ctest --test-dir build_without_llvm --output-on-failure --no-tests=error
+  ctest --test-dir build_with_llvm --output-on-failure --no-tests=error
 }
 
 package() {

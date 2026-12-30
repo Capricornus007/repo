@@ -9,6 +9,8 @@ url="https://www.gnu.org/software/gawk/"
 license=('GPL-3.0-or-later')
 depends=('sh' 'glibc' 'mpfr')
 makedepends=('git')
+# NEED_LOCALE_EN 測試指定 en_US.UTF-8，使用與容器 glibc 配套的語系。
+checkdepends=('glibc-locales')
 provides=('awk' "gawk=$pkgver")
 conflicts=('gawk')
 source=("gawk::git+https://git.savannah.gnu.org/git/gawk.git#branch=master")
@@ -35,14 +37,7 @@ build() {
 
 check() {
   cd gawk
-  # 上游的 NEED_LOCALE_EN 測試會自行指定 en_US.UTF-8。
-  # 在精簡容器內只為本次測試產生語系，不改動系統的 locale archive。
-  if [[ $(LC_ALL=en_US.UTF-8 locale charmap 2>/dev/null) != UTF-8 ]]; then
-    local -x LOCPATH="$srcdir/test-locales"
-    mkdir -p "$LOCPATH"
-    localedef --no-archive -i en_US -f UTF-8 "$LOCPATH/en_US.utf8"
-    [[ $(LC_ALL=en_US.UTF-8 locale charmap) == UTF-8 ]] || return 1
-  fi
+  [[ $(LC_ALL=en_US.UTF-8 locale charmap) == UTF-8 ]] || return 1
   make check
 }
 
