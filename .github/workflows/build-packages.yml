@@ -1882,6 +1882,31 @@ jobs:
           grep -q 'nvme-discoverd=disabled\|makedepends+=(wget)' pkg_dir/PKGBUILD
           bash -n pkg_dir/PKGBUILD
           echo "batch3 patch: ${{ matrix.repo_name }} ok"
+      - name: gstreamer-git 預抓 mpeghdec-git 並驗 DB sha256（獨立 step）
+        if: matrix.repo_name == 'gstreamer-git'
+        run: |
+          set -euo pipefail
+          # GitHub Release CDN 對同名 asset 在不同 edge 可能給出舊快取（zstd 完整但
+          # sha256 不符 DB → pacman 判 corrupt，run #341/#342 連兩輪 gstreamer-git 卡死）。
+          # 先從 current-repo 的 DB 取最新 FILENAME/SHA256SUM，用 cache-busting query
+          # 預抓進 pacman cache 並校驗；pacman 之後直接用已驗證的快取，不再重下。
+          _db=$(mktemp)
+          curl -fsSL -o "$_db" "https://github.com/${{ github.repository }}/releases/download/current-repo/junlin03-aur.db"
+          _desc=$(tar -xzOf "$_db" "$(tar -tzf "$_db" | grep '^mpeghdec-git-.*/desc$' | head -1)")
+          _fname=$(printf '%s\n' "$_desc" | awk '/^%FILENAME%$/{getline;print;exit}')
+          _sha=$(printf '%s\n' "$_desc" | awk '/^%SHA256SUM%$/{getline;print;exit}')
+          [ -n "$_fname" ] && [ -n "$_sha" ] || { echo "::error::DB 查不到 mpeghdec-git"; exit 1; }
+          _dst="/var/cache/pacman/pkg/$_fname"
+          _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)"
+          for i in 1 2 3 4 5 6; do
+            curl -fsSL --connect-timeout 30 --max-time 300 -o "$_dst" "$_url" || { rm -f "$_dst"; _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)$i"; continue; }
+            if [ "$(sha256sum "$_dst" | awk '{print $1}')" = "$_sha" ]; then
+              echo "gstreamer-git: 預抓 $_fname 校驗通過"; exit 0
+            fi
+            rm -f "$_dst"
+            _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)$i"
+          done
+          echo "::error::mpeghdec-git 預抓六次都與 DB sha256 不符"; exit 1
 
       - name: i3lock-color-git 的 fancy×color 合一（獨立 step——大 step 已貼著 21000 表達式上限）
         if: matrix.repo_name == 'i3lock-color-git'
