@@ -76,7 +76,9 @@ build() {
     --disable-werror
   # PGO：libc.so 含被插樁物件；elf/Makefile 的 -fno-profile-arcs 會抑制 gcc
   # 自動加 -lgcov，故在物件之後（Makerules build-shlib-objlist）顯式鏈接 libgcov。
-  echo 'LDLIBS-c.so += -lgcov' >> configparms
+  # 注意：LDLIBS-c.so 不在 configure 對 configparms 的變數白名單內（run 52755978850
+  # 實證寫 configparms 被靜默丟棄），必須 configure 之後直接寫進生成的 config.make。
+  echo 'LDLIBS-c.so += -lgcov' >> "$srcdir/glibc-build/config.make"
   make -O
   sed -i '/build-programs=/s#no#yes#' configparms
   echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2' >> configparms
