@@ -23,7 +23,7 @@ pkgver() {
 }
 
 build() {
-  meson setup build "$_gitname" --buildtype=release -Ddocs=disabled
+  meson setup build "$_gitname" --prefix=/usr --libdir=lib --buildtype=release -Ddocs=disabled
   ninja -C build
 }
 
