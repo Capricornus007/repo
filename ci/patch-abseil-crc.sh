@@ -14,7 +14,7 @@ s = open(p).read()
 needle = "build() {"
 if needle not in s:
     raise SystemExit("abseil PKGBUILD has no build()")
-line = "  sed -i 's/return {};/return PclmulProduct<0>{};/' src/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc"
+line = "  sed -i 's/return {};/return PclmulProduct<0>{};/' \"$srcdir/abseil-cpp/absl/crc/internal/crc_x86_arm_combined.cc\""
 s = s.replace(needle, needle + "\n" + line, 1)
 open(p, "w").write(s)
 PY

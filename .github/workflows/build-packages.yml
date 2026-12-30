@@ -1518,13 +1518,13 @@ jobs:
               # 上游 meson.build 探測 GTK 3/4 全落空（run #86：
               #   Problem encountered: You have neither GTK 3 nor 4 available.
               # ）。AUR 那份 makedepends 沒列 gtk4（gjs 的 GTK4 支援是硬需求）。
-              printf "\n%s\n" "makedepends+=('gtk4')" >> pkg_dir/PKGBUILD
+              printf "\n%s\n" "makedepends+=('gtk4' 'wabt')" >> pkg_dir/PKGBUILD
               tail -2 pkg_dir/PKGBUILD ;;
             fwupd-git)
               # 上游 meson.build 已刪 plugin_powerd 選項（run #86：
               #   fwupd-git/meson.build:1:0: ERROR: Unknown option: "plugin_powerd".
               # ）。AUR PKGBUILD 還在傳 -Dplugin_powerd=…，刪掉該行。
-              sed -i '/plugin_powerd/d' pkg_dir/PKGBUILD
+              sed -i -E '/plugin_powerd|-[D][[:space:]]*launchd=/d' pkg_dir/PKGBUILD
               grep -q plugin_powerd pkg_dir/PKGBUILD && { echo "::error::fwupd 的 plugin_powerd 選項沒刪乾淨"; exit 1; }
               echo "fwupd: plugin_powerd 選項已移除（上游已刪）" ;;
             nvme-cli-git)
@@ -1617,7 +1617,7 @@ jobs:
             seahorse-git)
               # meson.build:46 硬要求 libadwaita-1（run #88 實測 not found）。
               # 官方 extra 有 libadwaita，補 makedepends。
-              printf "\n%s\n" "makedepends+=('libadwaita')" >> pkg_dir/PKGBUILD
+              printf "\n%s\n" "makedepends+=('libadwaita') depends+=('qrencode')" >> pkg_dir/PKGBUILD
               tail -2 pkg_dir/PKGBUILD ;;
             thunar-git)
               # 2026-11-27（#121 實錘）：此特例原本硬加 makedepends=libxfce4session，
@@ -1840,6 +1840,27 @@ jobs:
           grep -q '^#.*testcontroller' pkg_dir/PKGBUILD \
             || { echo "::error::sdl3-git 的 testcontroller 安裝沒註解掉"; exit 1; }
           echo 'sdl3-git: SDL_TESTS=OFF + testcontroller 安裝已略過（PGO 不變）'
+
+      - name: 調整上游配方的建置依賴與已移除的選項
+        if: contains(fromJSON('["lapack-git","upower-git","sdl_gfx","iptables-git","openrc","zlib-ng-git","gstreamer-git"]'), matrix.repo_name)
+        env:
+          PKG: ${{ matrix.repo_name }}
+        run: |
+          set -eu
+          cd pkg_dir
+          case "$PKG" in
+            lapack-git)    echo 'makedepends+=(libquadmath)' >> PKGBUILD ;;
+            upower-git)    echo 'depends+=(polkit)' >> PKGBUILD ;;
+            sdl_gfx)       echo 'makedepends+=(sndio)' >> PKGBUILD ;;
+            gstreamer-git) echo 'makedepends+=(mpeghdec-git)' >> PKGBUILD ;;
+            iptables-git)  sed -i 's|rm "include/linux/types.h"|rm -f "include/linux/types.h"|' PKGBUILD ;;
+            openrc)        sed -i '/-Dpkg_prefix=/d' PKGBUILD ;;
+            zlib-ng-git)
+              # RC 標籤本身含有連字號。先從右側解析距離和雜湊，再清理標籤。
+              sed -i '/git describe --long --tags/c\    git describe --long --tags | sed -E '\''s/^v//;s/-([0-9]+)-g([0-9a-f]+)$/.r\\1.g\\2/;s/-/./g'\''' PKGBUILD
+              ;;
+          esac
+          bash -n PKGBUILD
 
       - name: 检测 ffmpeg-full-git 上游版本
         if: matrix.repo_name == 'ffmpeg-full-git'
@@ -2871,11 +2892,8 @@ jobs:
                 spirv-llvm-translator-git) _extra_gate_deps="spirv-tools-git spirv-headers-git" ;;
                 mesa-tkg-git)              _extra_gate_deps="spirv-llvm-translator-git" ;;
                 links-git|fstrm-git|libverto-git) _extra_gate_deps="libevent-git" ;;
-                # protobuf-c-git 必須列進門檻：unbound 的 makedepends 已從正式版
-                # protobuf-c 換成它，沒等它進 feed 就建會拿到舊 plugin 而失敗。
-                # protoc-gen-c 插件檢查會呼叫 protoc（由 protobuf-git 提供），少了它
-                # configure 會報 "protoc-gen-c plugin is not working properly"。
-                unbound-git)               _extra_gate_deps="libevent-git fstrm-git protobuf-c-git protobuf-git" ;;
+                # protoc 與外掛由原始碼一起建置，執行時只用 protobuf-c 的 C 函式庫。
+                unbound-git)               _extra_gate_deps="libevent-git fstrm-git protobuf-c-git" ;;
                 # syslog-ng-openrc 是 in-tree 純腳本包，depends 的 syslog-ng-git 本倉自建、
                 # openrc 已補進矩陣（AUR 0.64.1，産品無任何 systemd 檔案）。兩顆沒進
                 # junlin03-aur 之前 makepkg -s 會直接 `target not found` 判紅，
@@ -4457,6 +4475,11 @@ jobs:
           echo "工作目錄: $(pwd)  PKGBUILD mtime=$(stat -c %y PKGBUILD 2>/dev/null)"
           echo "::endgroup::"
           flags="-s --noconfirm -f"
+          # 這三個 in-tree 套件的測試不依賴 GPU，排程與單包驗證都必須執行。
+          case "${{ matrix.repo_name }}" in
+            gawk-git|autofdo-git|unbound-git) require_checks=true ;;
+            *) require_checks=false ;;
+          esac
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
             # CachyOS 的 config / 补丁是 CI 现抓的，校验和对不上，跳过完整性检查
             flags="$flags --skipinteg"
@@ -4465,7 +4488,7 @@ jobs:
             # Element 官方 HTTPS 仓库，跳过校验和不损失信任（用户指示：
             # sums 能跳过就跳过）
             flags="$flags --skipchecksums"
-          elif [ "${{ matrix.kind }}" = 'aur' ]; then
+          elif [ "${{ matrix.kind }}" = 'aur' ] && [ "$require_checks" = false ]; then
             # AUR 的輔助檔 sha256 是維護者手寫、會過時：pi-coding-agent-git 的
             # pi-wrapper 聲明 3667009d…，AUR 倉裡實際檔案是 13a511a7…（實測
             # 2026-09-24 run #225 job 107254085839「One or more files did not pass
@@ -4483,7 +4506,7 @@ jobs:
           # 容器沒有 GPU 時，check() 裡的 GL/VA 測試必紅（實測 gstreamer-git 紅在
           # `gst_gl_upload ... tests failed: 1`，把整棵 gst 全家卡住在 10-23 00:38 那版）。
           # 這是建置環境的capability問題、不是產品缺陷 ⇒ 無 /dev/dri 就跳過 check()。
-          if [ ! -d /dev/dri ]; then flags="$flags --nocheck"; echo ">> 容器無 /dev/dri → 跳過 check()"; fi
+          if [ ! -d /dev/dri ] && [ "$require_checks" = false ]; then flags="$flags --nocheck"; echo ">> 容器無 /dev/dri → 跳過 check()"; fi
           echo "makepkg $flags"
           # 抓两类「可恢复故障」各退避重试（最多 3 次）；其余（真编译错）立即失败：
           #  (a) 自有源截断→坏包进 pacman 缓存，报 "is corrupted" → 删缓存重装
