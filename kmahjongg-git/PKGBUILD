@@ -43,8 +43,11 @@ pkgver() {
 build() {
   export CFLAGS="${CFLAGS:-} -march=znver3 -mtune=znver3 -O3 -pipe -fno-plt"
   export CXXFLAGS="${CFLAGS}"
-  # 目前 KDEGames6 公開標頭仍使用 Qt 的 QPair 別名。
-  printf '\ntarget_compile_options(kmahjongg PRIVATE -UQT_NO_QPAIR -include QPair)\n' >> kmahjongg/src/CMakeLists.txt
+  # 2026-12-30：qt6-base-git 6.14 dev 的 qpair.h 已移除 QPair 型別，
+  # 但 Arch libkdegames 26.12 的 KDEGames6 公開標頭仍用 QPair<QByteArray, QString>。
+  # 注入與 Qt 5/6 等同的 std::pair 別名，讓 kmahjongg 的 std::make_pair 相容。
+  printf '#include <utility>\ntemplate <class T1, class T2> using QPair = std::pair<T1, T2>;\n' > kmahjongg/src/qpair_compat.h
+  printf '\ntarget_compile_options(kmahjongg PRIVATE -include %s/kmahjongg/src/qpair_compat.h)\n' "$srcdir" >> kmahjongg/src/CMakeLists.txt
   cmake -B build -S kmahjongg \
     -DBUILD_TESTING=OFF
   cmake --build build
