@@ -79,6 +79,7 @@ build() {
   # 注意：LDLIBS-c.so 不在 configure 對 configparms 的變數白名單內（run 52755978850
   # 實證寫 configparms 被靜默丟棄），必須 configure 之後直接寫進生成的 config.make。
   echo 'LDLIBS-c.so += -lgcov' >> "$srcdir/glibc-build/config.make"
+  echo "::notice::config.make LDLIBS-c.so 行: $(grep -n 'LDLIBS-c.so' "$srcdir/glibc-build/config.make" || echo '不存在')"
   make -O
   sed -i '/build-programs=/s#no#yes#' configparms
   echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2' >> configparms
