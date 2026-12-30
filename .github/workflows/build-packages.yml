@@ -1890,8 +1890,13 @@ jobs:
           # sha256 不符 DB → pacman 判 corrupt，run #341/#342 連兩輪 gstreamer-git 卡死）。
           # 先從 current-repo 的 DB 取最新 FILENAME/SHA256SUM，用 cache-busting query
           # 預抓進 pacman cache 並校驗；pacman 之後直接用已驗證的快取，不再重下。
-          _db=$(mktemp)
-          curl -fsSL -o "$_db" "https://github.com/${{ github.repository }}/releases/download/current-repo/junlin03-aur.db"
+          # 直接用容器已同步的 /var/lib/pacman/sync/junlin03-aur.db（pacman 校驗所依據的那份）
+          _db=/var/lib/pacman/sync/junlin03-aur.db
+          if [ ! -s "$_db" ]; then
+            _db=$(mktemp)
+            curl -fsSL -o "$_db" "https://github.com/${{ github.repository }}/releases/download/current-repo/junlin03-aur.db"
+          fi
+          echo "gstreamer-git: DB 來源 $_db"
           _desc=$(tar -xzOf "$_db" "$(tar -tzf "$_db" | grep '^mpeghdec-git-.*/desc$' | head -1)")
           _fname=$(printf '%s\n' "$_desc" | awk '/^%FILENAME%$/{getline;print;exit}')
           _sha=$(printf '%s\n' "$_desc" | awk '/^%SHA256SUM%$/{getline;print;exit}')
@@ -1901,7 +1906,7 @@ jobs:
           for i in 1 2 3 4 5 6; do
             curl -fsSL --connect-timeout 30 --max-time 300 -o "$_dst" "$_url" || { rm -f "$_dst"; _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)$i"; continue; }
             if [ "$(sha256sum "$_dst" | awk '{print $1}')" = "$_sha" ]; then
-              echo "gstreamer-git: 預抓 $_fname 校驗通過"; exit 0
+              echo "gstreamer-git: 預抓 $_fname 校驗通過（DB sha=$_sha）"; exit 0
             fi
             rm -f "$_dst"
             _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)$i"
