@@ -69,7 +69,9 @@ check() {
   # 2026-12-30（#341 實錘）：PGO 插樁的測試二進位較慢，5 個測試在預設 30 秒被 SIGTERM
   # （multithread/range/auth/connection/proxy-test TIMEOUT，Fail 0）。放寬超時倍率重跑，
   # 不跳測試、不關測試。
-  PYTHONUNBUFFERED=1 meson test -C build --print-errorlogs --timeout-multiplier=5
+  # 失敗時印完整 testlog（5 個 server 測試在容器 PGO 插樁下 150s TIMEOUT，需看卡在哪個 subtest）
+  PYTHONUNBUFFERED=1 meson test -C build --print-errorlogs --timeout-multiplier=5 \
+    || { cat build/meson-logs/testlog.txt; return 1; }
 }
 
 package_libsoup3() {
