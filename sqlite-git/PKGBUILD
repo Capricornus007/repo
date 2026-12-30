@@ -19,8 +19,10 @@ sha256sums=('SKIP')
 
 pkgver() {
   cd sqlite
-  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
-  [ -n "$_v" ] || _v=3.54.1
+  # 上游有 major-release 等非版本標籤，VERSION 才是該 commit 的版號。
+  local _v
+  _v=$(<VERSION)
+  [[ $_v =~ ^[0-9]+(\.[0-9]+)+$ ]] || return 1
   printf '%s.r%s.g%s' "$_v" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 

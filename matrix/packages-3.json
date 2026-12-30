@@ -772,18 +772,6 @@
   "kind": "aur"
  },
  {
-  "key": "thunar-archive-plugin-git",
-  "repo_name": "thunar-archive-plugin-git",
-  "variant": "none",
-  "kind": "aur"
- },
- {
-  "key": "thunar-media-tags-plugin-git",
-  "repo_name": "thunar-media-tags-plugin-git",
-  "variant": "none",
-  "kind": "aur"
- },
- {
   "key": "tldr-git",
   "repo_name": "tldr-git",
   "variant": "none",

@@ -8,8 +8,8 @@ pkgdesc='thunar-media-tags-plugin from XFCE git master (六最 znver3 LTO)'
 arch=(x86_64)
 url='https://gitlab.xfce.org/thunar-plugins/thunar-media-tags-plugin'
 license=(GPL-2.0-or-later)
-depends=(thunar-git glib2 gtk3)
-makedepends=(git autoconf automake intltool gtk-doc xfce4-dev-tools)
+depends=(thunar-git glib2 gtk3 libxfce4util-git taglib)
+makedepends=(git meson xfce4-dev-tools-git glib2-devel)
 source=("${_pkgname}::git+https://gitlab.xfce.org/thunar-plugins/thunar-media-tags-plugin.git#branch=master")
 sha256sums=(SKIP)
 
@@ -20,12 +20,10 @@ pkgver() {
 }
 
 build() {
-  cd "$srcdir/$_pkgname"
-  ./autogen.sh --prefix=/usr --disable-static --libexecdir=/usr/lib/xfce4/thunar-plugins
-  make
+  arch-meson "$_pkgname" build --libexecdir=/usr/lib/xfce4/thunar-plugins
+  meson compile -C build
 }
 
 package() {
-  cd "$srcdir/$_pkgname"
-  make DESTDIR="$pkgdir" install
+  meson install -C build --destdir "$pkgdir"
 }

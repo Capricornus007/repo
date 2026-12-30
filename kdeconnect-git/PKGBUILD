@@ -13,7 +13,8 @@ pkgdesc='Adds communication between KDE and your smartphone'
 arch=('x86_64')
 url='https://kdeconnect.kde.org/'
 license=('GPL-2.0-or-later')
-depends=(dbus
+depends=(libei
+         dbus
          gcc-libs
          glibc
          kcmutils

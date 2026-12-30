@@ -500,12 +500,6 @@
     "kind": "aur"
   },
   {
-    "key": "thunar-volman-git",
-    "repo_name": "thunar-volman-git",
-    "variant": "none",
-    "kind": "aur"
-  },
-  {
     "key": "xfburn-git",
     "repo_name": "xfburn-git",
     "variant": "none",

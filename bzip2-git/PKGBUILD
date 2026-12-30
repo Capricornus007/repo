@@ -10,7 +10,7 @@ arch=('x86_64')
 url='https://gitlab.com/bzip2/bzip2'
 license=('BSD-4-Clause')
 depends=('glibc')
-makedepends=('git' 'meson' 'ninja')
+makedepends=('git' 'meson' 'ninja' 'python-pytest')
 provides=("bzip2=$pkgver" 'libbz2.so=1.0')
 conflicts=('bzip2')
 replaces=('bzip2')
@@ -28,7 +28,7 @@ build() {
 }
 
 check() {
-  meson test -C build --print-errorlogs || true
+  meson test -C build --print-errorlogs
 }
 
 package() {

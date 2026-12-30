@@ -22,5 +22,5 @@ add_custom_command(
 file(GLOB generator_sources "${PBC_SRC}/protoc-gen-c/*.cc")
 add_executable(protoc-gen-c ${generator_sources} protobuf-c/protobuf-c.pb.cc)
 target_compile_definitions(protoc-gen-c PRIVATE PACKAGE_STRING="protobuf-c 1.5.2")
-target_include_directories(protoc-gen-c PRIVATE "${PBC_SRC}" "${CMAKE_BINARY_DIR}")
+target_include_directories(protoc-gen-c PRIVATE "${PBC_SRC}" "${PBC_SRC}/protobuf-c" "${CMAKE_BINARY_DIR}")
 target_link_libraries(protoc-gen-c PRIVATE protobuf::libprotoc protobuf::libprotobuf)

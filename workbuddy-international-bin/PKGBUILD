@@ -54,7 +54,7 @@ prepare() {
     mkdir -p "${srcdir}/dmg"
     7z x -o"${srcdir}/dmg" "${srcdir}/${_dmg}" -y >/dev/null 2>&1 || true
     local app_bundle
-    app_bundle="$(find "${srcdir}/dmg" -maxdepth 2 -name '*.app' -type d | head -1)"
+    app_bundle="$(find "${srcdir}/dmg" -maxdepth 2 ! -path '*/__MACOSX/*' -name '*.app' -type d | head -1)"
     [[ -n "${app_bundle}" ]] || { error "7z 解出的 DMG 裡找不到 .app bundle"; return 1; }
 }
 
@@ -69,7 +69,7 @@ build() {
     export WORKBUDDY_INSTALL_DIR="${srcdir}/workbuddy-app"
     export WORKBUDDY_ELECTRON_ZIP="${srcdir}/${_electronzip}"
     local app_bundle
-    app_bundle="$(find "${srcdir}/dmg" -maxdepth 2 -name "*.app" -type d | head -1)"
+    app_bundle="$(find "${srcdir}/dmg" -maxdepth 2 ! -path '*/__MACOSX/*' -name "*.app" -type d | head -1)"
     bash "${startdir}/install.sh" "${app_bundle}"
 }
 
@@ -195,7 +195,7 @@ _verify_package_payload() {
     # that inflated app.asar from 96 MB to 198 MB. Compare against the archive
     # that came out of the DMG: only the injected shim may be added on top.
     local upstream_asar upstream_asar_size asar_size
-    upstream_asar="$(find "${srcdir}/dmg" -maxdepth 6 -path "*Contents/Resources/app.asar" -type f 2>/dev/null | head -1)"
+    upstream_asar="$(find "${srcdir}/dmg" -maxdepth 6 ! -path '*/__MACOSX/*' -path "*Contents/Resources/app.asar" -type f 2>/dev/null | head -1)"
     if [[ -n "${upstream_asar}" ]]; then
         upstream_asar_size=$(stat -c%s "${upstream_asar}")
         asar_size=$(stat -c%s "${asar}")
