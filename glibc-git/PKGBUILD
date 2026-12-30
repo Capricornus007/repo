@@ -67,6 +67,7 @@ build() {
   # 建置的 ld.so 不在 command line → DSO missing。第一階段 libraries 已插樁（有 .gcda），
   # 第二階段程式改不插樁即可（pass2 的 -fprofile-use 照常）。
   echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2 -fno-profile-generate -fno-profile-arcs' >> configparms
+  echo 'LDFLAGS += -fno-profile-generate -fno-profile-arcs' >> configparms
   make -O
   make info
 }
