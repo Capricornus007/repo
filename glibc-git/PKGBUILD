@@ -68,6 +68,15 @@ build() {
     --enable-bind-now --enable-cet --enable-kernel=5.15 --enable-multi-arch \
     --enable-stack-protector=strong --disable-crypt --disable-profile \
     --disable-werror
+  # libc.so（-nostdlib 連結）內含插樁物件，elf/Makefile 的 -fno-profile-generate
+  # 抑制 gcc 自動鏈 libgcov；LDLIBS-c.so 寫 configparms 會被 configure 靜默丟棄
+  # （run 52781882458 實證），必須 configure 之後直接寫進生成的 config.make。
+  echo 'LDLIBS-c.so += -lgcov' >> "$srcdir/glibc-build/config.make"
+  # vfprintf-internal 的 profile-use 冷熱分割會炸彙編（can't resolve .text.unlikely），
+  # 單檔關 partition，其餘 4000+ 檔案全量 PGO。
+  for _suf in .o .os .c; do
+    echo "CFLAGS-vfprintf-internal$_suf += -fno-reorder-blocks-and-partition" >> "$srcdir/glibc-build/config.make"
+  done
   make -O
   sed -i '/build-programs=/s#no#yes#' configparms
   echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2' >> configparms
