@@ -65,8 +65,8 @@ build() {
   # 第二階段直接從環境移除 profile-generate（configparms 的 += 被 makepkg.conf 覆蓋，
   # 實測 run #342 仍 link libgcov → __tls_get_addr DSO missing）。第一階段 libraries
   # 已插樁並產生 .gcda，零 gcda 檢查不受影響。
-  export CFLAGS="${CFLAGS//-fprofile-generate/}" CXXFLAGS="${CXXFLAGS//-fprofile-generate/}" LDFLAGS="${LDFLAGS//-fprofile-generate/}"
-  export CFLAGS="${CFLAGS//-fprofile-arcs/}" LDFLAGS="${LDFLAGS//-fprofile-arcs/}"
+  export CFLAGS="$(printf '%s' "$CFLAGS" | sed -E 's/-fprofile-generate(=[^ ]*)?//g; s/-fprofile-arcs//g')"
+  export LDFLAGS="$(printf '%s' "$LDFLAGS" | sed -E 's/-fprofile-generate(=[^ ]*)?//g; s/-fprofile-arcs//g')"
   # 2026-12-30（#342 實錘）：第二階段 build-programs=yes 編 iconv_prog 等程式時，
   # -fprofile-generate 讓 gcc 自動 link libgcov，libgcov 要 __tls_get_addr 而 glibc
   # 建置的 ld.so 不在 command line → DSO missing。第一階段 libraries 已插樁（有 .gcda），
