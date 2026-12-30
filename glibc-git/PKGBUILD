@@ -77,6 +77,13 @@ build() {
   for _suf in .o .os .c; do
     echo "CFLAGS-vfprintf-internal$_suf += -fno-reorder-blocks-and-partition" >> "$srcdir/glibc-build/config.make"
   done
+  # gcc16 的 libgcov indirect-call profiler 以 __thread 實作 → host 工具（nonlib）
+  # 連結拉進 libgcov 後要 __tls_get_addr，而 x86_64 的定義在 ld.so（--as-needed 被拒）
+  # → iconvconfig/locale 連結炸（run 52790992726 實證）。nonlib/nscd 工具不是 PGO
+  # 目標，整模組免插樁，libgcov 就不會被 driver 自動鏈進工具連結線。
+  for _m in nonlib nscd; do
+    echo "CFLAGS-$_m += -fno-profile-arcs -fno-profile-values -fno-profile-generate" >> "$srcdir/glibc-build/config.make"
+  done
   make -O
   sed -i '/build-programs=/s#no#yes#' configparms
   echo 'CFLAGS += -Wp,-D_FORTIFY_SOURCE=2' >> configparms
