@@ -12,10 +12,10 @@
 # 錯誤頁 → pacman 報 "Exceeded the maximum allowed file size (16384)"。
 # 單一鏡故障就讓 `pacman -Syu` 連續 4 次失敗，整顆 nvidia-beta-dkms 紅掉。
 #
-# 對策：備援鏡从 2 面擴到 7 面，並把國際鏡放在尾端——中國鏡全數不可用時
+# 2026-12-30 使用者拉黑清華（該區連本機都慢），已移除清華與 ustc；
+# 對策：備援鏡 5 面（geo／bfsu／aliyun／nju／kernel，geo 第一）——任何鏡慢時
 # 至少還能從 geo.mirror.pkgbuild.com / mirrors.kernel.org 拉到貨，
-# 不會整鍋端。ustc 降到第 4 順位而不是整支拔掉：規則 42 要求境外站優先
-# 用鏡像，它恢復正常後仍是有效的一份。
+# 不會整鍋端。
 #
 # Artix 基座不動：它用自己的 mirrorlist（unbound world.db 404 實錘）。
 
@@ -38,7 +38,7 @@ if [ "$_kind" = "artix" ] || grep -q '^ID=artix' /etc/os-release 2>/dev/null || 
 		'Server = https://artix-linux.mirrors.prairievoice.ca/$repo/os/$arch' \
 		'Server = https://mirror.sanin.dev/artix-linux/$repo/os/$arch' \
 		> /tmp/artix-mirrors.txt
-	echo "arch-mirrors: kind=artix，寫入 6 顆已實測健康的鏡像（含 [lib32]）"
+echo "arch-mirrors: $(wc -l < "$out") 個國際/中國鏡像已前置（無清華、無 ustc）"
 	cat /tmp/artix-mirrors.txt
 	exit 0
 fi
@@ -46,12 +46,10 @@ fi
 out=/tmp/cn-mirrors.txt
 : > "$out"
 for url in \
-	'https://mirrors.tuna.tsinghua.edu.cn/archlinux/$repo/os/$arch' \
+	'https://geo.mirror.pkgbuild.com/$repo/os/$arch' \
 	'https://mirrors.bfsu.edu.cn/archlinux/$repo/os/$arch' \
 	'https://mirrors.aliyun.com/archlinux/$repo/os/$arch' \
-	'https://mirrors.ustc.edu.cn/archlinux/$repo/os/$arch' \
 	'https://mirror.nju.edu.cn/archlinux/$repo/os/$arch' \
-	'https://geo.mirror.pkgbuild.com/$repo/os/$arch' \
 	'https://mirrors.kernel.org/archlinux/$repo/os/$arch'
 do
 	printf '%s\n' "Server = $url" >> "$out"
@@ -59,4 +57,4 @@ done
 
 cat "$out" /etc/pacman.d/mirrorlist > /tmp/mirrorlist.new
 mv /tmp/mirrorlist.new /etc/pacman.d/mirrorlist
-echo "arch-mirrors: $(wc -l < "$out") 個中國/國際鏡像已前置（ustc 403 時其餘 6 面接棒）"
+echo "arch-mirrors: $(wc -l < "$out") 個國際/中國鏡像已前置（無清華、無 ustc）"

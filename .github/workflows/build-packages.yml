@@ -317,7 +317,6 @@ jobs:
           # 多鏡像＋實測排序（官方 CDN 在 runner 上不可達）：見 docs。
           printf '%s\n' \
             'Server = https://mirrors.bfsu.edu.cn/archlinuxcn/$arch' \
-            'Server = https://mirrors.tuna.tsinghua.edu.cn/archlinuxcn/$arch' \
             'Server = https://mirrors.ustc.edu.cn/archlinuxcn/$arch' \
             'Server = https://repo.archlinuxcn.org/$arch' \
             > /etc/pacman.d/archlinuxcn-mirrorlist
@@ -452,8 +451,8 @@ jobs:
             # "Could not initialize GLX"、exit 134 即此；当时只能在机器上手放一份
             # 无主 libLLVM.so.22.1 硬解）。加 Artix goblins 源，让容器 llvm/clang
             # 与目标机一致；lib32-* 同源，供 _lib32=true 的 lib32 mesa 使用。
-            # 同 474 行那段：這批倉押單一鏡像會踩空，三個一起放（nju → tuna → wheaton）。
-            printf '\n[world-goblins]\nServer = https://mirror.nju.edu.cn/artixlinux/world-goblins/os/$arch\nServer = https://mirrors.tuna.tsinghua.edu.cn/artixlinux/world-goblins/os/$arch\nServer = https://artix.wheaton.edu/repos/world-goblins/os/$arch\n\n[lib32-goblins]\nServer = https://mirror.nju.edu.cn/artixlinux/lib32-goblins/os/$arch\nServer = https://mirrors.tuna.tsinghua.edu.cn/artixlinux/lib32-goblins/os/$arch\nServer = https://artix.wheaton.edu/repos/lib32-goblins/os/$arch\n' >> /etc/pacman.conf
+            # 同 474 行那段：這批倉押單一鏡像會踩空，三個一起放（nju → bfsu → wheaton）。
+            printf '\n[world-goblins]\nServer = https://mirror.nju.edu.cn/artixlinux/world-goblins/os/$arch\nServer = https://mirrors.bfsu.edu.cn/artixlinux/world-goblins/os/$arch\nServer = https://artix.wheaton.edu/repos/world-goblins/os/$arch\n\n[lib32-goblins]\nServer = https://mirror.nju.edu.cn/artixlinux/lib32-goblins/os/$arch\nServer = https://mirrors.bfsu.edu.cn/artixlinux/lib32-goblins/os/$arch\nServer = https://artix.wheaton.edu/repos/lib32-goblins/os/$arch\n' >> /etc/pacman.conf
             # wheaton 是唯一承載 world-goblins/lib32-goblins 的 Artix 鏡像
             # （rit/checkdomain/clarkson 實測 404，不承載 goblins）。它推送新包時
             # 有同步瞬間 db 還沒落地 → 404「failed to synchronize all databases」
@@ -522,7 +521,7 @@ jobs:
               'RemoteFileSigLevel = Never' \
               'XferCommand = /usr/local/bin/pacman-xfer %o %u' > /etc/pacman.conf
             # goblins／gremlins 這批倉**只有部分鏡像承載**，實查（2026-10-27，本機直連）：
-            #   mirror.nju.edu.cn 與 mirrors.tuna.tsinghua.edu.cn 都有 system-goblins
+            #   mirror.nju.edu.cn 與 mirrors.bfsu.edu.cn 都有 system-goblins
             #   （內含 openssl-4.1.0-1 與過渡包 openssl-3-3.5.9-1，正是目標機那組）；
             #   wheaton 文件上只保證 world-goblins／lib32-goblins 有。
             # 只押 wheaton ⇒ system-goblins 拿不到 openssl 4，容器 build 出
@@ -530,7 +529,7 @@ jobs:
             # pacman 的 Server 是**依序嘗試**，所以放三個：快的先、有保底。
             for _r in system-goblins system-gremlins world-goblins world-gremlins \
                       galaxy-goblins galaxy-gremlins lib32-goblins lib32-gremlins; do
-              printf '\n[%s]\nServer = https://mirror.nju.edu.cn/artixlinux/%s/os/$arch\nServer = https://mirrors.tuna.tsinghua.edu.cn/artixlinux/%s/os/$arch\nServer = https://artix.wheaton.edu/repos/%s/os/$arch\n' "$_r" "$_r" "$_r" "$_r" >> /etc/pacman.conf
+              printf '\n[%s]\nServer = https://mirror.nju.edu.cn/artixlinux/%s/os/$arch\nServer = https://mirrors.bfsu.edu.cn/artixlinux/%s/os/$arch\nServer = https://artix.wheaton.edu/repos/%s/os/$arch\n' "$_r" "$_r" "$_r" "$_r" >> /etc/pacman.conf
             done
             # system / world / galaxy / lib32 用 Include 走鏡像清單，與目標機一致
             for _r in system world galaxy lib32; do
@@ -601,7 +600,7 @@ jobs:
               openvpn|tcpdump|pacman-git)
                 _gob=''
                 for _r in system-goblins system-gremlins; do
-                  _gob="${_gob}\n[${_r}]\nSigLevel = Never\nServer = https://mirror.nju.edu.cn/artixlinux/${_r}/os/\$arch\nServer = https://mirrors.tuna.tsinghua.edu.cn/artixlinux/${_r}/os/\$arch\nServer = https://artix.wheaton.edu/repos/${_r}/os/\$arch\n"
+                  _gob="${_gob}\n[${_r}]\nSigLevel = Never\nServer = https://mirror.nju.edu.cn/artixlinux/${_r}/os/\$arch\nServer = https://mirrors.bfsu.edu.cn/artixlinux/${_r}/os/\$arch\nServer = https://artix.wheaton.edu/repos/${_r}/os/\$arch\n"
                 done
                 awk -v blk="$_gob" '/^\[core/ && !d {d=1; printf "%s", blk} {print}' \
                   /etc/pacman.conf > /etc/pacman.conf.gob && mv /etc/pacman.conf.gob /etc/pacman.conf
