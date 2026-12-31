@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [arcs]
+        profile: [arcs-without-malloc-debug]
     container:
       image: archlinux:base-devel
       options: --privileged
@@ -64,17 +64,31 @@ jobs:
             profile="-fprofile-generate=$PWD/profiles -fprofile-update=atomic"
             CFLAGS+=" $profile"
             LDFLAGS+=" $profile"
-            if [[ $PROBE_PROFILE == arcs ]]; then
+            if [[ $PROBE_PROFILE == arcs* ]]; then
               CFLAGS+=' -fno-profile-values'
             fi
           fi
           export MAKEFLAGS="-j$(nproc)"
           prepare
+          if [[ $PROBE_PROFILE == arcs-without-malloc-debug ]]; then
+            cat >> "$srcdir/glibc/malloc/Makefile" <<'MAKE'
+          # Isolate gcov finalization in the preloaded malloc debugging DSO.
+          $(foreach routine,$(libc_malloc_debug-routines),$(eval CFLAGS-$(routine).os += -fno-profile-generate -fno-profile-arcs))
+          LDFLAGS-c_malloc_debug.so += -fno-profile-generate -fno-profile-arcs
+          MAKE
+          fi
           if ! build > build.log 2>&1; then
             tail -n 45 build.log
             exit 1
           fi
           cd "$srcdir/glibc-build"
+          if [[ $PROBE_PROFILE == arcs-without-malloc-debug ]]; then
+            test -f malloc/libc_malloc_debug.so
+            if nm -a malloc/libc_malloc_debug.so | grep '__gcov_'; then
+              echo 'Unexpected gcov runtime in libc_malloc_debug.so' >&2
+              exit 1
+            fi
+          fi
           sed -i '/FORTIFY/d' configparms
           make -C "$srcdir/glibc" objdir="$PWD" "$PWD/testroot.pristine/install.stamp" > testroot.log 2>&1 || tail -n 18 testroot.log
           debug_test() {
