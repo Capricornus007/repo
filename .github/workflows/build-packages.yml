@@ -2265,6 +2265,7 @@ jobs:
           PKG: ${{ matrix.repo_name }}
           VARIANT: ${{ matrix.variant }}
           KIND: ${{ matrix.kind }}
+          IN_TREE: ${{ matrix.in_tree }}
           # mesa-tkg：4 = stable llvm（產生 llvm-libs>=8.0.0 無上限依賴，解 llvm23 卡點）
           MESA_WHICH_LLVM: "4"
           GH_REPO: ${{ github.repository }}
@@ -2437,47 +2438,27 @@ jobs:
               [ -n "$TARGET_PKGVER" ] || skip "拿不到 latest_stable 版本号"
               ;;
 
-            nvidia-utils-beta|nvidia-beta-dkms)
-              # NVIDIA -beta 四顆（用戶 2026-10-11 點名，#170）。版號權威來源只有 AUR：
-              # Artix world／lib32 與 Arch extra／testing 都只有 stable 那條，查
-              # nvidia-beta* 全查無 → 不能拿 Arch 打包倉當地雷版來源（實測 API 404）。
-              #
-              # ⚠️ AUR RPC 的 .Version 是**含 pkgrel 的整串**（實測 615.78.08-1），必須
-              # 拆成兩段再賦值：pkgver 進 TARGET_PKGVER、pkgrel 進 TARGET_PKGREL
-              # （與上面 linux-cachyos-cjktty「tag 尾號即 pkgrel」同一手法）。把 `-1`
-              # 整串塞進 TARGET_PKGVER 會拼出
-              # `nvidia-utils-beta-615.78.08-1-1-x86_64.pkg.tar.zst` 這種資產名，
-              # 下方「已在 release 裡」永不命中 → 每天白下 530MB＋409MB 重編一次。
-              # 拆完兩段都要驗形，驗不過就 skip，別拿髒字串去拼資產名。
-              _nvaur=$(curl -sfL --connect-timeout 20 --retry 3 --retry-delay 10 \
-                        "https://aur.archlinux.org/rpc/?v=5&type=info&arg[]=$PKG" 2>/dev/null || true)
+            nvidia-utils-beta|nvidia-beta-dkms|lib32-nvidia-utils-beta)
+              # 版號、來源及校驗值必須來自同一份配方。
+              TARGET_PKGVER="$CUR_PKGVER"
+              _nvaur=$(curl -sfL --connect-timeout 20 --retry 3 \
+                        "https://aur.archlinux.org/rpc/?v=5&type=info&arg[]=$PKG" || true)
               _nvver=$(printf '%s' "$_nvaur" | jq -r '.results[0].Version // empty')
-              case "$_nvver" in
-                *[0-9]*-[0-9]*) ;;
-                *) skip "拿不到 $PKG 的 AUR 版本（raw=$_nvver）" ;;
-              esac
-              TARGET_PKGVER="${_nvver%-*}"
-              TARGET_PKGREL="${_nvver##*-}"
-              case "$TARGET_PKGVER" in
-                ""|*[!0-9A-Za-z._+-]*) skip "$PKG 的 AUR pkgver 拆出不合法（=$TARGET_PKGVER，原串 $_nvver）" ;;
-              esac
-              case "$TARGET_PKGREL" in
-                ""|*[!0-9.]*) skip "$PKG 的 AUR pkgrel 拆出不合法（=$TARGET_PKGREL，原串 $_nvver）" ;;
-              esac
-              echo "AUR 目標版本: $TARGET_PKGVER-$TARGET_PKGREL（剛 clone 的 PKGBUILD 現為 $CUR_PKGVER-$CUR_PKGREL）"
-              # 這兩顆 PKGBUILD 都沒有 pkgver()（版號寫死），所以下方「pkgver() 會把
-              # pkgrel 重置為 1」那段對它們不生效 → 從 AUR 拆來的 pkgrel 會原樣帶進
-              # 資產名比對，AUR 只抬 pkgrel 時我們也照樣重建。
-              #
-              # 依賴就緒門檻：nvidia-beta-dkms 的 depends 有 `nvidia-utils-beta=${pkgver}`
-              # （**等號硬釘**）。那顆是同矩陣另一個 job 的產物、不在任何官方倉，冷啟動
-              # 或 utils 那輪失敗時 makepkg -s 會 `target not found` 直接判紅。本倉既有的
-              # 「-git 依賴門檻」只 grep `-git$`（plan 步通用分支），抓不到這條名字沒有
-              # -git 後綴的兄弟包 → 在這裡點名補上，讓它跟 KDE／Wayland 家族一樣
-              # 「本輪跳過等下輪」，靠排程按依賴 DAG 逐層收斂。
-              if [ "$PKG" = nvidia-beta-dkms ]; then
-                pacman -Si -- nvidia-utils-beta >/dev/null 2>&1 \
-                  || skip "nvidia-utils-beta 尚未發布到 junlin03-aur（本包 depends 硬釘它），本轮跳过等下轮"
+              if [ -n "$_nvver" ] && [ "$_nvver" != "$CUR_PKGVER-$CUR_PKGREL" ]; then
+                if [ "$IN_TREE" = true ]; then
+                  echo "::warning::$PKG 上游為 $_nvver，請同步 in-tree 配方與來源校驗值"
+                else
+                  skip "$PKG 的 AUR 配方已換版，下一輪重新抓取"
+                fi
+              fi
+              # DKMS／32 位元使用者空間需要先發布同版的 64 位元工具。
+              if [ "$PKG" != nvidia-utils-beta ]; then
+                _utils_version=$(LC_ALL=C pacman -Si junlin03-aur/nvidia-utils-beta 2>/dev/null \
+                  | awk '$1 == "Version" && $2 == ":" {print $3; exit}')
+                case "$_utils_version" in
+                  "$TARGET_PKGVER"-*) ;;
+                  *) skip "等待 nvidia-utils-beta ${TARGET_PKGVER} 發布（目前：${_utils_version:-無}）" ;;
+                esac
               fi
               ;;
 
@@ -3449,6 +3430,15 @@ jobs:
               exit 0
             fi
           fi
+          case "$PKG" in
+            nvidia-utils-beta|nvidia-beta-dkms|lib32-nvidia-utils-beta|nvidia-utils-openrc|snd-pcsp-dkms)
+              _published=$(LC_ALL=C pacman -Si "junlin03-aur/$PKG" 2>/dev/null \
+                | awk '$1 == "Version" && $2 == ":" {print $3; exit}')
+              if [ "$REBUILD" != true ] && [ "$_published" = "$TARGET_PKGVER-$TARGET_PKGREL" ]; then
+                skip "$PKG $_published 已在 junlin03-aur"
+              fi
+              ;;
+          esac
           if [ "$REBUILD" != true ] && printf '%s\n' "$assets" | grep -q "^${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL}-"; then
             skip "${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL} 已在 release 里"
           fi
