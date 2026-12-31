@@ -305,7 +305,8 @@
   "key": "modemmanager-qt-git",
   "repo_name": "modemmanager-qt-git",
   "variant": "none",
-  "kind": "aur"
+  "kind": "aur",
+  "in_tree": true
  },
  {
   "key": "mpfr-git",
