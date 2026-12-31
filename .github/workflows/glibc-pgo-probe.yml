@@ -1,0 +1,86 @@
+name: Probe glibc PGO test failures
+on:
+  push:
+    branches: [codex/glibc-pgo-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Set up the same builder and inspect namespace access
+        run: |
+          set -euo pipefail
+          pacman -Syu --noconfirm --needed gcc gdb git gd perl python texinfo linux-api-headers strace
+          useradd -m -s /bin/bash builder
+          uname -m
+          gcc --version | sed -n '1p'
+          for setting in kernel.apparmor_restrict_unprivileged_userns kernel.unprivileged_userns_clone user.max_user_namespaces; do
+            sysctl "$setting" || true
+          done
+          cat /proc/self/attr/current
+          unshare --user --map-root-user --mount --propagation private true || true
+          su builder -c 'unshare --user --map-root-user --mount --propagation private true' || true
+          su builder -c 'strace -e trace=unshare,mount unshare --user --mount --propagation private true' || true
+          mkdir -p /tmp/glibc-probe/src /tmp/glibc-probe/profiles
+          chown -R builder:builder /tmp/glibc-probe
+      - name: Run the failing tests and collect backtraces on x86_64
+        env:
+          PROBE_REV: ${{ github.sha }}
+          PROBE_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd /tmp/glibc-probe
+          base="https://raw.githubusercontent.com/$PROBE_REPOSITORY/$PROBE_REV"
+          curl -fSsL --retry 3 "$base/glibc-git/PKGBUILD" -o PKGBUILD
+          curl -fSsL --retry 3 "$base/ci/makepkg-flags.conf" -o flags.conf
+          cat > probe.sh <<'BASH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          export srcdir="$PWD/src"
+          git init -q "$srcdir/glibc"
+          git -C "$srcdir/glibc" fetch --depth 1 https://sourceware.org/git/glibc.git f63444c892a5442717fe623601ca5eee5125dec0
+          git -C "$srcdir/glibc" checkout --detach FETCH_HEAD
+          source flags.conf
+          source PKGBUILD
+          profile="-fprofile-generate=$PWD/profiles -fprofile-update=atomic"
+          export CFLAGS="$CFLAGS -fPIC -g $profile"
+          export LDFLAGS="$LDFLAGS $profile"
+          export MAKEFLAGS="-j$(nproc)"
+          prepare
+          if ! build > build.log 2>&1; then
+            tail -n 45 build.log
+            exit 1
+          fi
+          cd "$srcdir/glibc-build"
+          sed -i '/FORTIFY/d' configparms
+          failures=0
+          for test in dlfcn/tststatic ctype/tst-ctype-tls-dlopen-static catgets/tst-catgets debug/tst-fortify-syslog; do
+            printf '\nRunning %s\n' "$test"
+            make -O test t="$test" > test.log 2>&1 || true
+            if [[ -f "$test.test-result" ]]; then
+              cat "$test.test-result"
+            else
+              tail -n 18 test.log
+            fi
+            if ! grep -q "^PASS: $test$" "$test.test-result"; then
+              failures=$((failures + 1))
+              if [[ -f "$test.out" ]]; then head -n 12 "$test.out"; fi
+            fi
+          done
+          if [[ -x dlfcn/tststatic ]]; then
+            readelf -h dlfcn/tststatic | grep -E 'Class:|Machine:|Type:'
+            LD_LIBRARY_PATH="$PWD:$PWD/dlfcn" gdb -q -batch \
+              -ex 'set disable-randomization off' -ex 'run --direct' -ex 'bt 18' \
+              --args "$PWD/dlfcn/tststatic" || true
+          fi
+          exit "$((failures > 0))"
+          BASH
+          su builder -c 'bash probe.sh'
