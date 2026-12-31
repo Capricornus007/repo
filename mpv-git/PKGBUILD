@@ -62,17 +62,19 @@ conflicts=('mpv')
 options=('!emptydirs')
 install=mpv.install
 source=('git+https://github.com/mpv-player/mpv'
-        'find-deps.py')
+        'find-deps.py'
+        'dvdread-asvs.patch')
 sha256sums=('SKIP'
-            'SKIP')
+            'SKIP'
+            '911ee2a7f5b2db00c44cc1f1d9e196503845a9cdbfe3fa9f76266adeca6d265e')
 
 _opt_extra_flags=()
 
 for feature in "${_opt_features[@]}"; do
   case "$feature" in
     dvd)
-      depends+=('libdvdnav' 'libdvdread')
-      _opt_extra_flags+=('-Ddvdnav=enabled')
+      depends+=('libdvdnav' 'libdvdread>=7.1.1')
+      _opt_extra_flags+=('-Ddvdnav=enabled' '-Ddvda=enabled')
       ;;
     cd)
       depends+=('libcdio-paranoia')
@@ -136,6 +138,11 @@ for feature in "${_opt_features[@]}"; do
       ;;
   esac
 done
+
+prepare() {
+    cd "$srcdir/$_gitname"
+    patch -Np1 -i "$srcdir/dvdread-asvs.patch"
+}
 
 pkgver() {
     cd "mpv"

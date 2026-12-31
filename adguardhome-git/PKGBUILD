@@ -34,13 +34,14 @@ pkgver() {
 
 prepare() {
     cd AdGuardHome
-    npm --prefix client ci
+    npm --prefix client_v2 ci
     go mod download
 }
 
 build() {
     cd AdGuardHome
-    npm --prefix client run build-prod
+    npm --prefix client_v2 run build-prod
+    test -s build/static/index.html
 
     export CGO_CPPFLAGS="${CPPFLAGS}"
     export CGO_CFLAGS="${CFLAGS}"

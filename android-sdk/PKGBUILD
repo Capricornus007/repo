@@ -1,53 +1,48 @@
 # Maintainer: MLFS automated build
 # 2026-12-03：Android SDK 平台工具正式歸 pacman 管。先前的散裝授權檔
 # （~/sdk/licenses）是 Gradle 首次跑時自動產的，SDK 本體從未進系統。
-# 授權自動接受照 ~/Downloads/mgx/scripts/setup-sdk.sh 的做法（yes | --licenses），
-# 在 package() 裡預先接受 Google 的 android-sdk-license，之後任何 Gradle 專案
-# 都不用再人工互動。
 pkgname=android-sdk
-pkgver=r1.0
+pkgver=37.0.3
 pkgrel=1
 pkgdesc='Android SDK (command-line tools + platform-tools + build-tools), licenses pre-accepted'
 arch=('x86_64')
 url='https://developer.android.com/studio'
 license=('Apache')
 depends=('java-runtime' 'lib32-gcc-libs' 'lib32-glibc' 'lib32-zlib' 'fontconfig' 'freetype2' 'gcc-libs' 'glibc')
-makedepends=('unzip')
 optdepends=('android-ndk: native compilation' 'gradle: build system')
-_cmdline_ver=11076708
 _sdk_root=/opt/android-sdk
-source=("commandlinetools-linux-${_cmdline_ver}_latest.zip::https://dl.google.com/android/repository/commandlinetools-linux-${_cmdline_ver}_latest.zip")
-sha256sums=('SKIP')
-noextract=("${source[0]%%::*}")
-
-build() {
-	:
-}
+_sdk_source=https://dl-ssl.google.com/android/repository
+_build_tools_ver=36.0.0
+_platform=android-36
+source=("$_sdk_source/commandlinetools-linux-17093898_latest.zip"
+        "$_sdk_source/platform-tools_r${pkgver}-linux.zip"
+        "$_sdk_source/build-tools_r36_linux.zip"
+        "$_sdk_source/platform-36_r02.zip")
+sha256sums=('c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3'
+            '214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1'
+            '5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b'
+            '37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e')
 
 package() {
 	local sdk_root="$pkgdir$_sdk_root"
-	local sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
-	install -dm755 "$sdk_root/cmdline-tools"
+	install -dm755 "$sdk_root"/{cmdline-tools,build-tools,platforms,licenses}
+	cp -a "$srcdir/cmdline-tools" "$sdk_root/cmdline-tools/latest"
+	cp -a "$srcdir/platform-tools" "$sdk_root/platform-tools"
+	cp -a "$srcdir/android-16" "$sdk_root/build-tools/$_build_tools_ver"
+	cp -a "$srcdir/$_platform" "$sdk_root/platforms/$_platform"
 
-	cd "$srcdir"
-	rm -rf cmdline-tools
-	unzip -q "commandlinetools-linux-${_cmdline_ver}_latest.zip" -d cmdline-tools
-	# Google 的 zip 內容在 cmdline-tools/bin 之上還有一層版本目錄，sdkmanager
-	# 規定它必須叫 latest，否則找不到自己。
-	cp -a cmdline-tools/cmdline-tools "$sdk_root/cmdline-tools/latest"
-
-	# 授權自動接受（照 mgx/scripts/setup-sdk.sh 的做法）。
-	export ANDROID_SDK_ROOT="$sdk_root"
-	(set +o pipefail; yes | "$sdkmanager" --sdk_root="$sdk_root" --licenses)
+	# SDK Manager 以 repository2-3.xml 的 android-sdk-license 內容雜湊記錄既有授權接受狀態。
+	printf '\n%s\n' efa68a6b3c661d18699d5c026771d5911cdc2f83 > "$sdk_root/licenses/android-sdk-license"
 	install -Dm644 "$sdk_root/licenses/android-sdk-license" \
 		"$pkgdir/usr/share/licenses/$pkgname/android-sdk-license"
-	# 平台工具與指定 build-tools 一併裝入（使用者日常 adb/fastboot 都在這）。
-	(set +o pipefail; yes | "$sdkmanager" --sdk_root="$sdk_root" \
-		"platform-tools" "build-tools;36.0.0" "platforms;android-36")
 	test -x "$sdk_root/platform-tools/adb"
 	test -x "$sdk_root/platform-tools/fastboot"
-	test -x "$sdk_root/build-tools/36.0.0/aapt2"
-	test -s "$sdk_root/platforms/android-36/android.jar"
+	test -x "$sdk_root/build-tools/$_build_tools_ver/aapt2"
+	test -s "$sdk_root/platforms/$_platform/android.jar"
+	"$sdk_root/platform-tools/adb" version
+	"$sdk_root/platform-tools/fastboot" --version
+	"$sdk_root/build-tools/$_build_tools_ver/aapt2" version
+	"$sdk_root/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk_root" --version
 
 	install -dm755 "$pkgdir/usr/bin"
 	local tool

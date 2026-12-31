@@ -1,0 +1,37 @@
+--- a/meson.build
++++ b/meson.build
+@@ -675,7 +675,10 @@
+ )
+ dvdread = dependency('dvdread', version: '>= 7.1.1', required: dvda_opt)
+ features += {'dvda': dvdread.found()}
++dvdread_asv_ea = false
+ if features['dvda']
++    dvdread_asv_ea = cc.has_member('asvs_mat_t', 'asv_ea',
++        prefix: '#include <dvdread/ifo_types.h>', dependencies: dvdread)
+     dependencies += dvdread
+     sources += files('stream/stream_dvda.c')
+ endif
+@@ -1781,6 +1784,7 @@
+
+ # Set config.h
+ conf_data = configuration_data()
++conf_data.set10('HAVE_LIBDVDREAD_ASV_EA', dvdread_asv_ea)
+ conf_data.set_quoted('CONFIGURATION', meson.build_options().strip().replace('\\', '\\\\'))
+ conf_data.set_quoted('DEFAULT_OPTICAL_DEVICE', optical_device)
+
+--- a/stream/stream_dvda.c
++++ b/stream/stream_dvda.c
+@@ -186,11 +186,8 @@
+     },
+ };
+
+-// Compatibility with current libdvdread release (7.1.1). Drop this once
+-// 7.1.2+ is released and we can require it. There were many internal libdvdread
+-// fixes, the current release support is working, but limited. When ASV_MAX_NR
+-// is defined, we are at newer than 7.1.1 (master).
+-#if DVDREAD_VERSION > DVDREAD_VERSION_CODE(7, 1, 1) || defined(ASV_MAX_NR)
++// libdvdread 7.1.2 defines ASV_MAX_NR but still uses the old ASVS fields.
++#if HAVE_LIBDVDREAD_ASV_EA
+ #define ASVS_ASV_EA(m)          ((m)->asv_ea)
+ #define ASVU_FIRST_ABS_ASVN(gi) ((gi)->first_abs_asvn)
+ #define ASVU_ASV_NS(gi)         ((gi)->asv_ns)

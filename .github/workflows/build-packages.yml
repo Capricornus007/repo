@@ -870,10 +870,10 @@ jobs:
               git clone "https://github.com/${{ github.repository_owner }}/u1s1-bin.git" pkg_dir ;;
             mpv-git)
               # 本 workflow 没有 checkout step（其他包都是 clone 来的），
-              # mpv-git 的三个打包文件直接从本仓库 pacman 分支的 raw URL 抓
+              # mpv-git 的打包文件直接从本仓库 pacman 分支下载。
               mkdir pkg_dir
               base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/mpv-git"
-              for f in PKGBUILD find-deps.py mpv.install; do
+              for f in PKGBUILD find-deps.py mpv.install dvdread-asvs.patch; do
                 curl -sfL "$base/$f" -o "pkg_dir/$f"
               done
               chmod +x pkg_dir/find-deps.py ;;
@@ -4579,9 +4579,9 @@ jobs:
           echo "工作目錄: $(pwd)  PKGBUILD mtime=$(stat -c %y PKGBUILD 2>/dev/null)"
           echo "::endgroup::"
           flags="-s --noconfirm -f"
-          # 這些 in-tree 套件的測試不依賴 GPU，排程與單包驗證都必須執行。
+          # 這些套件的測試不依賴 GPU，排程與單包驗證都必須執行。
           case "${{ matrix.repo_name }}" in
-            gawk-git|autofdo-git|unbound-git|glibc-git|libfakekey) require_checks=true ;;
+            gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|libfakekey) require_checks=true ;;
             *) require_checks=false ;;
           esac
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
