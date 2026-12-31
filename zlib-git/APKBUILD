@@ -1,64 +1,98 @@
-# 由 PKGBUILD 自動轉換為 APKBUILD（scripts/pkgbuild2apkbuild.py）。
-# Maintainer: Capricornus007 <capricornus007@users.noreply.github.com>
-# AUR zlib-git 停在 1.3.2.r138.ge4904270-1（2025-02，develop 分支）；
-# 上游 develop HEAD a28e8d5（2026-11-26，tag v1.4 +32）更新，本機是 1:1.4-1
-# （epoch=1，MLFS 自訂）。此包不設 epoch → provides/conflicts 頂替需靠
-# replaces；pkgver 1.4.r32 比本機 1.4 多 32 個提交（源碼尖端）。
-# 零 systemd。
-pkgname="zlib-git"
-_gitname=zlib
-# 原 Arch pkgver=1.4.r32.ga28e8d5；apk 版本格式不允許（且不得含提交哈希），已正規化：
-pkgver="1.4_p32"
-pkgrel="1"
-pkgdesc="Massively spiffy compression library (git develop)"
+pkgname=zlib-git
+pkgver=1.4_p55
+pkgrel=1
+_gitrev=3a4e51569cbdf19726935cd308e69d395d051935
+pkgdesc="zlib development libraries for both MLFS x86 ABIs"
 arch="x86_64"
 url="https://www.zlib.net/"
 license="Zlib"
-# Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：zlib zlib-static
 depends="glibc !zlib !zlib-static"
-makedepends="git"
-provides="zlib=1.4_p32 libz.so"
+makedepends="gcc clang llvm lld mold lib32-glibc lib32-gcc-libs"
+provides="zlib=$pkgver libz.so"
 replaces="zlib"
-# 原 Arch 的 VCS 來源（abuild 不支援 git+ 來源，改在 prepare() 內 git clone）：
-#   zlib::git+https://github.com/madler/zlib.git#branch=develop
-source=""
-sha256sums=""
+source="zlib-$_gitrev.tar.gz::https://codeload.github.com/madler/zlib/tar.gz/$_gitrev"
+builddir="$srcdir/zlib-$_gitrev"
+sha512sums="
+15ea075d5d7ccb6628f7d8d6a41bae526248d15e734776d46906a6c1bb464874c9e160f34810ed752175f79578cda6394eaf00615ea7fcbe7d8662ed6ccbad4a  zlib-3a4e51569cbdf19726935cd308e69d395d051935.tar.gz
+"
 
-# 原 PKGBUILD 的 pkgver()：abuild 不會自動呼叫，版本請手動更新 pkgver。
-pkgver() {
-  cd "$srcdir/$_gitname"
-  git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
-}
+_zlib_build() (
+	local bits="$1" libdir cc ar ranlib lto linker generate use routine
+	local work="$srcdir/zlib-build-$bits"
+	local profile="$work/profile"
+	rm -rf "$work" || return 1
+	mkdir -p "$profile" || return 1
+	cp -a "$builddir/." "$work/" || return 1
+	cd "$work" || return 1
+
+	case "$bits" in
+		64)
+			libdir=/usr/lib
+			cc=gcc ar=gcc-ar ranlib=gcc-ranlib linker=mold
+			lto="-flto -flto-partition=none"
+			generate="-fprofile-generate=$profile -fprofile-update=atomic"
+			use="-fprofile-use=$profile -Werror=coverage-mismatch"
+			;;
+		32)
+			libdir=/usr/lib32
+			cc=clang ar=llvm-ar ranlib=llvm-ranlib linker=lld
+			lto="-flto=full"
+			generate="-fprofile-generate"
+			use="-fprofile-use=$profile/zlib.profdata -Werror=profile-instr-out-of-date"
+			;;
+	esac
+
+	CC="$cc" AR="$ar" RANLIB="$ranlib" \
+		CFLAGS="-m$bits -march=znver3 -mtune=znver3 -O3 -pipe -fstack-protector-strong -fno-plt -fcf-protection=full $lto -ffat-lto-objects" \
+		LDFLAGS="-m$bits $lto -fuse-ld=$linker -Wl,-z,relro,-z,now" \
+		./configure --prefix=/usr --libdir="$libdir" || return 1
+
+	# Apply the same profiling flags to static, shared and executable targets.
+	cat > apk-pgo.mk <<'MAKE'
+CFLAGS += $(PGO_FLAGS)
+SFLAGS += $(PGO_FLAGS)
+LDFLAGS += $(PGO_FLAGS)
+MAKE
+	LLVM_PROFILE_FILE="$profile/%m-%p.profraw" \
+		make -f Makefile -f apk-pgo.mk "PGO_FLAGS=$generate" test || return 1
+	if [ "$cc" = gcc ]; then
+		for routine in deflate inflate; do
+			test -n "$(find "$profile" -name "*$routine.gcda" -size +0c -print -quit)" || return 1
+		done
+	else
+		llvm-profdata merge -sparse "$profile"/*.profraw -o "$profile/zlib.profdata" || return 1
+		llvm-profdata show --covered "$profile/zlib.profdata" > "$profile/covered.txt" || return 1
+		for routine in deflate inflate; do
+			grep -qxF "$routine" "$profile/covered.txt" || return 1
+		done
+	fi
+	make clean || return 1
+	printf 'PGO_FLAGS = %s\n' "$use" >> apk-pgo.mk || return 1
+	make -f Makefile -f apk-pgo.mk
+)
 
 build() {
-  cd "$srcdir/$_gitname"
-  CFLAGS="$CFLAGS -ffat-lto-objects" \
-  ./configure --prefix=/usr
-  make
+	_zlib_build 64 && _zlib_build 32
 }
 
 check() {
-  cd "$srcdir/$_gitname"
-  make test
+	local bits work
+	for bits in 64 32; do
+		work="$srcdir/zlib-build-$bits"
+		(
+			cd "$work" || exit 1
+			make -f Makefile -f apk-pgo.mk test || exit 1
+			gcc "-m$bits" -fno-lto -I . test/example.c libz.a -o example-native || exit 1
+			./example-native native-test
+		) || return 1
+	done
 }
 
 package() {
-  cd "$srcdir/$_gitname"
-  make DESTDIR="$pkgdir" install
-  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-  rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
-         "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
-}
-# 原 PKGBUILD 沒有 prepare()；這裡補上 git+ 來源的 clone 區塊
-prepare() {
-	# ===== 由 PKGBUILD 轉換：abuild 不支援 git+ 來源，仿 makepkg clone 到 $srcdir/<目錄> =====
-	# 原 source：zlib::git+https://github.com/madler/zlib.git#branch=develop
-	if [ ! -d "$srcdir/zlib/.git" ]; then
-		git clone --no-progress "https://github.com/madler/zlib.git" "$srcdir/zlib" || return 1
-	else
-		git -C "$srcdir/zlib" fetch --all -p || return 1
-	fi
-	git -C "$srcdir/zlib" checkout -q "develop" || return 1
-	# ===== 以下為原 PKGBUILD 的 prepare() =====
-	:
+	local stage32="$srcdir/stage-elf32"
+	make -C "$srcdir/zlib-build-64" -f Makefile -f apk-pgo.mk LDCONFIG=true DESTDIR="$pkgdir" install || return 1
+	make -C "$srcdir/zlib-build-32" -f Makefile -f apk-pgo.mk LDCONFIG=true DESTDIR="$stage32" install || return 1
+	cmp "$pkgdir/usr/include/zconf.h" "$stage32/usr/include/zconf.h" || return 1
+	cp -a "$stage32/usr/lib32" "$pkgdir/usr/" || return 1
+	install -Dm644 "$builddir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
