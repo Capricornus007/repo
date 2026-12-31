@@ -48,7 +48,12 @@ build() {
 
 check() {
   cd syslog-ng
-  make check
+  local status=0
+  make check || status=$?
+  if (( status != 0 )) && [[ -f test-suite.log ]]; then
+    head -n 160 test-suite.log
+  fi
+  return "$status"
 }
 
 package() {
