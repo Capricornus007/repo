@@ -88,7 +88,30 @@ build() {
 check() {
   cd "$srcdir/glibc-build"
   sed -i '/FORTIFY/d' configparms || true
-  make -O check
+  local status test output
+  if make -O check; then
+    return 0
+  else
+    status=$?
+  fi
+
+  if [[ -s tests.sum ]]; then
+    while IFS= read -r test; do
+      printf '\n%s\n' "$test"
+      for output in "$test.test-result" "$test.out"; do
+        if [[ -f "$output" ]]; then
+          head -n 8 -- "$output" | cut -c1-300
+        fi
+      done
+    done < <(awk '/^FAIL: / {
+      split($2, path, "/")
+      if (seen[path[1]]++ < 2) {
+        print $2
+        if (++shown == 12) exit
+      }
+    }' tests.sum)
+  fi
+  return "$status"
 }
 
 package() {

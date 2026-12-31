@@ -1,12 +1,10 @@
 diff --git a/src/rime/gear/opencc.cc b/src/rime/gear/opencc.cc
-index 86f6d605..fa827f97 100644
 --- a/src/rime/gear/opencc.cc
 +++ b/src/rime/gear/opencc.cc
-@@ -14,6 +14,20 @@
- 
+@@ -18,6 +18,18 @@
  namespace rime {
  
-+namespace {
+ namespace {
 +// OpenCC 的 converter 在「沒有 conversion chain」的配置下會回空鏈或 nullptr，
 +// 直接解引用就是崩潰（librime#1184 修的是舊檔位；8c5094fa 把 rime::Opencc 搬到
 +// 本檔之後，那三處防護跟著消失了）。統一走這裡，空值一律回空清單。
@@ -18,12 +16,11 @@ index 86f6d605..fa827f97 100644
 +    return {};
 +  return chain->GetConversions();
 +}
-+}  // namespace
 +
- Opencc::Opencc(const path& config_path)
-     : initialized_(false), config_path_(config_path) {}
+ thread_local std::mt19937 rng(std::random_device{}());
+ }  // namespace
  
-@@ -26,8 +40,9 @@ void Opencc::Initialize() {
+@@ -33,8 +45,9 @@
      // opencc accepts file path encoded in UTF-8.
      converter_ = config.NewFromFile(config_path_.to_utf8_string());
  
@@ -35,7 +32,7 @@ index 86f6d605..fa827f97 100644
      dict_ = conversions.front()->GetDict();
    } catch (...) {
      LOG(ERROR) << "opencc config not found: " << config_path_;
-@@ -39,8 +54,9 @@ bool Opencc::ConvertWord(const string& text, vector<string>* forms) {
+@@ -46,8 +59,9 @@
    if (converter_ == nullptr) {
      return false;
    }
@@ -46,8 +43,8 @@ index 86f6d605..fa827f97 100644
 +    return false;
    vector<string> original_words{text};
    bool matched = false;
-   for (auto conversion : conversions) {
-@@ -103,8 +119,9 @@ bool Opencc::RandomConvertText(const string& text, string* simplified) {
+   for (const auto& conversion : conversions) {
+@@ -110,8 +124,9 @@
    Initialize();
    if (dict_ == nullptr)
      return false;
@@ -57,5 +54,5 @@ index 86f6d605..fa827f97 100644
 +  if (conversions.empty())
 +    return false;
    const char* phrase = text.c_str();
-   for (auto conversion : conversions) {
+   for (const auto& conversion : conversions) {
      opencc::DictPtr dict = conversion->GetDict();
