@@ -346,7 +346,9 @@ build() {
   #   · 這裡把 plain 的插樁旗標移到 suffixed（target triple）變數：只進 target
   #     編譯、不再有 plain 值可退回。C 端 PGO 完全不動（還是同一組旗標）。
   # cc-rs 查 CFLAGS_<triple> 時會把 '-' 轉 '_'（shell 變數名不許連字號）
-  _triple="$(./mach python -c 'import sysconfig;print(sysconfig.get_config_var("HOST_GNU_TYPE") or "")' 2>/dev/null | tr '-' '_' || true)"
+  # 不用 mach python：首次執行 mach 會把 "Creating local state directory..." 印到 stdout，
+  # 污染 _triple（run 52970757225 實證）。gcc -dumpmachine 直接給 host triple，乾淨且無副作用。
+  _triple="$(gcc -dumpmachine 2>/dev/null | tr '-' '_' || true)"
   if [ -n "$_triple" ] && [ "${CFLAGS#*profile-generate}" != "$CFLAGS" ]; then
     _cvar="CFLAGS_${_triple}"; _cxxvar="CXXFLAGS_${_triple}"
     _old_c="$(printenv "$_cvar" || true)"
