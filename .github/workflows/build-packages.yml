@@ -1518,7 +1518,8 @@ jobs:
               #   Dependency "wireplumber-0.5" not found (tried pkg-config)
               # ）。AUR 那份 makedepends 沒列 wireplumber。官方 extra 的 wireplumber
               # 已是 0.5.x，補上即可。
-              printf "\n%s\n" "makedepends+=('wireplumber')" >> pkg_dir/PKGBUILD
+              # Meson checks for gst-inspect-1.0 and wavparse during configure.
+              printf "\n%s\n" "makedepends+=('wireplumber' 'gstreamer' 'gst-plugins-good')" >> pkg_dir/PKGBUILD
               tail -2 pkg_dir/PKGBUILD ;;
             gjs-git)
               # 上游 meson.build 探測 GTK 3/4 全落空（run #86：
