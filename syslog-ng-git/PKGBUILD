@@ -10,7 +10,7 @@ arch=(x86_64)
 url='https://github.com/syslog-ng/syslog-ng'
 license=(GPL-2.0-or-later LGPL-2.1-or-later)
 depends=(glib2 openssl pcre2 json-c curl libcap util-linux)
-makedepends=(git autoconf-archive pkgconf bison flex gperf)
+makedepends=(git autoconf-archive pkgconf bison flex gperf criterion)
 provides=(syslog-ng logger)
 conflicts=(syslog-ng metalog rsyslog sysklogd)
 source=("syslog-ng::git+https://github.com/syslog-ng/syslog-ng.git")
@@ -36,8 +36,14 @@ build() {
     --disable-smtp --disable-snmp --disable-sql --disable-geoip2 \
     --disable-python --disable-pacct --disable-sun-streams \
     --disable-linux-caps \
+    --enable-tests \
     --enable-manpages
   make
+}
+
+check() {
+  cd syslog-ng
+  make check
 }
 
 package() {
