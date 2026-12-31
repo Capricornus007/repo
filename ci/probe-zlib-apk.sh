@@ -105,7 +105,7 @@ apk_build=("$apk" mkpkg --no-xattrs --sign-key "$work/signing.pem" -I arch:x86_6
 "${apk_build[@]}" -I name:mlfs-zlib-probe-glibc -I version:1-r0 -I provides:glibc=1-r0 \
   -I 'description:Runner glibc for the isolated zlib installation test' \
   -F "$runtime" -o "$work/mlfs-zlib-probe-glibc-1-r0.apk"
-"${apk_build[@]}" -I "name:$name" -I "version:$version" -I "commit:$revision" -I depends:glibc \
+"${apk_build[@]}" -I "name:$name" -I "version:$version" -I "repo-commit:$revision" -I depends:glibc \
   -I license:Zlib -I 'description:zlib development snapshot with ELF32 and ELF64 libraries' \
   -F "$payload" -o "$package"
 "$apk" mkndx --keys-dir "$keys" --sign-key "$work/signing.pem" \
