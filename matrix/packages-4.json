@@ -546,14 +546,14 @@
     "key": "tesseract-data-chi_sim-git",
     "repo_name": "tesseract-data-chi_sim-git",
     "variant": "none",
-    "kind": "aur",
+    "kind": "alias",
     "pkgbase": "tesseract-data-git"
   },
   {
     "key": "tesseract-data-chi_tra-git",
     "repo_name": "tesseract-data-chi_tra-git",
     "variant": "none",
-    "kind": "aur",
+    "kind": "alias",
     "pkgbase": "tesseract-data-git"
   },
   {
@@ -567,14 +567,14 @@
     "key": "tesseract-data-jpn-git",
     "repo_name": "tesseract-data-jpn-git",
     "variant": "none",
-    "kind": "aur",
+    "kind": "alias",
     "pkgbase": "tesseract-data-git"
   },
   {
     "key": "tesseract-data-osd-git",
     "repo_name": "tesseract-data-osd-git",
     "variant": "none",
-    "kind": "aur",
+    "kind": "alias",
     "pkgbase": "tesseract-data-git"
   },
   {

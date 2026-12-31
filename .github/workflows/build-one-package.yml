@@ -6,6 +6,10 @@ name: Build Selected Package(s)
 on:
   workflow_dispatch:
     inputs:
+      recover_artifacts:
+        description: '從本倉已完成的分片補回 pkg-*，JSON 以 run ID 對應 artifact ID 陣列'
+        required: false
+        type: string
       packages:
         description: '套件矩陣（JSON 陣列，元素含 key / repo_name / variant）'
         required: true
@@ -16,6 +20,8 @@ jobs:
     uses: ./.github/workflows/build-packages.yml
     permissions:
       contents: write
+      actions: read
     secrets: inherit
     with:
       packages: ${{ inputs.packages }}
+      recover_artifacts: ${{ inputs.recover_artifacts }}
