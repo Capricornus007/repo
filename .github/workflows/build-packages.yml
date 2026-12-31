@@ -4589,6 +4589,25 @@ jobs:
             || { echo "::error::找不到 libplacebo-git 提供的 libplacebo.so.<N>（soname 隨版本變了？pacman -Ql 查不到）"; exit 1; }
           echo "::notice::libplacebo 已換成本倉 ${_ver}（soname $_lp_so），mpv 的 >=7.387.0 閘門這輪才可能過"
 
+      - name: 同步 GLib introspection 掃描器的建置依賴
+        if: matrix.repo_name == 'glib2-git'
+        run: |
+          set -eu
+          sed -i '/^build() {/a\  _glib_gir_order || return 1' pkg_dir/PKGBUILD
+          grep -qx '  _glib_gir_order || return 1' pkg_dir/PKGBUILD
+          cat >> pkg_dir/PKGBUILD <<'GLIB_GIR_ORDER'
+
+          _glib_gir_order() {
+            local gir=glib/girepository/introspection/meson.build
+            # 掃描器會透過建置目錄的搜尋路徑載入 GIO，須等連結完成。
+            if ! grep -qx 'glib_gir = gnome.generate_gir(libglib,' "$gir"; then
+              echo '::error::上游 GLib GIR 定義已變動，請核對 GIO 相依'
+              return 1
+            fi
+            sed -i '/^glib_gir = gnome[.]generate_gir(libglib,$/a\  link_with: libgio,' "$gir"
+          }
+          GLIB_GIR_ORDER
+
       - name: 為 GVfs 安裝上游要求的開發版 GLib
         if: matrix.repo_name == 'gvfs-git' && steps.plan.outputs.build == 'true'
         run: |
