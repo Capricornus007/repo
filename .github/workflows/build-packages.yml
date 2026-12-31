@@ -4579,7 +4579,7 @@ jobs:
           flags="-s --noconfirm -f"
           # 這些套件的測試不依賴 GPU，排程與單包驗證都必須執行。
           case "${{ matrix.repo_name }}" in
-            android-apktool-bin|gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|libfakekey|libmtp-git|wget-git) require_checks=true ;;
+            android-apktool-bin|gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|libfakekey|libmtp-git|libvorbis-git|wget-git) require_checks=true ;;
             *) require_checks=false ;;
           esac
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
@@ -5147,6 +5147,9 @@ jobs:
           cd ..
           gh api "repos/$GH_REPO/contents/ci/publish-repo.py?ref=$GITHUB_SHA" --jq .content | base64 -d > /tmp/publish-repo.py
           test -s /tmp/publish-repo.py
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            python3 /tmp/publish-repo.py --discard-published
+          fi
           if compgen -G 'recovered-artifacts/*.pkg.tar.zst' >/dev/null; then
             python3 /tmp/publish-repo.py --stage-recovery
           fi

@@ -1,0 +1,53 @@
+pkgname=libvorbis-git
+pkgver=1.3.7.r37.g1b75110b
+pkgrel=2
+pkgdesc='Reference implementation of the Ogg Vorbis audio format'
+arch=('i686' 'x86_64')
+url='https://xiph.org/vorbis/'
+license=('BSD-3-Clause')
+depends=('libogg')
+makedepends=('git')
+provides=("libvorbis=$pkgver" 'libvorbisfile.so' 'libvorbis.so' 'libvorbisenc.so')
+conflicts=('libvorbis')
+options=('staticlibs')
+source=('git+https://github.com/xiph/vorbis.git#branch=main')
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/vorbis"
+  git describe --long --tags | sed -E 's/^[[:alpha:]]*//; s/-([0-9]+)-g/.r\1.g/'
+}
+
+build() {
+  cd "$srcdir/vorbis"
+  ./autogen.sh
+  CFLAGS="$CFLAGS -ffat-lto-objects" CXXFLAGS="$CXXFLAGS -ffat-lto-objects" \
+    ./configure --prefix=/usr --enable-examples
+  make
+}
+
+check() {
+  cd "$srcdir/vorbis"
+  make check || return
+
+  # Exercise libvorbisfile with a one-second stereo PCM test tone.
+  {
+    printf 'RIFF\064\261\002\000WAVEfmt \020\000\000\000\001\000\002\000\104\254\000\000\020\261\002\000\004\000\020\000data\020\261\002\000'
+    LC_ALL=C awk 'BEGIN {
+      radians_per_frame = 2 * atan2(0, -1) * 997 / 44100
+      for (frame = 0; frame < 44100; frame++) {
+        sample = (65536 + int(10000 * sin(frame * radians_per_frame))) % 65536
+        printf "%c%c%c%c", sample % 256, int(sample / 256), sample % 256, int(sample / 256)
+      }
+    }'
+  } > check-tone.wav || return
+  ./examples/encoder_example < check-tone.wav > check-tone.ogg || return
+  ./examples/vorbisfile_example < check-tone.ogg > check-tone.pcm || return
+  test "$(wc -c < check-tone.pcm)" -eq 176400
+}
+
+package() {
+  cd "$srcdir/vorbis"
+  make DESTDIR="$pkgdir" install
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/libvorbis/COPYING"
+}
