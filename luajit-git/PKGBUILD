@@ -1,0 +1,47 @@
+pkgname=luajit-git
+pkgver=2.1.1795877850.gb82d612f
+pkgrel=1
+# The published .r0 version sorts above a numeric version in libalpm.
+epoch=1
+pkgdesc='Just-in-time compiler for the Lua programming language'
+arch=('i686' 'x86_64')
+url='https://luajit.org/'
+license=('MIT')
+depends=('glibc' 'libgcc')
+makedepends=('git')
+provides=("luajit=$pkgver")
+conflicts=('luajit')
+options=('staticlibs')
+source=('git+https://luajit.org/git/luajit.git#branch=v2.1')
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/luajit"
+  local timestamp revision
+  timestamp=$(git show -s --format=%ct) || return
+  revision=$(git rev-parse --short=8 HEAD) || return
+  printf '2.1.%s.g%s\n' "$timestamp" "$revision"
+}
+
+build() {
+  cd "$srcdir/luajit"
+  make TARGET_STRIP=' @:' amalg
+}
+
+check() {
+  cd "$srcdir/luajit"
+  src/luajit -v
+  src/luajit -e '
+    assert(jit.status())
+    local sum = 0
+    for i = 1, 10000 do sum = sum + i end
+    assert(sum == 50005000)
+    assert(require("jit.util").traceinfo(1))
+  '
+}
+
+package() {
+  cd "$srcdir/luajit"
+  make DESTDIR="$pkgdir" PREFIX=/usr install
+  install -Dm644 COPYRIGHT "$pkgdir/usr/share/licenses/luajit/COPYRIGHT"
+}

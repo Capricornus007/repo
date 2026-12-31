@@ -232,7 +232,8 @@
   "key": "luajit-git",
   "repo_name": "luajit-git",
   "variant": "none",
-  "kind": "aur"
+  "kind": "aur",
+  "in_tree": true
  },
  {
   "key": "lxmenu-data-git",
