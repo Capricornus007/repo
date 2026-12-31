@@ -38,6 +38,11 @@ build() {
     --disable-linux-caps \
     --enable-tests \
     --enable-manpages
+  # Libtool's preload table would declare GCC's TLS profiling symbols as plain data.
+  sed -i '/test -f "\$nlist" || : > "\$nlist"/a\
+    $SED "/ __gcov[^[:space:]]*$/d" "$nlist" > "$nlist"T\
+    $MV "$nlist"T "$nlist"' libtool
+  grep -Fq '$SED "/ __gcov[^[:space:]]*$/d"' libtool || return 1
   make
 }
 
