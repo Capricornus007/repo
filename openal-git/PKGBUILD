@@ -23,7 +23,10 @@ md5sums=('SKIP')
 
 pkgver() {
   cd openal-soft
-  git describe --long --tags --exclude=makemhr | sed 's/^openal-soft-//;s/-/.r/;s/-/./g'
+  local description
+  description=$(git describe --long --tags \
+    --match '[0-9]*.[0-9]*.[0-9]*' --match 'openal-soft-[0-9]*.[0-9]*.[0-9]*') || return
+  printf '%s\n' "${description#openal-soft-}" | sed -E 's/-([0-9]+)-g([0-9a-f]+)$/.r\1.g\2/;s/-/./g'
 }
 
 prepare() {
@@ -38,6 +41,10 @@ build() {
     -DCMAKE_BUILD_TYPE=None \
     -DCMAKE_INSTALL_LIBDIR=lib
   cmake --build build
+}
+
+check() {
+  ALSOFT_DRIVERS=null ./build/openal-info
 }
 
 package_openal-git() {
