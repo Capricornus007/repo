@@ -4764,7 +4764,7 @@ jobs:
                  -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' \
                  -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' \
                  -o -path '*/sysusers.d/*' -o -path '*/tmpfiles.d/*' -o -path '*/binfmt.d/*' \
-                 -o -path '*/modules-load.d/*' -o -path '*/sysctl.d/*' -o -path '*/etc/selinux/*' \
+                 -o -path '*/modules-load.d/*' -o \( -path '*/sysctl.d/*' -not -path "$chk/etc/openrc/sysctl.d/README" \) -o -path '*/etc/selinux/*' \
                  -o -path '*/usr/share/selinux/*' -o -path '*/usr/lib/selinux/*' \) \
                  2>/dev/null | head -20 || true)
             if [ -n "$_sysd_files" ]; then
