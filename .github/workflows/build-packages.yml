@@ -4395,13 +4395,7 @@ jobs:
             }
             grep -n "_llvm=" PKGBUILD
           fi
-          # ── 32 位元那半邊：先查「自有那四顆到底進沒進容器」，再決定 32 位元建不建
-          # ⚠️ 這裡刻意**不准**「查不到就照舊用穩定版 lib32 繼續建」：那樣會發出一顆
-          #   64 位元鎖 24.0git、32 位元鏈 23.1 的 mesa，而兩邊的依賴宣告都「滿足」
-          #   （`lib32-llvm-libs>=8.0.0` 無上限）→ 裝下去 32 位元那半邊靜默失效。
-          #   所以只有兩種結果：四顆齊 → 建兩半邊並鎖 ABI；不齊 → **這一輪不建 32 位元**，
-          #   而且把「缺哪幾顆、下一輪才會補」印成 ::warning::（不是紅、也不是假綠：
-          #   64 位元那半邊照發，用戶機的 GL 才修得回來）。
+          # Mesa 的兩個 ABI 必須一併建置、驗證並鎖定各自的 LLVM ABI。
           if [ "${{ matrix.repo_name }}" = "mesa-tkg-git" ]; then
             _l32_missing=''
             for _p in lib32-llvm-libs-git lib32-llvm-git lib32-clang-git lib32-spirv-llvm-translator-git; do
@@ -4423,10 +4417,8 @@ jobs:
                 echo "::error::容器缺 /usr/bin/llvm-config32（lib32-llvm-git 沒產出來？32 位元 mesa 的 meson 會直接找不到 LLVM）"; exit 1; }
               grep -n "_lib32_llvm=" PKGBUILD
             else
-              echo "::warning::自有 lib32 家族缺：${_l32_missing# }（要等 lib32-llvm-git 那輪先發佈）——本輪只建 64 位元，32 位元下一輪跟上"
-              sed -i 's/^_lib32=true/_lib32=false/' customization.cfg
-              grep -q '^_lib32=false' customization.cfg || {
-                echo "::error::想把 _lib32 關掉卻改不動 customization.cfg（上游改了鍵名？）——不要讓它帶著 true 繼續跑"; exit 1; }
+              echo "::error::Mesa 雙 ABI 建置缺少本倉依賴：${_l32_missing# }"
+              exit 1
             fi
             # ── mesa 鏈 LLVM 24 的必要補丁（不是點綴，少了它 build 直接死）
             # 根因（2026-10-13 實測）：LLVM 24 trunk 把 `llvm-c/TargetMachine.h` 裡的
@@ -4971,8 +4963,7 @@ jobs:
             echo "產物 depends 裡的 ABI 虛擬名=[$dep]  期望=[$want_vers]"
             [ "$dep" = "$want_vers" ] || {
               echo "::error::mesa 產物沒鎖住 LLVM ABI（depend 缺 $want_vers）——這才是 2026-10-12 黑屏的真正成因"; exit 1; }
-            # 32 位元那半邊同樣要實物核對（有建才驗；本輪若因 lib32-*-git 還沒發佈而
-            # 只建 64 位元，這裡會印「未產出」而不是假裝驗過）。
+            # 發布前確認 lib32 分包存在並依賴正確的 LLVM ABI。
             if \ls lib32-mesa-tkg-git-*.pkg.tar.zst >/dev/null 2>&1; then
               chk32="$PWD/.llvm-check-dep32-$$"; rm -rf "$chk32"; mkdir -p "$chk32"
               bsdtar -xf lib32-mesa-tkg-git-*.pkg.tar.zst -C "$chk32" .PKGINFO 2>/dev/null
@@ -4983,7 +4974,8 @@ jobs:
               [ "$dep32" = "$want32_vers" ] || {
                 echo "::error::lib32-mesa 沒鎖住 32 位元 LLVM ABI（depend 缺 $want32_vers）——同一套 GL 兩個位元寬度錯版，裝下去 32 位元那半邊會靜默失效"; exit 1; }
             else
-              echo ">> 本輪未產出 lib32-mesa-tkg-git（32 位元等自有 lib32-*-git 齊了的那一輪）"
+              echo "::error::Mesa 建置缺少 lib32-mesa-tkg-git 產物"
+              exit 1
             fi
           fi
           # ── Artix 血緣守門（不分包，每顆都過）────────────────────────────────
