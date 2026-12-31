@@ -1,5 +1,5 @@
 diff --git a/transpiler/src/plugin.cpp b/transpiler/src/plugin.cpp
-index d4e4f8f..4412a78 100644
+index d4e4f8f..6ad58fc 100644
 --- a/transpiler/src/plugin.cpp
 +++ b/transpiler/src/plugin.cpp
 @@ -288,6 +288,12 @@ public:
@@ -7,9 +7,9 @@ index d4e4f8f..4412a78 100644
              load_wyrm_options();
          }
 +        if (std::getenv("WYRM_I686_CDECL")) {
-+            VERIFY(TYPE_PRECISION(ptr_type_node) == 32 &&
-+                   !(global_options.x_ix86_isa_flags & OPTION_MASK_ISA_64BIT),
-+                   "Wyrm i686 requires the GCC -m32 target");
++            const unsigned pointer_bits = TYPE_PRECISION(ptr_type_node);
++            const bool uses_64_bit_isa = (global_options.x_ix86_isa_flags & OPTION_MASK_ISA_64BIT) != 0;
++            VERIFY(pointer_bits == 32 && !uses_64_bit_isa, "Wyrm i686 requires the GCC -m32 target");
 +            wyrm_globals::target_i686 = true;
 +        }
          if(std::getenv("WYRM_VERBOSE")) {
