@@ -73,8 +73,7 @@ build() {
   # inherits release：opt-level=3、lto="thin"、debug=false、strip=symbols），
   # 不寫 RUSTFLAGS 的 -C lto：後者對 rlib 依賴一律
   # 「lto can only be run for executables, cdylibs and static library
-  # outputs」直接紅（run 46998163916 實測）。PGO 由 CI 兩段式注入
-  # RUSTFLAGS/LDFLAGS 的 link-arg，這裡用 :- 保留，不覆蓋也不開任何旁路。
+  # outputs」直接紅（run 46998163916 實測）。保留 CI 為 Cargo 的 C 依賴設定的連結旗標。
   export RUSTFLAGS="${RUSTFLAGS:-} -C embed-bitcode=yes"
 
   bun install
@@ -83,6 +82,36 @@ build() {
   rustup install nightly
   rustup default nightly
   export RUSTUP_TOOLCHAIN=nightly
+
+  # The CI C compiler and rustc use different profile formats. Use the CI
+  # phase and data directory, with a separate LLVM profile for the Rust addon.
+  local pgo_mode= rust_profile_dir= rust_pgo_flags= flag
+  local -a build_cflags smoke_env=()
+  read -r -a build_cflags <<< "${CFLAGS:-}"
+  for flag in "${build_cflags[@]}"; do
+    case "$flag" in
+      -fprofile-generate=*) pgo_mode=generate; rust_profile_dir="${flag#*=}/pi-rust" ;;
+      -fprofile-use=*) pgo_mode=use; rust_profile_dir="${flag#*=}/pi-rust" ;;
+    esac
+  done
+  case "$pgo_mode" in
+    generate)
+      mkdir -p "$rust_profile_dir/runtime" || return 1
+      rustup component add --toolchain "$RUSTUP_TOOLCHAIN" llvm-tools-preview || return 1
+      rustc -vV > "$rust_profile_dir/rustc-version" || return 1
+      rust_pgo_flags="-Cprofile-generate=$rust_profile_dir"
+      smoke_env=("LLVM_PROFILE_FILE=$rust_profile_dir/runtime/%m-%p.profraw")
+      ;;
+    use)
+      if ! cmp -s <(rustc -vV) "$rust_profile_dir/rustc-version" ||
+         [ ! -s "$rust_profile_dir/pi.profdata" ]; then
+        echo 'Pi Rust PGO requires the training profile from the same Rust toolchain' >&2
+        return 1
+      fi
+      rust_pgo_flags="-Cprofile-use=$rust_profile_dir/pi.profdata"
+      echo "Pi Rust PGO 使用 $rust_profile_dir/pi.profdata"
+      ;;
+  esac
   # release 的 fat LTO 會讓 cc crate 編出來的 C 靜態庫（tree-sitter runtime 等）
   # 進不了最終 cdylib：run 47017776573 實測
   # `undefined symbol: ts_node_named_child_count`。改用上游自帶的 ci profile
@@ -98,7 +127,7 @@ build() {
   # Keep machine code alongside GCC LTO bytecode in archives bundled into Rust rlibs.
   # The native linker still receives the GCC linker plugin for the final addon.
   CFLAGS="${CFLAGS:-} -ffat-lto-objects" CXXFLAGS="${CXXFLAGS:-} -ffat-lto-objects" \
-  RUSTFLAGS="$RUSTFLAGS -C linker=gcc -C link-arg=-fuse-ld=bfd -C link-arg=-fuse-linker-plugin" \
+  RUSTFLAGS="$RUSTFLAGS $rust_pgo_flags -C linker=gcc -C link-arg=-fuse-ld=bfd -C link-arg=-fuse-linker-plugin" \
     bun run build:native
   bun --cwd=packages/coding-agent run build
 
@@ -110,10 +139,28 @@ build() {
   # 建置即驗證：品牌與功能都要對，壞版直接紅，不要等到使用者端才發現。
   [ "$(./"$_bin" --version)" = "pi/1.7.0" ] \
     || { echo "FATAL: --version 不是 pi/1.7.0" >&2; return 1; }
-  ./"$_bin" --smoke-test >/dev/null \
+  env "${smoke_env[@]}" ./"$_bin" --smoke-test >/dev/null \
     || { echo "FATAL: 品牌化二進位 smoke-test 失敗" >&2; return 1; }
   grep -q '__omp_worker_' packages/coding-agent/src/cli.ts \
     || { echo "FATAL: worker 協定前綴消失" >&2; return 1; }
+
+  if [ "$pgo_mode" = generate ]; then
+    local host_triple llvm_profdata profile_summary
+    local -a raw_profiles=("$rust_profile_dir"/runtime/*.profraw)
+    if [ ! -s "${raw_profiles[0]}" ]; then
+      echo 'Pi Rust PGO smoke test produced no LLVM profiles' >&2
+      return 1
+    fi
+    host_triple=$(sed -n 's/^host: //p' "$rust_profile_dir/rustc-version")
+    llvm_profdata="$(rustc --print sysroot)/lib/rustlib/$host_triple/bin/llvm-profdata"
+    "$llvm_profdata" merge -o "$rust_profile_dir/pi.profdata" "${raw_profiles[@]}" || return 1
+    profile_summary=$("$llvm_profdata" show "$rust_profile_dir/pi.profdata") || return 1
+    if ! grep -Eq '^Maximum function count: [1-9][0-9]*$' <<< "$profile_summary"; then
+      echo 'Pi Rust PGO smoke test recorded no executed functions' >&2
+      return 1
+    fi
+    printf 'Pi Rust PGO 合併 %s 份原始樣本\n%s\n' "${#raw_profiles[@]}" "$profile_summary"
+  fi
 }
 
 package() {

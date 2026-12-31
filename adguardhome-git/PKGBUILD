@@ -43,6 +43,17 @@ build() {
     npm --prefix client_v2 run build-prod
     test -s build/static/index.html
 
+    local pgo_profile="$srcdir/adguardhome.pgo"
+    # Train with the upstream DNS filtering benchmark and check for real samples.
+    go test -mod=readonly -pgo=off -run '^$' -bench '^BenchmarkSafeBrowsing$' \
+        -benchtime=3s -cpuprofile "$pgo_profile" \
+        -o "$srcdir/adguardhome-filtering.test" ./internal/filtering || return 1
+    go tool pprof -raw "$pgo_profile" > "$srcdir/adguardhome-profile.txt" || return 1
+    if ! grep -Fq 'internal/filtering.(*DNSFilter).CheckHost' "$srcdir/adguardhome-profile.txt"; then
+        echo 'AdGuard Home PGO profile has no DNS filtering samples' >&2
+        return 1
+    fi
+
     export CGO_CPPFLAGS="${CPPFLAGS}"
     export CGO_CFLAGS="${CFLAGS}"
     export CGO_CXXFLAGS="${CXXFLAGS}"
@@ -55,6 +66,7 @@ build() {
 
     go build \
         -trimpath \
+        -pgo="$pgo_profile" \
         -buildmode=pie \
         -mod=readonly \
         -modcacherw \
