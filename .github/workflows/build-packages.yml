@@ -3432,7 +3432,11 @@ jobs:
           fi
           case "$PKG" in
             nvidia-utils-beta|nvidia-beta-dkms|lib32-nvidia-utils-beta|nvidia-utils-openrc|snd-pcsp-dkms)
-              _published=$(LC_ALL=C pacman -Si "junlin03-aur/$PKG" 2>/dev/null \
+              # 包尚未進 feed DB / 源短暫不可用時 pacman -Si 回非 0（實測 Build Kernels #949
+              # 的 snd-pcsp-dkms 與 nvidia-utils-openrc 在「目标版本」後 0.7 秒 exit 2），
+              # 在 set -uo pipefail + sh -e 下會直接殺掉 plan 步。首發查不到是常態，
+              # 不能當構建失敗；放過後由下面的 release 資產判重兜住。
+              _published=$( { LC_ALL=C pacman -Si "junlin03-aur/$PKG" 2>/dev/null || true; } \
                 | awk '$1 == "Version" && $2 == ":" {print $3; exit}')
               if [ "$REBUILD" != true ] && [ "$_published" = "$TARGET_PKGVER-$TARGET_PKGREL" ]; then
                 skip "$PKG $_published 已在 junlin03-aur"
