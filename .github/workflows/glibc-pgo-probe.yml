@@ -59,7 +59,10 @@ jobs:
           git -C "$srcdir/glibc" checkout --detach FETCH_HEAD
           source flags.conf
           source PKGBUILD
-          export CFLAGS="$CFLAGS -fPIC -g" LDFLAGS
+          # Preserve PLT relocations in fixtures that exercise lazy binding.
+          # glibc's --enable-bind-now still hardens its installed binaries.
+          export CFLAGS="${CFLAGS// -fno-plt/} -fPIC -g"
+          export LDFLAGS="${LDFLAGS//,-z,now/}"
           if [[ $PROBE_PROFILE != baseline ]]; then
             profile="-fprofile-generate=$PWD/profiles -fprofile-update=atomic"
             CFLAGS+=" $profile"
@@ -99,6 +102,8 @@ jobs:
             exit 1
           fi
           cd "$srcdir/glibc-build"
+          readelf -dW libc.so.6 > libc.dynamic
+          grep -E '\(FLAGS\).*BIND_NOW|\(FLAGS_1\).*\bNOW\b' libc.dynamic
           if [[ $PROBE_PROFILE == arcs-after-freeres ]]; then
             test -f malloc/libc_malloc_debug.so
             if nm -a malloc/libc_malloc_debug.so | grep '__gcov_'; then
@@ -166,6 +171,11 @@ jobs:
           done
           wait "$check_pid" || status=$?
           tail -n 16 "$check_log"
+          readelf -dW elf/tst-initlazyfailmod.so > lazy-fixture.dynamic
+          if grep -E '\(FLAGS\).*BIND_NOW|\(FLAGS_1\).*\bNOW\b' lazy-fixture.dynamic; then
+            echo 'The lazy-binding test module requests eager binding' >&2
+            status=1
+          fi
           if (( status != 0 )) && [[ -f tests.sum ]]; then
             while IFS= read -r failure; do
               test_name=${failure#FAIL: }
