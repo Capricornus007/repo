@@ -8,6 +8,11 @@ name: Build Pacman Repository (reusable)
 on:
   workflow_call:
     inputs:
+      recover_artifacts:
+        description: '要從已完成分片取回的產物 ID'
+        required: false
+        type: string
+        default: ''
       packages:
         description: '套件矩阵（JSON 数组，元素含 key / repo_name / variant）'
         required: true
@@ -30,6 +35,7 @@ env:
 
 jobs:
   build-packages:
+    if: fromJSON(inputs.packages)[0] != null
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout_minutes }}
     strategy:
@@ -4612,14 +4618,35 @@ jobs:
           import pathlib, re
           p = pathlib.Path('pkg_dir/PKGBUILD')
           s = p.read_text()
-          banned = re.compile(r'(systemd|selinux|sepolicy|libselinux|libsemanage|libsepol|journald|resolved|networkd|timesyncd|sysusers|tmpfiles)', re.I)
-          # 1) 依賴陣列移除一切 systemd/selinux 相關套件名
-          s = re.sub(r'(?ms)^((?:check)?(?:make|opt)?depends[+]*=\()(.*?)(\))',
-                     lambda m: m.group(1) + ' '.join(x for x in m.group(2).split() if not banned.search(x)) + m.group(3), s)
-          # 2) 每個 package*() 結束前注入通用清理（含 selinux 與所有 unit/相關路徑）
+          # 使用 Bash 的陣列值，保留註解、換行、空格和帶括號的 optdepends。
+          # 只判斷套件名稱，不能把依賴描述或 nosystemd 相容包一起刪掉。
+          s += r'''
+          _filter_build_deps() {
+            local key item name
+            local -a keep
+            for key in depends makedepends checkdepends optdepends; do
+              declare -p "$key" &>/dev/null || continue
+              local -n deps="$key"
+              keep=()
+              for item in "${deps[@]}"; do
+                name=${item%%[:<>=]*}
+                case "${name,,}" in
+                  *nosystemd*) ;;
+                  *systemd*|*selinux*|*sepolicy*|*libsemanage*|*libsepol*|*journald*|*resolved*|*networkd*|*timesyncd*|*sysusers*|*tmpfiles*) continue ;;
+                esac
+                keep+=("$item")
+              done
+              deps=("${keep[@]}")
+              unset -n deps
+            done
+          }
+          _filter_build_deps
+          unset -f _filter_build_deps
+          '''
+          # 每個 package*() 結束前注入通用清理（含 selinux 與所有 unit/相關路徑）
           cleanup = r'''  # 通用清除 systemd/selinux 及相關死檔案（用戶鐵律）
             rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" "$pkgdir/usr/lib/tmpfiles.d" "$pkgdir/usr/share/tmpfiles.d" "$pkgdir/usr/lib/binfmt.d" "$pkgdir/usr/lib/modules-load.d" "$pkgdir/usr/lib/sysctl.d" "$pkgdir/etc/selinux" "$pkgdir/usr/share/selinux" "$pkgdir/usr/lib/selinux" 2>/dev/null || true
-            find "$pkgdir" -mindepth 1 -not -path '*/elogind/*' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
+            find "$pkgdir" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
           lines = s.split('\n')
           out = []
           inpkg = False
@@ -4705,9 +4732,9 @@ jobs:
           echo "工作目錄: $(pwd)  PKGBUILD mtime=$(stat -c %y PKGBUILD 2>/dev/null)"
           echo "::endgroup::"
           flags="-s --noconfirm -f"
-          # 這三個 in-tree 套件的測試不依賴 GPU，排程與單包驗證都必須執行。
+          # 這些 in-tree 套件的測試不依賴 GPU，排程與單包驗證都必須執行。
           case "${{ matrix.repo_name }}" in
-            gawk-git|autofdo-git|unbound-git) require_checks=true ;;
+            gawk-git|autofdo-git|unbound-git|glibc-git) require_checks=true ;;
             *) require_checks=false ;;
           esac
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
@@ -4934,7 +4961,7 @@ jobs:
               *nosystemd*) : ;;
               *systemd*|*selinux*) echo "::error::$f 產物檔名含 systemd/selinux"; _sysd_link=1 ;;
             esac
-            _sysd_files=$(find "$chk" -mindepth 1 -not -path '*/elogind/*' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
+            _sysd_files=$(find "$chk" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
                  -o -iname '*semanage*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' \
                  -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' \
                  -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' \
@@ -5159,14 +5186,12 @@ jobs:
     concurrency:
       group: deploy-repo-database
       cancel-in-progress: false
-    permissions:
-      contents: write
     container:
       image: archlinux:base-devel
 
     steps:
       - name: 安装工具
-        run: pacman -Syu --noconfirm github-cli
+        run: pacman -Syu --noconfirm github-cli python
 
       - name: 下载所有子 Job 构建好的 `.pkg.tar.zst`
         uses: actions/download-artifact@v8
@@ -5176,15 +5201,26 @@ jobs:
           pattern: pkg-*
           merge-multiple: true
 
+      - name: 從已完成的分片取回並驗證指定的建置產物
+        if: inputs.recover_artifacts != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RECOVER_ARTIFACTS: ${{ inputs.recover_artifacts }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/contents/ci/recover-artifacts.py?ref=$GITHUB_SHA" --jq .content | base64 -d > /tmp/recover-artifacts.py
+          test -s /tmp/recover-artifacts.py
+          python3 /tmp/recover-artifacts.py
+
       - name: 检查是否有构建产物
         id: check_artifacts
         run: |
-          mkdir -p artifact-downloads
-          if [ -z "$(find artifact-downloads -name '*.pkg.tar.zst' -print -quit 2>/dev/null)" ]; then
+          mkdir -p artifact-downloads recovered-artifacts
+          if [ -z "$(find artifact-downloads recovered-artifacts -name '*.pkg.tar.zst' -print -quit 2>/dev/null)" ]; then
             echo "没有构建产物，跳过部署"
             echo "has_artifacts=false" >> $GITHUB_OUTPUT
           else
-            find artifact-downloads -name '*.pkg.tar.zst' -printf '%f\n'
+            find artifact-downloads recovered-artifacts -name '*.pkg.tar.zst' -printf '%f\n'
             echo "has_artifacts=true" >> $GITHUB_OUTPUT
           fi
 
@@ -5232,10 +5268,15 @@ jobs:
             if gh release download "$REPO_RELEASE_TAG" --repo "${{ github.repository }}" \
                  -p "junlin03-aur.db*" -p "junlin03-aur.files*" --clobber \
                && { [ -s junlin03-aur.db ] || [ -s junlin03-aur.db.tar.gz ]; }; then
-              if [ -s junlin03-aur.db ] && [ ! -s junlin03-aur.db.tar.gz ]; then
+              if [ -s junlin03-aur.db ]; then
                 cp -f junlin03-aur.db junlin03-aur.db.tar.gz
               fi
-              db_restored=true; break
+              if [ -s junlin03-aur.files ]; then
+                cp -f junlin03-aur.files junlin03-aur.files.tar.gz
+              fi
+              if [ -s junlin03-aur.files.tar.gz ]; then
+                db_restored=true; break
+              fi
             fi
             echo ">> 第 $_try 次取舊庫失敗，8 秒後重試"
             sleep 8
@@ -5243,6 +5284,19 @@ jobs:
           if [ "$db_restored" != true ]; then
             echo "::error::連續 5 次取不回舊資料庫，中止本輪部署（不上傳半截庫、不清理，保住既有庫）"
             exit 1
+          fi
+          mkdir -p ../previous
+          cp -L junlin03-aur.db.tar.gz junlin03-aur.files.tar.gz ../previous/
+          cd ..
+          gh api "repos/$GH_REPO/contents/ci/publish-repo.py?ref=$GITHUB_SHA" --jq .content | base64 -d > /tmp/publish-repo.py
+          test -s /tmp/publish-repo.py
+          if compgen -G 'recovered-artifacts/*.pkg.tar.zst' >/dev/null; then
+            python3 /tmp/publish-repo.py --stage-recovery
+          fi
+          cd deploy
+          if ! compgen -G '*.pkg.tar.zst' >/dev/null; then
+            echo '本輪沒有需要入庫的產物'
+            exit 0
           fi
           echo "db_restored=true" >> "$GITHUB_OUTPUT"
           # 刻意不用 -n/--new：它看到同名同版本就整条跳过，连依赖变了也不管。
@@ -5300,213 +5354,13 @@ jobs:
             for _rp in "${retired_present[@]}"; do repo-remove junlin03-aur.db.tar.gz "$_rp" >/dev/null 2>&1 || :; done
           fi
 
-          # repo-add 会为数据库留下 *.old 本地备份；它们不应成为仓库入口或 Release 资产。
-          # 注意：下面的 repo-remove 也会再生成 *.old，所以清理必须放在整段最后。
-
-          # 幽灵条目自我修复：从矩阵移除某个包时若只删了资产、没摘 DB 条目，pacman 仍会
-          # 把它列成「可装」，客户端一抓就是 404 并让整个升级事务中止。2026-09-23 实测：
-          # 3bee1e8 把 bspwm-git/sxhkd-git 移出矩阵后，库里就留下两条指向已消失资产的条目，
-          # 一直挂到今天。判据：DB 的 %FILENAME% 既不在本轮待上传的产物里、也不在 Release
-          # 现有资产里 → 从库里摘掉（下一轮它会因「不在库中」被正常重建，若有挂进矩阵）。
-          # 资产清单走 REST 分页而非 gh release view 的 GraphQL 视图：后者在资产数破百时
-          # 会漏看，漏看就会把「其实还在」的条目误判成幽灵删掉。
-          release_id=$(gh api "repos/${{ github.repository }}/releases/tags/$REPO_RELEASE_TAG" \
-                       --jq .id 2>/dev/null | tail -1 || true)
-          all_assets=()
-          if [ -n "$release_id" ]; then
-            mapfile -t all_assets < <(
-              gh api --paginate \
-                "repos/${{ github.repository }}/releases/$release_id/assets?per_page=100" \
-                --jq '.[].name' 2>/dev/null || true)
-          fi
-          if [ "${#all_assets[@]}" -gt 0 ]; then
-            declare -A have_asset=()
-            for a in "${all_assets[@]}"; do have_asset["$a"]=1; done
-            for f in ./*.pkg.tar.zst; do
-              [ -e "$f" ] || continue
-              have_asset["${f##*/}"]=1
-            done
-            ghost=0
-            while IFS= read -r d; do
-              [ -n "$d" ] || continue
-              desc=$(tar -xzOf junlin03-aur.db.tar.gz "$d/desc" 2>/dev/null || true)
-              gname=$(printf '%s\n' "$desc" | awk '/^%NAME%$/{getline; print; exit}')
-              gfile=$(printf '%s\n' "$desc" | awk '/^%FILENAME%$/{getline; print; exit}')
-              [ -n "$gname" ] && [ -n "$gfile" ] || continue
-              # 库里存的是 makepkg 的原始名（epoch 包带冒号），资产名已把冒号换成点号
-              [ -n "${have_asset[${gfile//:/.}]+x}" ] && continue
-              echo "::warning::DB 条目 $gname 指向的 $gfile 已不存在，从库里摘除"
-              repo-remove junlin03-aur.db.tar.gz "$gname" >/dev/null 2>&1 || true
-              ghost=$((ghost + 1))
-            done < <(tar -tzf junlin03-aur.db.tar.gz | awk -F/ 'NF>=2 && $2=="desc" {print $1}' | sort -u)
-            echo "幽灵条目摘除数: $ghost"
-          else
-            echo "::warning::取不到 Release 资产清单，本轮跳过幽灵条目检查"
-          fi
           rm -f junlin03-aur.db.tar.gz.old junlin03-aur.files.tar.gz.old
-          ls -lh
-
-      # 2026-11-25 實測（ttf-font 第六跑）：current-repo 資產數逼近 GitHub 硬上限
-      # 1000，softprops 上傳直接 Validation Failed: file_count limited to 1000。
-      # 原有的「清理舊版本」步驟排在上傳之後，來不及。本步在上傳前修剪：
-      # 新 DB 的 %FILENAME% 集合 = 應存在的包資產，不在集合裡的舊資產（舊版本/
-      # 已摘除包）先刪，資產數恆等於「包數 + db/files」，遠離上限。
-      - name: 上传前修剪（GitHub 1000 资产硬上限）
-        if: steps.check_artifacts.outputs.has_artifacts == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.PERSONAL_BUILD_TOKEN || secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          REPO_RELEASE_TAG: current-repo
-        run: |
-          set -euo pipefail
-          cd deploy
-          # 從目前已 checkout 的 commit 取腳本（不能用 raw/pacman：PR／rollback
-          # 跑的是舊 commit，抓 pacman 會拿到不同版本）。Python 逐頁列舉
-          # asset，白名單＝新 DB %FILENAME% + 本輪 deploy + db/files；其餘
-          # .pkg.tar.zst 都是 DB 不再指向的死資產（舊版本／已退役包）。
-          gh api "repos/${GH_REPO}/contents/ci/prune-release-assets.py?ref=${GITHUB_SHA}" \
-            --jq .content | base64 -d > /tmp/prune-release-assets.py
-          python3 /tmp/prune-release-assets.py junlin03-aur.db.tar.gz .
 
       - name: 部署至 GitHub Releases
-        if: steps.check_artifacts.outputs.has_artifacts == 'true'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: current-repo
-          name: "Custom Personal Repository"
-          prerelease: false
-          files: |
-            deploy/*.pkg.tar.zst
-            deploy/junlin03-aur.db*
-            deploy/junlin03-aur.files*
-
-      # 2026-11-24 實測：db 內 932 條中有 112 條 %SHA256SUM%/%CSIZE% 與 release
-      # asset 真實值不一致（yay-git: db=f15db12c… vs asset=ccc6a5b7…，實算資產
-      # =ccc6a5b7… 且包完好）→ pacman 裝 yay 報「檔案毀損(檢查碼)」。根因：多 shard
-      # 並發部署時 asset 被同名覆蓋、db 沒跟著更新。此閘門用 GitHub API 的
-      # assets[].digest/.size 權威值校正 db 並覆蓋上傳，修源頭、不降標準。
-      - name: 校正 db checksum 與 release asset 一致（fix-db-checksums）
-        if: steps.check_artifacts.outputs.has_artifacts == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.PERSONAL_BUILD_TOKEN || secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          REPO_RELEASE_TAG: current-repo
-        run: |
-          set -euo pipefail
-          _base="https://raw.githubusercontent.com/${GH_REPO}/pacman/ci"
-          _fixed=""
-          for _try in 1 2 3; do
-            if curl -sfL --retry 2 "$_base/fix-db-checksums.py" -o /tmp/fix-db-checksums.py \
-               && [ -s /tmp/fix-db-checksums.py ]; then _fixed=1; break; fi
-            echo ">> 第 $_try 次抓 fix-db-checksums.py 失敗"
-            sleep $((_try * 10))
-          done
-          [ -n "$_fixed" ] || { echo "::error::抓不到 ci/fix-db-checksums.py"; exit 1; }
-          python3 /tmp/fix-db-checksums.py
-
-      - name: 清理旧版本与多余的包资产
         if: steps.check_artifacts.outputs.has_artifacts == 'true' && steps.build_db.outputs.db_restored == 'true'
         env:
-          GH_TOKEN: ${{ secrets.PERSONAL_BUILD_TOKEN || secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-
-          # 以刚上传的数据库为唯一准绳：%FILENAME% 列出的才是 pacman 能看见的包，
-          # 其余 .pkg.tar.zst 资产全是旧版本或已摘除的 debug 包，白占空间。
-          # 这比「只看本轮构建了哪些包名」可靠：哪轮清理漏了，下一轮会自动补上。
-          mapfile -t db_files < <(
-            tar -xzOf deploy/junlin03-aur.db.tar.gz --wildcards '*/desc' \
-              | awk '/^%FILENAME%$/{getline;print}')
-          if [ "${#db_files[@]}" -eq 0 ]; then
-            echo "::error::数据库里一个 %FILENAME% 都读不到，为安全起见不清理"
-            exit 1
-          fi
-
-          # 库里的文件名可能带 epoch 冒号（mpv-git-1:0.41…），而 GitHub 资产名里的
-          # 冒号已在上传前换成点号，比较前先统一成点号。
-          declare -A keep=()
-          for f in "${db_files[@]}"; do
-            keep["${f//:/.}"]=1
-          done
-
-          # 资产清单统一走 REST 分页：gh release view 的 GraphQL 视图在资产数破百时会截断，
-          # 截断会让下面的寬限期逻辑挑错保留对象、也会让比对口径不稳定。
-          release_id=$(gh api "repos/$GH_REPO/releases/tags/$REPO_RELEASE_TAG" \
-                       --jq .id 2>/dev/null | tail -1 || true)
-          if [ -z "$release_id" ]; then
-            echo "::error::取不到 $REPO_RELEASE_TAG 的 release id，为安全起见不清理"
-            exit 1
-          fi
-          mapfile -t release_assets < <(
-            gh api --paginate "repos/$GH_REPO/releases/$release_id/assets?per_page=100" \
-              --jq '.[].name')
-
-          # 寬限期：客戶端（yay/pacman）可能在我们換代的中間就同步了 DB，等它來下載時
-          # 舊資產已被刪掉 → 404 → 整個升級事務中止（2026-09-23 用戶機實測：codex-desktop-git、
-          # mesa-tkg-git、lib32-mesa-tkg-git、oh-my-pi-git 四個同時 404）。
-          # 所以每個 pkgbase 額外保留「最新的一份已被取代的」資產，其餘照舊清掉；
-          # pkgbase 用 DB 裡的目錄名（比從檔名硬拆可靠，包名本身可能含連字號）。
-          mapfile -t db_pkgbases < <(
-            tar -tzf deploy/junlin03-aur.db.tar.gz | awk -F/ 'NF>=2 && $2=="desc" {print $1}' | sort -u)
-          mapfile -t asset_rows < <(
-            gh api --paginate "repos/$GH_REPO/releases/$release_id/assets?per_page=100" \
-              --jq '.[] | select(.name | endswith(".pkg.tar.zst")) | "\(.created_at)\t\(.name)"' | sort -r)
-
-          # rc/正式版互保：當 DB 條目是 -rc 檔（RC 版本號更高而換掉了正式版條目），
-          # 同家族最新的一份「非 -rc」資產額外保留，便於回退安裝；
-          # 反向（DB 已是正式版）不保護 -rc 檔——正式版已涵蓋它，正常清理。
-          declare -A rc_family=()
-          for f in "${db_files[@]}"; do
-            case "${f//:/.}" in
-              *-rc-*) base="${f%%-rc-*}"; rc_family["$base"]=1 ;;
-            esac
-          done
-          if [ "${#rc_family[@]}" -gt 0 ]; then
-            declare -A newest_plain=()
-            for asset in "${release_assets[@]}"; do
-              [[ "$asset" == *.pkg.tar.zst ]] || continue
-              case "$asset" in *-rc-*) continue ;; esac
-              for base in "${!rc_family[@]}"; do
-                [[ "$asset" == "$base-"* ]] || continue
-                ver=$(printf '%s' "${asset#"$base"-}" | cut -d- -f1)
-                if [ -z "${newest_plain[$base]+x}" ]                    || [ "$(vercmp "$ver" "${newest_plain[$base]%%-*}")" = "1" ]; then
-                  newest_plain[$base]="$asset"
-                fi
-                break
-              done
-            done
-            for base in "${!newest_plain[@]}"; do
-              if [ -n "${keep[${newest_plain[$base]}]+x}" ]; then continue; fi
-              echo "RC 在库，保留同家族最新正式版资产: ${newest_plain[$base]}"
-              keep["${newest_plain[$base]}"]=1
-            done
-          fi
-
-          declare -A kept_prev=()
-          for row in ${asset_rows[@]+"${asset_rows[@]}"}; do
-            asset=${row#*$'\t'}
-            [[ "$asset" == *.pkg.tar.zst ]] || continue
-            [ -n "${keep[$asset]+x}" ] && continue
-            base=""
-            for b in ${db_pkgbases[@]+"${db_pkgbases[@]}"}; do
-              case "$asset" in
-                "$b"-*) [ "${#b}" -gt "${#base}" ] && base="$b" ;;
-              esac
-            done
-            if [ -n "$base" ] && [ -z "${kept_prev[$base]+x}" ]; then
-              kept_prev[$base]=1
-              echo "寬限期保留上一版資產（給中途同步過 DB 的客戶端）: $asset"
-              continue
-            fi
-            echo "删除数据库已不引用的资产: $asset"
-            # 兩條 workflow（kernels／git packages）共用同一個 release，清理可能撞在同一份
-            # 資產上；目標狀態是「不存在」，所以 404 就當成功，不要讓它把整條 deploy 判紅
-            # （run 39590235854 的 Build Kernels #317 就是這樣紅的：資產已被另一邊刪掉）。
-            if ! out=$(gh release delete-asset "$REPO_RELEASE_TAG" "$asset" --repo "$GH_REPO" --yes 2>&1); then
-              case "$out" in
-                *"not found"*|*"HTTP 404"*) echo "已不存在（可能由另一條 deploy 清掉）: $asset" ;;
-                *) echo "$out" >&2; exit 1 ;;
-              esac
-            fi
-          done
+          # 先驗全部候選，分批上傳，確認庫與資產相符後才移除被取代的舊版。
+          python3 /tmp/publish-repo.py
