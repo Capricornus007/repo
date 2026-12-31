@@ -4778,8 +4778,8 @@ jobs:
               # 的全域 LTO 連結peer。不降旗標、不關測試，照 openvino 先例給容器
               # 32G swap 讓插樁／LTO 輪跑完。
               if command -v fallocate >/dev/null && command -v swapon >/dev/null; then
-                fallocate -l 32G /tmp/pgo-swapfile && chmod 600 /tmp/pgo-swapfile \
-                  && mkswap /tmp/pgo-swapfile >/dev/null && swapon /tmp/pgo-swapfile \
+                fallocate -l 32G /__w/pgo-swapfile && chmod 600 /__w/pgo-swapfile \
+                  && mkswap /__w/pgo-swapfile >/dev/null && swapon /__w/pgo-swapfile \
                   && swapon --show || echo "::warning::${PACKAGE_NAME} 容器 swap 啟用失敗"
               fi ;;
             graphene-git|openrc-git)
@@ -4790,8 +4790,8 @@ jobs:
               # （run 52943982856），balanced 分區＋容器內 24G swap 保住 Full LTO。
               printf '\nLTOFLAGS="-flto=1 -flto-partition=balanced"\n' >> /etc/makepkg.conf
               if [ "$PACKAGE_NAME" = openvino ] && command -v fallocate >/dev/null && command -v swapon >/dev/null; then
-                fallocate -l 24G /tmp/pgo-swapfile && chmod 600 /tmp/pgo-swapfile \
-                  && mkswap /tmp/pgo-swapfile >/dev/null && swapon /tmp/pgo-swapfile \
+                fallocate -l 24G /__w/pgo-swapfile && chmod 600 /__w/pgo-swapfile \
+                  && mkswap /__w/pgo-swapfile >/dev/null && swapon /__w/pgo-swapfile \
                   && swapon --show || echo "::warning::openvino 容器 swap 啟用失敗"
               fi ;;
           esac
