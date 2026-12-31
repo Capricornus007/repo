@@ -1,0 +1,144 @@
+diff --git a/transpiler/src/plugin.cpp b/transpiler/src/plugin.cpp
+index d4e4f8f..4412a78 100644
+--- a/transpiler/src/plugin.cpp
++++ b/transpiler/src/plugin.cpp
+@@ -288,6 +288,12 @@ public:
+             runtime_options_loaded = true;
+             load_wyrm_options();
+         }
++        if (std::getenv("WYRM_I686_CDECL")) {
++            VERIFY(TYPE_PRECISION(ptr_type_node) == 32 &&
++                   !(global_options.x_ix86_isa_flags & OPTION_MASK_ISA_64BIT),
++                   "Wyrm i686 requires the GCC -m32 target");
++            wyrm_globals::target_i686 = true;
++        }
+         if(std::getenv("WYRM_VERBOSE")) {
+             fprintf(stderr, "WYRM_EXEC pid=%d in_lto_p=%d fn=%s\n",
+                     (int)getpid(), (int)in_lto_p, get_name(fun->decl));
+diff --git a/transpiler/src/simple_gimple_to_bimple_converter.cpp b/transpiler/src/simple_gimple_to_bimple_converter.cpp
+index a8bfc5f..e0d86e0 100644
+--- a/transpiler/src/simple_gimple_to_bimple_converter.cpp
++++ b/transpiler/src/simple_gimple_to_bimple_converter.cpp
+@@ -48,6 +48,17 @@
+
+ using namespace std::string_literals;
+
++static void verify_i686_cdecl_type(tree type) {
++    if (!wyrm_globals::target_i686 || !type) return;
++    for (const char* attr : {"stdcall", "fastcall", "thiscall", "regparm", "sseregparm", "ms_abi"}) {
++        VERIFY(!lookup_attribute(attr, TYPE_ATTRIBUTES(type)), "Unsupported i686 calling convention", attr);
++    }
++    VERIFY(!AGGREGATE_TYPE_P(TREE_TYPE(type)), "Unsupported i686 aggregate return");
++    for (tree args = TYPE_ARG_TYPES(type); args; args = TREE_CHAIN(args)) {
++        VERIFY(!AGGREGATE_TYPE_P(TREE_VALUE(args)), "Unsupported i686 aggregate argument");
++    }
++}
++
+ // done for magic enum reasons
+ // copied from https://chromium.googlesource.com/chromiumos/third_party/gcc/+/refs/heads/factory-rambi-6420.B/gcc/gimple.h#71
+ enum class gimple_rhs_class_class {
+@@ -1764,6 +1775,9 @@ public:
+     std::unique_ptr<bimple::statement> generate_call(gcall* statement) {
+         tree lhs = gimple_call_lhs(statement);
+         tree fun = gimple_call_fn(statement);
++        if (!gimple_call_internal_p(statement)) {
++            verify_i686_cdecl_type(gimple_call_fntype(statement));
++        }
+         if(gimple_call_internal_p(statement)) {
+             internal_fn ifn = gimple_call_internal_fn(statement);
+             if(ifn == IFN_REDUC_PLUS) {
+@@ -2575,6 +2589,7 @@ public:
+     }
+
+     bimple::function generate_function(function* fun) {
++        verify_i686_cdecl_type(TREE_TYPE(fun->decl));
+         current_fun = fun;
+         volatile_nodes.clear();
+         full_complex_names.clear();
+diff --git a/transpiler/src/wyrm_globals.h b/transpiler/src/wyrm_globals.h
+index 90e25a0..4b0fbf0 100644
+--- a/transpiler/src/wyrm_globals.h
++++ b/transpiler/src/wyrm_globals.h
+@@ -45,6 +45,7 @@ namespace wyrm_globals {
+     inline std::set<std::string> compiler_used;
+     inline std::map<std::string, std::string> external_decls;
+     inline std::map<std::string, std::string> global_vars;
++    inline bool target_i686 = false;
+     // 2026-12-25：全域初始值引用到的外部符號。flush_module 時才補上宣告，
+     // 才能先知道該符號是否已在本編譯單元定義。
+     inline std::set<std::string> referenced_functions;
+@@ -160,7 +161,12 @@ namespace wyrm_globals {
+         if(empty) {
+             // 明確指定 x86_64 target triple，避免 clang 每次都警告
+             // 「overriding the module target triple」。
+-            f << "target triple = \"x86_64-unknown-linux-gnu\"\n";
++            if (target_i686) {
++                f << "target datalayout = \"e-m:e-p:32:32-p270:32:32-p271:32:32-p272:64:64-i128:128-f64:32:64-f80:32-n8:16:32-S128\"\n"
++                  << "target triple = \"i686-unknown-linux-gnu\"\n";
++            } else {
++                f << "target triple = \"x86_64-unknown-linux-gnu\"\n";
++            }
+         }
+         // module asm 裡的符號對 LLVM 最佳化器是不可見的；若該符號是本編譯單元定義的
+         // internal 函式／變數，記得放進 @llvm.compiler.used，避免 GlobalDCE 把它刪掉。
+diff --git a/transpiler/wyrm-lto b/transpiler/wyrm-lto
+index d96f234..b908c40 100755
+--- a/transpiler/wyrm-lto
++++ b/transpiler/wyrm-lto
+@@ -25,6 +25,7 @@ PLUGIN="${WYRM_PLUGIN:-/usr/lib/wyrm/libplugin.so}"
+ CLANG="${CLANG:-clang}"
+ OUT="a.out"
+ EMIT_ONLY=0
++I686_CDECL=0
+ USER_ARGS=()
+
+ while [ $# -gt 0 ]; do
+@@ -34,6 +35,8 @@ while [ $# -gt 0 ]; do
+             OUT="$2"; shift 2 ;;
+         --emit-llvm)
+             EMIT_ONLY=1; shift ;;
++        --i686-cdecl)
++            I686_CDECL=1; shift ;;
+         --plugin)
+             [ $# -ge 2 ] || { echo "wyrm-lto: --plugin 需要參數" >&2; exit 2; }
+             PLUGIN="$2"; shift 2 ;;
+@@ -163,15 +166,25 @@ append_clang_input() {
+ # 而且 32 位元物件的資料模型／呼叫慣例與 64 位元不同，直接交給 GCC 編譯。
+ for a in "${USER_ARGS[@]}"; do
+     case "$a" in
+-        *.S|*.s|-m16|-m32)
++        *.S|*.s|-m16)
+             exec "$GCC_BIN" "${USER_ARGS[@]}" -o "$OUT"
+             ;;
++        -m32)
++            if [ "$I686_CDECL" = 0 ]; then
++                exec "$GCC_BIN" "${USER_ARGS[@]}" -o "$OUT"
++            fi
++            ;;
+     esac
+ done
+
+ # 分離只給 GCC 與只給 clang 的旗標
+ GCC_ARGS=()
+ CLANG_ARGS=()
++if [ "$I686_CDECL" = 1 ]; then
++    export WYRM_I686_CDECL=1
++    USER_ARGS+=(-m32)
++    CLANG_ARGS+=(--target=i686-unknown-linux-gnu)
++fi
+ COMPILE_ONLY=0
+ SKIP_CLANG=0
+ # 2026-12-25：GCC LTO 模式（-flto、且後面沒有 -fno-lto 蓋掉）。
+@@ -193,6 +206,12 @@ for a in "${USER_ARGS[@]}"; do
+         -flto|-flto=*)
+             LTO_COMPILE=1
+             GCC_ARGS+=("$a") ;;
++        -mregparm=*|-msseregparm|-mrtd|-mx32|-m64)
++            if [ "$I686_CDECL" = 1 ]; then
++                echo "wyrm-lto: --i686-cdecl cannot use $a" >&2
++                exit 2
++            fi
++            GCC_ARGS+=("$a"); CLANG_ARGS+=("$a") ;;
+         -fno-lto)
+             LTO_COMPILE=0
+             GCC_ARGS+=("$a") ;;

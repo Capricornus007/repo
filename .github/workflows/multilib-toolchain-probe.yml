@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/multilib-toolchain-probe.yml
       - ci/probe-multilib-apk.sh
+      - ci/probe-wyrm-i686.patch
 permissions:
   contents: read
 jobs:
@@ -100,14 +101,20 @@ jobs:
     container: archlinux:base-devel
     steps:
       - name: Build Wyrm with the same GCC used to emit GIMPLE
+        env:
+          PROBE_REV: ${{ github.sha }}
+          PROBE_REPOSITORY: ${{ github.repository }}
         run: |
           set -eu
-          pacman -Syu --noconfirm --needed gcc git clang llvm lld cmake ninja
+          sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//;}' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed gcc git clang llvm lld cmake ninja lib32-glibc lib32-gcc-libs
           wyrm_src=ebd75aba960d36f4322b2793407ac6d0f46a3e18
           git init -q wyrm
           git -C wyrm fetch --depth 1 https://github.com/Capricornus007/wyrm.git "$wyrm_src"
           git -C wyrm checkout -q --detach FETCH_HEAD
           test "$(git -C wyrm rev-parse HEAD)" = "$wyrm_src"
+          curl -fSsL --retry 3 "https://raw.githubusercontent.com/$PROBE_REPOSITORY/$PROBE_REV/ci/probe-wyrm-i686.patch" -o wyrm-i686.patch
+          git -C wyrm apply "$PWD/wyrm-i686.patch"
           test -f "$(g++ -print-file-name=plugin)/include/gcc-plugin.h"
           cmake -S wyrm/transpiler -B wyrm-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
           cmake --build wyrm-build
@@ -141,6 +148,51 @@ jobs:
           gcc -O2 -flto -flto-partition=none main.c transform.c -o gcc-reference
           clang -O2 -flto=full -fuse-ld=lld main.c transform.c -o clang-reference
           for executable in mixed gcc-reference clang-reference; do
+            "./$executable" pass
+            result=0
+            "./$executable" || result=$?
+            test "$result" = 1
+          done
+      - name: Compare the i686 C ABI across Wyrm, GCC and Clang
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd wyrm-artifacts
+          cat > native.c <<'C'
+          long native_read(const long *values, int index, long bias)
+          {
+              return values[index] + bias;
+          }
+          C
+          cat > i686.c <<'C'
+          long native_read(const long *, int, long);
+          int main(int argc, char **argv)
+          {
+              _Static_assert(sizeof(void *) == 4 && sizeof(long) == 4, "i686 ILP32 required");
+              long values[] = { 7, -41, 19 };
+              return argc != 2 || native_read(values + 1, -1, -13) != -6;
+          }
+          C
+          gcc -m32 -O2 -fno-lto -c native.c -o native-gcc.o
+          clang -m32 -O2 -fno-lto -c native.c -o native-clang.o
+          export WYRM_PLUGIN="$PWD/../wyrm-build/libplugin.so" WYRM_VERBOSE=1
+          bash ../wyrm/transpiler/wyrm-lto --i686-cdecl --emit-llvm -O2 -o i686.ll i686.c native-gcc.o
+          grep -E '^target triple.*i686' i686.ll
+          grep -E '^target datalayout.*p:32:32' i686.ll
+          grep -E '^declare.*i32 @native_read\(ptr, i32, i32\)' i686.ll
+          clang --target=i686-unknown-linux-gnu -O2 -flto=full -c i686.ll -o i686.bc
+          llvm-dis i686.bc -o i686-bitcode.ll
+          for compiler in gcc clang; do
+            clang --target=i686-unknown-linux-gnu -O2 -flto=full -fuse-ld=lld \
+              i686.bc "native-$compiler.o" -o "i686-mixed-$compiler"
+            readelf -h "i686-mixed-$compiler" | grep -E 'Class: *ELF32'
+            readelf -Wl "i686-mixed-$compiler" | grep -F '/lib/ld-linux.so.2'
+            readelf -Wd "i686-mixed-$compiler" | grep -F '[libc.so.6]'
+            readelf -p .comment "i686-mixed-$compiler" | grep -F LLD
+          done
+          gcc -m32 -O2 -flto -flto-partition=none i686.c native.c -o i686-gcc-reference
+          clang -m32 -O2 -flto=full -fuse-ld=lld i686.c native.c -o i686-clang-reference
+          for executable in i686-mixed-gcc i686-mixed-clang i686-gcc-reference i686-clang-reference; do
             "./$executable" pass
             result=0
             "./$executable" || result=$?
