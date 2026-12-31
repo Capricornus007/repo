@@ -67,7 +67,8 @@ build_abi() (
       export LLVM_PROFILE_FILE="$profile/%m-%p.profraw"
       linker=lld lto='-flto=full'
       generate='-fprofile-instr-generate'
-      use="-fprofile-instr-use=$profile/openrc.profdata -Werror=profile-instr-out-of-date"
+      # Meson's compiler probe defines a separate main with no matching profile.
+      use="-fprofile-instr-use=$profile/openrc.profdata"
       meson_args=(--cross-file "$work/i686.ini" --libdir=/usr/lib32)
       ;;
   esac
