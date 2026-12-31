@@ -66,6 +66,11 @@ build() {
   echo 'build-programs=no' >> configparms
   # check-localplt requires the libc allocator and libm hooks to remain interposable.
   printf 'LDFLAGS = %s\n' "${LDFLAGS//,-Bsymbolic-functions/}" >> configparms
+  # ci/pgo-build.sh 的 multilib -fPIC 只Inject在 pass1，pass2 還原後消失；
+  # 兩輪 relocation model 漂移會讓 PGO 樣本對不上（syslog-ng #429 的 43 項
+  # CRASH 已實證，f314826b）。兩輪都釘死 -fPIC。
+  export CFLAGS="$CFLAGS -fPIC"
+  export CXXFLAGS="$CXXFLAGS -fPIC"
   local cflags="${CFLAGS/-Wp,-D_FORTIFY_SOURCE=2/}"
   CFLAGS="${cflags//-fno-semantic-interposition/}" \
   "$srcdir/$_gitname/configure" \
