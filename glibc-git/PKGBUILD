@@ -39,22 +39,21 @@ prepare() {
   printf '\n# v2.31 PGO: ld.so components must not be instrumented\noverride CFLAGS += -fno-profile-generate -fno-profile-arcs\nLDFLAGS += -fno-profile-generate -fno-profile-arcs\n' >> elf/Makefile
   printf '\n# v2.31 PGO: rtld components must not be instrumented\nrtld-CFLAGS += -fno-profile-generate -fno-profile-arcs\n' >> elf/rtld-Rules
   # gen-as-const 從 gcc -S 的組語讀取位移，LTO 中間碼沒有可供擷取的標記。
-  # 僅對產生 .sym 標頭的探針輸出組語，實際函式庫仍使用 LTO、PGO 與 CET。
+  # 只對產生 .sym 標頭的探針輸出組語。
   sed -i 's/ -DGEN_AS_CONST_HEADERS / -fno-lto -DGEN_AS_CONST_HEADERS /' Makerules
   grep -q -- '-fno-lto -DGEN_AS_CONST_HEADERS' Makerules || return 1
-  # LTO：Makeconfig 過濾 -fno-plt、rtld-CFLAGS 的 -fno-lto 拿掉。
-  grep -q -- '-fno-lto' elf/rtld-Rules && sed -i 's/-fno-lto//g' elf/rtld-Rules || true
+  # libgcov 的 indirect-call 計數器使用 TLS。工具和測試以 -nostdlib
+  # 連結，gcc 隱式追加的 -lgcov 晚於 --as-needed ld.so，會漏掉
+  # __tls_get_addr。只在插樁階段把它前移到 libc 和動態載入器之前。
+  if [[ " $CFLAGS " == *" -fprofile-generate"* ]]; then
+    sed -i -e 's/^link-libc-between-gnulib = /link-libc-between-gnulib = -lgcov /' \
+           -e '/^link-libc-static\(-tests\)\? = /s/--start-group /--start-group -lgcov /' Makeconfig
+    grep -q '^link-libc-between-gnulib = -lgcov ' Makeconfig || return 1
+    grep -q '^link-libc-static = -Wl,--start-group -lgcov ' Makeconfig || return 1
+  fi
 }
 
 build() {
-  # 2026-12-30：從根源處理 libgcov.a。CI 注入的 -fprofile-generate=PATH 會啟用
-  # libgcov.a 裡以 __thread 實作的 indirect-call profiler，而 glibc 自舉期間
-  # link sln/iconv_prog 等nostdlib／靜態工具時既沒有 libc.so、也不能link動態ld.so
-  # → 該物件要的 __tls_get_addr 無處可來。改為等價的 arc＋value profiling：
-  # 所有小工具照樣全量插樁、照樣產 .gcda 餵 pass2，只是不拉進
-  # libgcov.a 唯一需要 __tls_get_addr 的那個 TLS 物件。
-  export CFLAGS="$(printf '%s' "$CFLAGS" | sed -E 's|-fprofile-generate=([^ ]+)|-fprofile-arcs -fprofile-values -fprofile-dir=\1|g; s|-fprofile-generate|-fprofile-arcs -fprofile-values|g')"
-  export LDFLAGS="$(printf '%s' "$LDFLAGS" | sed -E 's|-fprofile-generate=([^ ]+)|-fprofile-arcs -fprofile-values -fprofile-dir=\1|g; s|-fprofile-generate|-fprofile-arcs -fprofile-values|g')"
   cd "$srcdir/glibc-build"
   echo 'slibdir=/usr/lib' > configparms
   echo 'rtlddir=/usr/lib' >> configparms
@@ -71,18 +70,13 @@ build() {
   # libc.so（-nostdlib 連結）內含插樁物件，elf/Makefile 的 -fno-profile-generate
   # 抑制 gcc 自動鏈 libgcov；LDLIBS-c.so 寫 configparms 會被 configure 靜默丟棄
   # （run 52781882458 實證），必須 configure 之後直接寫進生成的 config.make。
-  echo 'LDLIBS-c.so += -lgcov' >> "$srcdir/glibc-build/config.make"
+  if [[ " $CFLAGS " == *" -fprofile-generate"* ]]; then
+    echo 'LDLIBS-c.so += -lgcov' >> "$srcdir/glibc-build/config.make"
+  fi
   # vfprintf-internal 的 profile-use 冷熱分割會炸彙編（can't resolve .text.unlikely），
   # 單檔關 partition，其餘 4000+ 檔案全量 PGO。
   for _suf in .o .os .c; do
     echo "CFLAGS-vfprintf-internal$_suf += -fno-reorder-blocks-and-partition" >> "$srcdir/glibc-build/config.make"
-  done
-  # gcc16 的 libgcov indirect-call profiler 以 __thread 實作 → host 工具（nonlib）
-  # 連結拉進 libgcov 後要 __tls_get_addr，而 x86_64 的定義在 ld.so（--as-needed 被拒）
-  # → iconvconfig/locale 連結炸（run 52790992726 實證）。nonlib/nscd 工具不是 PGO
-  # 目標，整模組免插樁，libgcov 就不會被 driver 自動鏈進工具連結線。
-  for _m in nonlib nscd; do
-    echo "CFLAGS-$_m += -fno-profile-arcs -fno-profile-values -fno-profile-generate" >> "$srcdir/glibc-build/config.make"
   done
   make -O
   sed -i '/build-programs=/s#no#yes#' configparms
@@ -94,7 +88,7 @@ build() {
 check() {
   cd "$srcdir/glibc-build"
   sed -i '/FORTIFY/d' configparms || true
-  make -O check || true
+  make -O check
 }
 
 package() {
