@@ -12,7 +12,7 @@ arch="x86_64"
 url="https://www.qt.io"
 license="GPL-2.0-only LGPL-3.0-only"
 # Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：qt6-multimedia
-depends="gcc-libs glibc gstreamer gst-plugins-base-libs libpulse qt6-base-git qt6-declarative-git !qt6-multimedia"
+depends="gcc-libs glibc gstreamer gst-plugins-base-libs libpulse libxrandr qt6-base-git qt6-declarative-git !qt6-multimedia"
 makedepends="git cmake ninja libjpeg-turbo libpng ffmpeg"
 # Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
 #   ffmpeg: FFmpeg 後端（GStreamer 之外的另一套播放管線）
@@ -38,8 +38,12 @@ build() {
     -DINSTALL_LIBEXECDIR=lib/qt6 \
     -DINSTALL_PLUGINSDIR=lib/qt6/plugins \
     -DINSTALL_QMLDIR=lib/qt6/qml \
-    -DQT_BUILD_TESTS=OFF
+    -DQT_BUILD_TESTS=ON
   cmake --build build
+}
+
+check() {
+  QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure --no-tests=error
 }
 
 package() {
