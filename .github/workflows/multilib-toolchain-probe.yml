@@ -1,0 +1,64 @@
+name: Verify both glibc ABIs with Full LTO
+on:
+  push:
+    branches: [codex/glibc-pgo-probe]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install toolchains with 32-bit glibc
+        run: |
+          sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//;}' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed clang lld llvm mold lib32-glibc lib32-gcc-libs
+      - name: Verify native GCC and Clang packages can be built and run
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > lib.c <<'C'
+          __attribute__((visibility("default"))) int threshold(int input)
+          {
+              return input * 2 + 5;
+          }
+          C
+          cat > main.c <<'C'
+          #include <stdio.h>
+          int threshold(int);
+          int main(void)
+          {
+              return puts(threshold(18) == 41 ? "PASS" : "FAIL") < 0;
+          }
+          C
+
+          for bits in 64 32; do
+            for toolchain in gcc clang; do
+              if [[ $toolchain == gcc ]]; then
+                cc=gcc
+                lto=(-flto -flto-partition=none -fuse-ld=mold)
+                linker=mold
+              else
+                cc=clang
+                lto=(-flto=full -fuse-ld=lld)
+                linker=LLD
+              fi
+              mkdir -p "$bits/$toolchain"
+              (
+                cd "$bits/$toolchain"
+                common=(-m"$bits" -march=znver3 -mtune=znver3 -O3 -g "${lto[@]}")
+                "$cc" "${common[@]}" -fPIC -c ../../lib.c -o lib.o
+                "$cc" "${common[@]}" -shared -Wl,-soname,libprobe.so.1 lib.o -o libprobe.so.1
+                ln -s libprobe.so.1 libprobe.so
+                "$cc" "${common[@]}" -c ../../main.c -o main.o
+                "$cc" "${common[@]}" main.o -L. -lprobe -Wl,-rpath,'$ORIGIN' -o smoke
+                readelf -h smoke | grep -E "Class: *ELF$bits"
+                readelf -h libprobe.so.1 | grep -E "Class: *ELF$bits"
+                readelf -Wl smoke | grep 'Requesting program interpreter'
+                readelf -Wd smoke | grep -F '[libprobe.so.1]'
+                readelf -p .comment smoke | grep -i "$linker"
+                test "$(./smoke)" = PASS
+                printf 'Verified %s, %s and ELF%s with dynamic linking\n' "$cc" "$linker" "$bits"
+              )
+            done
+          done

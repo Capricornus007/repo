@@ -78,8 +78,10 @@ jobs:
           done
           if [[ -x dlfcn/tststatic ]]; then
             readelf -h dlfcn/tststatic | grep -E 'Class:|Machine:|Type:'
-            gdb -q -batch -ex "set environment LD_LIBRARY_PATH $PWD:$PWD/dlfcn" \
-              -ex 'set disable-randomization off' -ex 'run --direct' -ex 'bt 18' \
+            gdb -q -batch -ex 'set startup-with-shell off' \
+              -ex 'set disable-randomization off' \
+              -ex "set environment LD_LIBRARY_PATH $PWD:$PWD/dlfcn" \
+              -ex 'run --direct' -ex 'bt 24' -ex 'x/i $pc' \
               --args "$PWD/dlfcn/tststatic" || true
           fi
           exit "$((failures > 0))"
