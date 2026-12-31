@@ -284,7 +284,8 @@
     "key": "graphene-git",
     "repo_name": "graphene-git",
     "variant": "none",
-    "kind": "aur"
+    "kind": "aur",
+    "in_tree": true
   },
   {
     "key": "graphite-git",
