@@ -62,6 +62,10 @@ prepare() {
   # 對当前 master 仍套得上 → 硬套。nettle-4.patch 已過時（master 的 http-ntlm.c
   # 早含 #if NETTLE_VERSION_MAJOR >= 4），故不帶。
   git apply ../wget.patch
+  # AX_FILE_ESCAPES expands these five names to shell assignments.
+  sed -i '/^m4_pattern_allow(\[AX_CHECK_GNU_MAKE_HEADLINE\])$/a\
+m4_pattern_allow([^AX_(DOLLAR|SRB|SLB|BS|DQ)$])' configure.ac
+  grep -Fxq 'm4_pattern_allow([^AX_(DOLLAR|SRB|SLB|BS|DQ)$])' configure.ac || return 1
   sh bootstrap
   autoreconf -fiv
 }
@@ -79,7 +83,7 @@ build() {
 
 check() {
   cd wget-git
-  make check || true
+  make check
 }
 
 package() {
