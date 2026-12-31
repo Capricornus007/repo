@@ -2,12 +2,20 @@ name: Probe glibc PGO test failures
 on:
   push:
     branches: [codex/glibc-pgo-probe]
+    paths:
+      - .github/workflows/glibc-pgo-probe.yml
+      - glibc-git/PKGBUILD
+      - ci/makepkg-flags.conf
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [baseline, generate]
     container:
       image: archlinux:base-devel
       options: --privileged
@@ -35,6 +43,7 @@ jobs:
         env:
           PROBE_REV: ${{ github.sha }}
           PROBE_REPOSITORY: ${{ github.repository }}
+          PROBE_PROFILE: ${{ matrix.profile }}
         run: |
           set -euo pipefail
           cd /tmp/glibc-probe
@@ -50,9 +59,12 @@ jobs:
           git -C "$srcdir/glibc" checkout --detach FETCH_HEAD
           source flags.conf
           source PKGBUILD
-          profile="-fprofile-generate=$PWD/profiles -fprofile-update=atomic"
-          export CFLAGS="$CFLAGS -fPIC -g $profile"
-          export LDFLAGS="$LDFLAGS $profile"
+          export CFLAGS="$CFLAGS -fPIC -g" LDFLAGS
+          if [[ $PROBE_PROFILE == generate ]]; then
+            profile="-fprofile-generate=$PWD/profiles -fprofile-update=atomic"
+            CFLAGS+=" $profile"
+            LDFLAGS+=" $profile"
+          fi
           export MAKEFLAGS="-j$(nproc)"
           prepare
           if ! build > build.log 2>&1; then
@@ -62,6 +74,30 @@ jobs:
           cd "$srcdir/glibc-build"
           sed -i '/FORTIFY/d' configparms
           make -C "$srcdir/glibc" objdir="$PWD" "$PWD/testroot.pristine/install.stamp" > testroot.log 2>&1 || tail -n 18 testroot.log
+          debug_test() {
+            local test=$1
+            local -a debugger=(gdb -q -batch -ex 'set startup-with-shell off'
+              -ex 'set disable-randomization off' -ex 'set debuginfod enabled off'
+              -ex 'set environment LC_ALL C'
+              -ex "set environment LOCPATH $PWD/localedata"
+              -ex "set environment GCONV_PATH $PWD/iconvdata")
+            local -a inferior=("$PWD/$test" --direct)
+            case $test in
+              dlfcn/*|ctype/*)
+                debugger+=(-ex "set environment LD_LIBRARY_PATH $PWD/${test%/*}:$PWD:$PWD/elf")
+                ;;
+              catgets/*)
+                debugger+=(-ex "set environment NLSPATH $PWD/catgets/%l/%N.cat"
+                  -ex 'set environment LANG de'
+                  -ex "set environment MALLOC_TRACE $PWD/$test.mtrace"
+                  -ex "set environment LD_PRELOAD $PWD/malloc/libc_malloc_debug.so")
+                inferior=("$PWD/elf/ld-linux-x86-64.so.2" --library-path "$PWD:$PWD/elf:$PWD/malloc" "${inferior[@]}")
+                ;;
+              *) return 0 ;;
+            esac
+            "${debugger[@]}" -ex run -ex 'bt 24' -ex 'info sharedlibrary' --args "${inferior[@]}" || true
+          }
+          readelf --dyn-syms -W elf/ld-linux-x86-64.so.2 | grep -F __pointer_chk_guard
           failures=0
           for test in dlfcn/tststatic ctype/tst-ctype-tls-dlopen-static catgets/tst-catgets debug/tst-fortify-syslog; do
             printf '\nRunning %s\n' "$test"
@@ -71,19 +107,12 @@ jobs:
             else
               tail -n 18 test.log
             fi
-            if ! grep -q "^PASS: $test$" "$test.test-result"; then
+            if [[ ! -f "$test.test-result" ]] || ! grep -qxF "PASS: $test" "$test.test-result"; then
               failures=$((failures + 1))
               if [[ -f "$test.out" ]]; then head -n 12 "$test.out"; fi
+              if [[ -x "$test" ]]; then debug_test "$test"; fi
             fi
           done
-          if [[ -x dlfcn/tststatic ]]; then
-            readelf -h dlfcn/tststatic | grep -E 'Class:|Machine:|Type:'
-            gdb -q -batch -ex 'set startup-with-shell off' \
-              -ex 'set disable-randomization off' \
-              -ex "set environment LD_LIBRARY_PATH $PWD:$PWD/dlfcn" \
-              -ex 'run --direct' -ex 'bt 24' -ex 'x/i $pc' \
-              --args "$PWD/dlfcn/tststatic" || true
-          fi
           exit "$((failures > 0))"
           BASH
           setting=kernel.apparmor_restrict_unprivileged_userns
@@ -92,4 +121,4 @@ jobs:
             su builder -c 'unshare --user --map-root-user --mount --propagation private true'
             echo "Builder can create and map a private mount namespace"
           fi
-          su builder -c 'bash probe.sh'
+          su --whitelist-environment=PROBE_PROFILE builder -c 'bash probe.sh'
