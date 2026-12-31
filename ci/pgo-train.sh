@@ -10,6 +10,27 @@ pdir=$1; pd=$2
 cd "$pdir" || exit 0
 [ -w "$pd" ] || exit 0
 
+if [ "${3:-}" = mesa-tkg-git ]; then
+  [ -f src/_build64/build.ninja ] || exit 1
+  for arch in 64 32; do
+    builddir="src/_build$arch"
+    [ -f "$builddir/build.ninja" ] || continue
+    out="$pd/train/$arch"
+    mkdir -p "$out" || exit 1
+    if ! meson test -C "$builddir" --list --suite llvmpipe | grep -q 'lp_test_'; then
+      echo "Mesa $arch 位元的建置缺少 llvmpipe 測試"
+      exit 1
+    fi
+    LLVM_PROFILE_FILE="$out/%m-%p.profraw" meson test -C "$builddir" \
+      --no-rebuild --suite llvmpipe --print-errorlogs || exit 1
+    if ! find "$out" -type f -name '*.profraw' -size +0c -print -quit | grep -q .; then
+      echo "Mesa $arch 位元的 llvmpipe 測試未產生有效 PGO 樣本"
+      exit 1
+    fi
+  done
+  exit 0
+fi
+
 # 0) python 專屬訓練（v2.29）：CPython 官方 PGO 負載 -m test --pgo。
 #    PKGBUILD 已廢除 --enable-optimizations（避免雙重插樁），外層 PGO 全權負責，
 #    訓練負載由這裡補上 —— 用官方精選的 PGO 測試子集跑插樁直譯器。

@@ -1154,13 +1154,13 @@ jobs:
               # 不到、run 45660785991 warning 實錘），改往 customization.cfg 的
               # _additional_meson_flags 追加 -Db_pie=false——該變數在 arch-meson
               # 參數列末尾，meson 後者覆蓋前者。b_pie 只是 ASLR 特性。
-              sed -i 's/^_additional_meson_flags="\(--strip --buildtype release\)"/_additional_meson_flags="\1 -Db_pie=false"/' pkg_dir/customization.cfg
+              sed -i 's/^_additional_meson_flags="\(--strip --buildtype release\)"/_additional_meson_flags="\1 -Db_pie=false -Dbuild-tests=true"/' pkg_dir/customization.cfg
               # 2026-11-28：chaotic cfg 現有 32 位專用 _additional_meson_flags_32，
               # PKGBUILD 的 _build32 arch-meson 同時拼通用與 _32 兩個變數。再往
               # _32 注入一道，確保 b_pie=false 一定落到 32 位構建（vtn_bindgen2
               # R_386_32 那條路徑）；任一注入沒匹配就直接紅，不再靜默放過。
               sed -i 's/^_additional_meson_flags_32=""/_additional_meson_flags_32="-Db_pie=false"/' pkg_dir/customization.cfg
-              grep -q '_additional_meson_flags="[^"]*Db_pie=false' pkg_dir/customization.cfg \
+              grep -q '_additional_meson_flags="[^"]*Db_pie=false -Dbuild-tests=true' pkg_dir/customization.cfg \
                 || { echo "::error::b_pie 通用注入未匹配，chaotic cfg 格式已變"; exit 1; }
               grep -q '_additional_meson_flags_32="-Db_pie=false"' pkg_dir/customization.cfg \
                 || { echo "::error::b_pie 32 位注入未匹配，chaotic cfg 格式已變"; exit 1; }
@@ -4664,7 +4664,7 @@ jobs:
           _pgo_name="${{ matrix.repo_name }}"
           _pgo_pd="/tmp/pgo-data-${_pgo_name}"
           PGO_RUNAS="$_runas" PGO_MP_ENV="$_mp_env" \
-            /usr/local/bin/pgo-build pre "$_pgo_name" "$flags" "$_pgo_pd" "$PWD"
+            /usr/local/bin/pgo-build pre "$_pgo_name" "$flags" "$_pgo_pd" "$PWD" || exit 1
           # 下面 until 迴圈即 pass2 最終構建（讀 -fprofile-use，出 .pkg.tar.zst）。
           # pgo-build pre 寫出的 RUSTFLAGS env 片段必須直接進 makepkg 命令字串：
           # pass1 的 export 在 step 間丟失、makepkg.conf 的 RUSTFLAGS+= 又進不了
