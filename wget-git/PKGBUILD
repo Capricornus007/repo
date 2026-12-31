@@ -12,6 +12,7 @@ license=('GPL3')
 depends=('glibc' 'zlib' 'gnutls' 'libidn2' 'libidn2.so' 'util-linux-libs' 'libuuid.so'
          'libpsl' 'libpsl.so' 'pcre2' 'nettle' 'libnettle.so')
 makedepends=('autoconf-archive' 'git' 'gperf' 'perl' 'help2man' 'python')
+checkdepends=('perl-http-daemon' 'perl-http-message' 'perl-io-socket-ssl')
 optdepends=('ca-certificates: HTTPS downloads')
 conflicts=('wget')
 provides=('wget')
