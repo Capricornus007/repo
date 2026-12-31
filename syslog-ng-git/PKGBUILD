@@ -14,8 +14,8 @@ makedepends=(git autoconf-archive pkgconf bison flex gperf criterion)
 checkdepends=(gzip qpdf)
 provides=(syslog-ng logger)
 conflicts=(syslog-ng metalog rsyslog sysklogd)
-source=("syslog-ng::git+https://github.com/syslog-ng/syslog-ng.git")
-sha256sums=('SKIP')
+source=("syslog-ng::git+https://github.com/syslog-ng/syslog-ng.git" syslog-ng-test-symbols.list)
+sha256sums=('SKIP' 'abcefd61b8e4de29ba80dc9ca294dd894a13ef3116b21ae1594449db4e3a02b1')
 
 pkgver() {
   cd syslog-ng
@@ -24,6 +24,9 @@ pkgver() {
 
 build() {
   cd syslog-ng
+  # Criterion executables override these library functions in their fixtures.
+  export CFLAGS="$CFLAGS -fsemantic-interposition"
+  export LDFLAGS="$LDFLAGS -Wl,--dynamic-list=$srcdir/syslog-ng-test-symbols.list"
   export PYTHON=python3
   ./autogen.sh
   ./configure \
@@ -52,7 +55,14 @@ check() {
   local status=0
   make check || status=$?
   if (( status != 0 )) && [[ -f test-suite.log ]]; then
-    head -n 160 test-suite.log
+    sed -n '1,/^FAIL: /p' test-suite.log
+    local failed_test
+    while IFS= read -r failed_test; do
+      [[ -f $failed_test.log ]] || continue
+      printf '\n--- %s ---\n' "$failed_test"
+      awk 'NR <= 8 || /\[FAIL\]|Assertion Failed|\[====\]/ { print; context = 4; next }
+           context > 0 { print; --context }' "$failed_test.log"
+    done < <(sed -n 's/^FAIL: \([^ ]*\)$/\1/p' test-suite.log)
   fi
   return "$status"
 }

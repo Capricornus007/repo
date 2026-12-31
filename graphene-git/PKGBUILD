@@ -1,0 +1,42 @@
+pkgname=graphene-git
+pkgver=1.10.6.r105.g98173e5
+pkgrel=1
+pkgdesc='A thin layer of graphic data types'
+arch=(x86_64)
+url='https://github.com/ebassi/graphene'
+license=(MIT)
+depends=(glib2)
+makedepends=(git gobject-introspection gtk-doc meson ninja)
+provides=("graphene=$pkgver")
+conflicts=(graphene)
+source=("graphene::git+$url.git#branch=master"
+        "mutest::git+https://github.com/ebassi/mutest.git#branch=master")
+sha256sums=('SKIP' 'SKIP')
+
+pkgver() {
+  git -C graphene describe --long --tags | sed 's/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+prepare() {
+  # The AVX branch of the generated header has a duplicate directive marker.
+  sed -i 's/^#    #define GRAPHENE_USE_AVX$/#    define GRAPHENE_USE_AVX/' \
+    graphene/include/graphene-config.h.meson
+  git -C graphene -c protocol.file.allow=always \
+    -c "submodule.subprojects/mutest.url=$srcdir/mutest" \
+    submodule update --init -- subprojects/mutest
+}
+
+build() {
+  arch-meson graphene build -Dgtk_doc=true -Dintrospection=enabled \
+    -Dtests=true -Dinstalled_tests=false --wrap-mode=nodownload
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs
+}
+
+package() {
+  DESTDIR="$pkgdir" meson install -C build --no-rebuild
+  install -Dm644 graphene/LICENSE.txt "$pkgdir/usr/share/licenses/graphene/LICENSE"
+}

@@ -1,0 +1,5 @@
+{
+  resolve_sockaddr_to_hostname;
+  stats_execute_query_command;
+  stats_generate_prometheus;
+};
