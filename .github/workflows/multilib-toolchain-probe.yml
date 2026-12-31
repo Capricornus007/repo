@@ -15,7 +15,7 @@ jobs:
       - name: Install toolchains with 32-bit glibc
         run: |
           sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//;}' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed clang lld llvm mold lib32-glibc lib32-gcc-libs git meson ninja zlib zstd openssl
+          pacman -Syu --noconfirm --needed clang lld llvm mold lib32-glibc lib32-gcc-libs git meson ninja zlib zstd openssl lua
       - name: Verify native GCC and Clang packages can be built and run
         shell: bash
         run: |
@@ -83,7 +83,7 @@ jobs:
             mkdir apk-tools
             tar -xzf apk-tools.tar.gz --strip-components=1 -C apk-tools
           fi
-          meson setup apk-build apk-tools -Dlua=disabled -Ddocs=disabled -Dhelp=disabled -Dpython=disabled
+          meson setup apk-build apk-tools -Dlua=disabled -Ddocs=disabled -Dhelp=enabled -Dlua_bin=lua -Dpython=disabled
           meson compile -C apk-build
           meson test -C apk-build --print-errorlogs
           curl -fSsL --retry 3 "https://raw.githubusercontent.com/$PROBE_REPOSITORY/$PROBE_REV/ci/probe-multilib-apk.sh" -o probe-multilib-apk.sh
