@@ -38,7 +38,8 @@ build() {
 }
 
 check() {
-  cd "$srcdir/$_gitname" && make test || true
+  cd "$srcdir/$_gitname"
+  make test
 }
 
 package() {
