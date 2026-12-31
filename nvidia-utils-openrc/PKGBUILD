@@ -20,7 +20,7 @@
 #    重建 -2，重灌機器會拿到「沒有 pre 分支 → 睡眠被 GPU 否決」的舊版。
 pkgname=nvidia-utils-openrc
 pkgver=20261027
-pkgrel=1
+pkgrel=2
 pkgdesc="OpenRC glue for NVIDIA: persistenced init script + the missing pre branch of the elogind sleep hook"
 arch=('any')
 url="https://gitea.artixlinux.org/artixlinux/packages-openrc"
