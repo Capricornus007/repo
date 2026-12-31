@@ -57,7 +57,9 @@ check() (
   export XDG_RUNTIME_DIR="$runtime"
   export PULSE_SERVER="unix:$runtime/pulse-test"
   export QT_QPA_PLATFORM=offscreen
-  export QML_IMPORT_PATH="$PWD/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+  export QT_AUDIO_BACKEND=pulseaudio
+  export QML_IMPORT_PATH="$PWD/build/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+  export QT_PLUGIN_PATH="$PWD/build/lib/qt6/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
   qt_dir=$(sed -n 's/^Qt6_DIR:PATH=//p' build/CMakeCache.txt)
   if [ -n "$qt_dir" ]; then
     export Qt6_DIR="$qt_dir"
