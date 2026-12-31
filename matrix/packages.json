@@ -13,7 +13,9 @@
   {
     "key": "android-apktool-bin",
     "repo_name": "android-apktool-bin",
-    "variant": "none"
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
   },
   {
     "key": "android-sdk-cmake-3.22",
