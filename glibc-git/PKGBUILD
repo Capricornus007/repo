@@ -38,6 +38,10 @@ prepare() {
   # libc.so.6 主體全量插樁 → 主體被 PGO 優化（用戶鐵律：glibc 必須被 PGO）。
   printf '\n# v2.31 PGO: ld.so components must not be instrumented\noverride CFLAGS += -fno-profile-generate -fno-profile-arcs\nLDFLAGS += -fno-profile-generate -fno-profile-arcs\n' >> elf/Makefile
   printf '\n# v2.31 PGO: rtld components must not be instrumented\nrtld-CFLAGS += -fno-profile-generate -fno-profile-arcs\n' >> elf/rtld-Rules
+  # Static startup and its TLS setup run before libgcov can access TLS.
+  printf '\n%s\n' \
+    'CFLAGS-libc-start.c += -fno-profile-generate -fno-profile-arcs -fno-profile-use' \
+    'CFLAGS-libc-tls.c += -fno-profile-generate -fno-profile-arcs -fno-profile-use' >> csu/Makefile
   # gen-as-const 從 gcc -S 的組語讀取位移，LTO 中間碼沒有可供擷取的標記。
   # 只對產生 .sym 標頭的探針輸出組語。
   sed -i 's/ -DGEN_AS_CONST_HEADERS / -fno-lto -DGEN_AS_CONST_HEADERS /' Makerules
@@ -60,7 +64,10 @@ build() {
   echo 'sbindir=/usr/bin' >> configparms
   echo 'rootsbindir=/usr/bin' >> configparms
   echo 'build-programs=no' >> configparms
-  CFLAGS="${CFLAGS/-Wp,-D_FORTIFY_SOURCE=2/}" \
+  # check-localplt requires the libc allocator and libm hooks to remain interposable.
+  printf 'LDFLAGS = %s\n' "${LDFLAGS//,-Bsymbolic-functions/}" >> configparms
+  local cflags="${CFLAGS/-Wp,-D_FORTIFY_SOURCE=2/}"
+  CFLAGS="${cflags//-fno-semantic-interposition/}" \
   "$srcdir/$_gitname/configure" \
     --prefix=/usr --libdir=/usr/lib --libexecdir=/usr/lib \
     --with-headers=/usr/include --with-bugurl=https://bugs.archlinux.org/ \
@@ -88,6 +95,9 @@ build() {
 check() {
   cd "$srcdir/glibc-build"
   sed -i '/FORTIFY/d' configparms || true
+  if ! unshare --user --map-root-user --mount --propagation private true; then
+    printf '%s\n' 'glibc: builder could not create a private mount namespace' >&2
+  fi
   local status test output
   if make -O check; then
     return 0
