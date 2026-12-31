@@ -31,8 +31,10 @@ prepare() {
 
 build() {
   cd syslog-ng
+  # Keep the same relocation model in the training and profile-use builds.
+  export CFLAGS="$CFLAGS -fPIC -fsemantic-interposition -fno-profile-values"
+  export CXXFLAGS="$CXXFLAGS -fPIC"
   # Criterion executables override these library functions in their fixtures.
-  export CFLAGS="$CFLAGS -fsemantic-interposition -fno-profile-values"
   export LDFLAGS="$LDFLAGS -Wl,--dynamic-list=$srcdir/syslog-ng-test-symbols.list"
   export PYTHON=python3
   ./autogen.sh
