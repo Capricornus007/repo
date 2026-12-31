@@ -16,7 +16,7 @@ cd "$pdir" || exit 0
 python_bin=$(find src -maxdepth 2 -path '*/Python-*/python' -type f 2>/dev/null | sort | head -n1)
 if [ -n "$python_bin" ] && [ -x "$python_bin" ]; then
   echo "train: python 專屬負載 -m test --pgo @ ${python_bin%/*}（≤15 分鐘）"
-  ( cd "${python_bin%/*}" && timeout 900 ./python -m test --pgo >/dev/null 2>&1 ) || true
+  ( cd "${python_bin%/*}" && timeout --kill-after=10s 900 ./python -m test --pgo >/dev/null 2>&1 ) || true
 fi
 
 # 1) 限時 make check/test（部分 profile 勝過沒有；-k 忽略單項測試失敗）
@@ -26,7 +26,8 @@ find src -maxdepth 5 -name Makefile 2>/dev/null | sort | while read -r mk; do
   grep -qE '^(check|test)[:( ]' "$mk" 2>/dev/null || continue
   d=$(dirname "$mk")
   echo "train: make check @ ${d#src/}（≤15 分鐘）"
-  ( cd "$d" && timeout 900 make check -k >/dev/null 2>&1 ) || true
+  # Tests can ignore TERM or leave child processes running after it.
+  ( cd "$d" && timeout --kill-after=10s 900 make check -k >/dev/null 2>&1 ) || true
 done
 
 # 2) 冒煙：每個 ELF 執行檔跑 --help／--version（20 秒硬上限各）
@@ -37,8 +38,8 @@ done
 for tree in pkg src; do
   find "$tree" -type f -perm -u+x 2>/dev/null | sort | while read -r f; do
     file -b "$f" 2>/dev/null | grep -q 'ELF.*executable' || continue
-    timeout 20 "$f" --help    >/dev/null 2>&1 || true
-    timeout 20 "$f" --version >/dev/null 2>&1 || true
+    timeout --kill-after=10s 20 "$f" --help    >/dev/null 2>&1 || true
+    timeout --kill-after=10s 20 "$f" --version >/dev/null 2>&1 || true
   done
 done
 
