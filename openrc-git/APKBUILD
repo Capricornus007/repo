@@ -15,7 +15,7 @@ arch="x86_64"
 url="https://github.com/OpenRC/openrc"
 license="BSD-2-Clause"
 # Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：openrc
-depends="glibc !openrc"
+depends="glibc libcap !openrc"
 makedepends="git meson ninja pkgconf"
 provides="openrc=0.64.4_p2"
 # Arch 的 backup（abuild/apk 無此欄位，原樣記錄）：
@@ -52,12 +52,12 @@ build() {
   cd "$srcdir/$_pkgname"
   rm -rf build
   meson setup build --prefix=/usr --buildtype=release \
-    -D uucp_group=root -D pam=false
+    -D uucp_group=root -D pam=false -D selinux=disabled
   ninja -C build
 }
 
 check() {
-  cd "$srcdir/$_pkgname" && ninja -C build test || true
+  meson test -C "$srcdir/$_pkgname/build" --print-errorlogs
 }
 
 package() {
