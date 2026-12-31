@@ -1,6 +1,6 @@
 pkgname=graphene-git
 pkgver=1.10.6.r105.g98173e5
-pkgrel=1
+pkgrel=2
 pkgdesc='A thin layer of graphic data types'
 arch=(x86_64)
 url='https://github.com/ebassi/graphene'
