@@ -268,6 +268,17 @@ def publish(release, final, previous):
         source = final / filename
         if not source.is_file() or source.stat().st_size != size or digest(source) != sha:
             raise ValueError(f"No verified package for {filename}. Recover the original build first.")
+    # 清掉 Release 上已不在最終 DB 的孤兒 .pkg.tar.zst（退役包／早期遺留）。
+    # 退役包已從 previous 與 final 兩份 DB 同時消失，下面按 old 比對的 remove
+    # 永遠摸不到它們，實體資產會永久佔住 GitHub Release 的 1000 硬上限
+    # （2026-12-31 實測 16 個退役包令 992 包只剩 3 個可用槽）。以完整 new DB
+    # 為白名單，在計算 available 之前先清，槽位才能真實回升。
+    live_names = {v[0] for v in new.values()}
+    release.refresh()
+    for name in sorted(release.assets):
+        if name.endswith(".pkg.tar.zst") and name not in live_names and not name.startswith("pending-"):
+            print(f"Removing orphaned release asset: {name}", flush=True)
+            release.remove(name)
     while True:
         current = set(release.assets)
         needed = {v[0] for v in new.values()} - current
