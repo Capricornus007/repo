@@ -1084,6 +1084,27 @@ jobs:
           esac
           git config --global --add safe.directory "$PWD/pkg_dir"
 
+      - name: 修正 libmtp 的 PTP 快取符號
+        if: matrix.repo_name == 'libmtp-git'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pacman/libmtp-git/ptp-object-cache.patch" \
+            -o pkg_dir/ptp-object-cache.patch
+          if grep -Eq '^[[:space:]]*(function[[:space:]]+)?prepare([[:space:]]*\(|[[:space:]]*\{)' pkg_dir/PKGBUILD; then
+            echo "::error::libmtp-git 的 AUR 配方已新增 prepare()，請核對上游的 PTP 修正"
+            exit 1
+          fi
+          cat >> pkg_dir/PKGBUILD <<'LIBMTP_PREPARE'
+
+          source+=('ptp-object-cache.patch')
+          sha256sums+=('45976f454e9aa3b39633494ea963e1dc7587e1a88e84031f568aa7248bb87a6d')
+
+          prepare() {
+            cd "$srcdir/libmtp"
+            patch -Np1 --fuzz=0 -i "$srcdir/ptp-object-cache.patch"
+          }
+          LIBMTP_PREPARE
+
       - name: 逐包修正 AUR 的 PKGBUILD（缺依賴、路徑假設、連結器）
         run: |
           set -euo pipefail
@@ -4781,7 +4802,7 @@ jobs:
           flags="-s --noconfirm -f"
           # 這些套件的測試不依賴 GPU，排程與單包驗證都必須執行。
           case "${{ matrix.repo_name }}" in
-            gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|libfakekey) require_checks=true ;;
+            gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|libfakekey|libmtp-git) require_checks=true ;;
             *) require_checks=false ;;
           esac
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
