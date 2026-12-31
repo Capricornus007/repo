@@ -15,6 +15,7 @@ license="GPL3"
 # Arch 的 conflicts 已轉成 depends 的 !包名（abuild 不支援 $conflicts）：wget
 depends="glibc zlib gnutls libidn2 libidn2.so util-linux-libs libuuid.so libpsl libpsl.so pcre2 nettle libnettle.so !wget"
 makedepends="autoconf-archive git gperf perl help2man python"
+checkdepends="perl-http-daemon perl-http-message perl-io-socket-ssl"
 # Arch 的 optdepends（abuild/apk 無此欄位，原樣記錄）：
 #   ca-certificates: HTTPS downloads
 provides="wget"
