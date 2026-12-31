@@ -1442,7 +1442,7 @@
     "key": "android-sdk",
     "repo_name": "android-sdk",
     "variant": "none",
-    "kind": "aur",
+    "kind": "multilib",
     "in_tree": true
   }
 ]

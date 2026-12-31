@@ -15,10 +15,12 @@ makedepends=('gpm' 'gtk3' 'python' 'ruby' 'gettext' 'wayland'
 _gitname=vim-repo
 source=('vimdoc.hook'
         "${_gitname}::git+https://github.com/vim/vim.git#branch=master"
-        "vim-lily::git+https://github.com/lilydjwg/vim.git#branch=all")
+        "vim-lily::git+https://github.com/lilydjwg/vim.git#branch=all"
+        'lua-dynamic-checknumber.patch')
 sha1sums=('963e8413dd067f1fcd5c500ab4c42f6e33b4e6b3'
           'SKIP'
-          'SKIP')
+          'SKIP'
+          'be45e487eace23e99409f9a6277139e61989e6d5')
 options=('debug' 'strip')
 
 _merge_lily_source() {
@@ -61,6 +63,7 @@ build() {
 
     pushd $_dir
     # 修改實際構建副本；在 git archive 之前改來源會被 archive 忽略。
+    patch -Np1 -i "$srcdir/lua-dynamic-checknumber.patch"
     sed -i 's|^.*\(#define SYS_.*VIMRC_FILE.*"\) .*$|\1|' src/feature.h
     sed -i 's|^.*\(#define VIMRC_FILE.*"\) .*$|\1|' src/feature.h
     STRIP=true ./configure \
