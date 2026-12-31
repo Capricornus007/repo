@@ -4766,20 +4766,21 @@ jobs:
           echo "::notice::已為 ${{ matrix.repo_name }} 插入通用 systemd 死檔案清理"
 
       - name: Configure GCC LTO for selected packages
-        if: steps.plan.outputs.build == 'true' && contains(fromJSON('["graphene-git", "openrc-git", "syslog-ng-git", "openvino", "librewolf-git"]'), matrix.repo_name)
+        if: steps.plan.outputs.build == 'true' && contains(fromJSON('["graphene-git", "openrc-git", "syslog-ng-git", "openvino", "librewolf-git", "llvm-bolt-git"]'), matrix.repo_name)
         env:
           PACKAGE_NAME: ${{ matrix.repo_name }}
         run: |
           case "$PACKAGE_NAME" in
-            librewolf-git)
+            llvm-bolt-git|librewolf-git)
               # 上游 3-tier PGO pass1 的 rustc（firefox-on-glean，-C codegen-units=1
               # -C debuginfo=2 -C profile-generate）在 4 vCPU/16GB runner 被 OOM
-              # killer 以 signal 9 殺掉（run 52983971426）。不降 Rust 旗標、不關
-              # 測試，照 openvino 先例給容器 32G swap 讓插樁輪跑完。
+              # killer 以 signal 9 殺掉（run 52983971426）。llvm-bolt-git 則是 2285 TU
+              # 的全域 LTO 連結peer。不降旗標、不關測試，照 openvino 先例給容器
+              # 32G swap 讓插樁／LTO 輪跑完。
               if command -v fallocate >/dev/null && command -v swapon >/dev/null; then
                 fallocate -l 32G /tmp/pgo-swapfile && chmod 600 /tmp/pgo-swapfile \
                   && mkswap /tmp/pgo-swapfile >/dev/null && swapon /tmp/pgo-swapfile \
-                  && swapon --show || echo "::warning::librewolf-git 容器 swap 啟用失敗"
+                  && swapon --show || echo "::warning::${PACKAGE_NAME} 容器 swap 啟用失敗"
               fi ;;
             graphene-git|openrc-git)
               printf '\nLTOFLAGS="-flto -flto-partition=none"\n' >> /etc/makepkg.conf ;;
