@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [baseline, generate]
+        profile: [arcs]
     container:
       image: archlinux:base-devel
       options: --privileged
@@ -60,10 +60,13 @@ jobs:
           source flags.conf
           source PKGBUILD
           export CFLAGS="$CFLAGS -fPIC -g" LDFLAGS
-          if [[ $PROBE_PROFILE == generate ]]; then
+          if [[ $PROBE_PROFILE != baseline ]]; then
             profile="-fprofile-generate=$PWD/profiles -fprofile-update=atomic"
             CFLAGS+=" $profile"
             LDFLAGS+=" $profile"
+            if [[ $PROBE_PROFILE == arcs ]]; then
+              CFLAGS+=' -fno-profile-values'
+            fi
           fi
           export MAKEFLAGS="-j$(nproc)"
           prepare
@@ -95,7 +98,7 @@ jobs:
                 ;;
               *) return 0 ;;
             esac
-            "${debugger[@]}" -ex run -ex 'bt 24' -ex 'info sharedlibrary' --args "${inferior[@]}" || true
+            "${debugger[@]}" -ex run -ex 'bt 24' -ex 'x/6i $pc' -ex 'info sharedlibrary' --args "${inferior[@]}" || true
           }
           readelf --dyn-syms -W elf/ld-linux-x86-64.so.2 | grep -F __pointer_chk_guard
           failures=0
@@ -113,12 +116,22 @@ jobs:
               if [[ -x "$test" ]]; then debug_test "$test"; fi
             fi
           done
-          exit "$((failures > 0))"
+          test "$failures" = 0
+          mkdir -p "$srcdir/../summary"
+          if ! make -O check > "$srcdir/../summary/make-check.log" 2>&1; then
+            tail -n 16 "$srcdir/../summary/make-check.log"
+            awk '/^FAIL: / && ++count <= 30' tests.sum
+            exit 1
+          fi
+          tail -n 16 "$srcdir/../summary/make-check.log"
+          samples=$(find "$srcdir/../profiles" -name '*.gcda' -size +0c | wc -l)
+          printf 'Generated %s nonempty GCC profiles\n' "$samples"
+          test "$samples" -gt 0
           BASH
           setting=kernel.apparmor_restrict_unprivileged_userns
           if previous=$(sysctl -n "$setting") && [[ "$previous" == 1 ]] && sysctl -w "$setting=0"; then
             trap 'sysctl -w "$setting=$previous"' EXIT
-            su builder -c 'unshare --user --map-root-user --mount --propagation private true'
-            echo "Builder can create and map a private mount namespace"
           fi
+          su builder -c 'unshare --user --map-root-user --mount --propagation private true'
+          echo "Builder can create and map a private mount namespace"
           su --whitelist-environment=PROBE_PROFILE builder -c 'bash probe.sh'
