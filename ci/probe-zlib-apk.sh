@@ -28,6 +28,7 @@ for bits in 64 32; do
     profile="$build/profile"
     stage="$work/stage-$bits-$cc"
     mkdir -p "$profile" "$stage"
+    git -C "$work/src" archive "$revision" | tar -x -C "$build"
     case $cc in
       gcc)
         lto='-flto -flto-partition=none'
@@ -47,7 +48,7 @@ for bits in 64 32; do
       CC="$cc" AR="$ar" RANLIB="$ranlib" \
         CFLAGS="-m$bits -march=znver3 -mtune=znver3 -O3 $lto" \
         LDFLAGS="-m$bits $lto -fuse-ld=$linker" \
-        "$work/src/configure" --prefix=/usr --libdir="$libdir"
+        ./configure --prefix=/usr --libdir="$libdir"
       make_args=(-f Makefile -f "$work/pgo.mk" -j"$(nproc)")
       LLVM_PROFILE_FILE="$profile/%m-%p.profraw" make "${make_args[@]}" "PGO_FLAGS=$generate" test
       if [[ $cc == gcc ]]; then
