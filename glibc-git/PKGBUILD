@@ -6,7 +6,7 @@
 pkgname=glibc-git
 _gitname=glibc
 pkgver=2.44.r433.g95dcec6da3
-pkgrel=2
+pkgrel=1
 pkgdesc='GNU C Library (git master)'
 arch=('x86_64')
 url='https://www.gnu.org/software/libc/'
