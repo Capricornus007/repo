@@ -19,8 +19,10 @@ makedepends=(git
              llvm)
 provides=('qt6-tools')
 conflicts=('qt6-tools')
-source=(git+https://github.com/qt/qttools.git#branch=dev)
-sha256sums=('SKIP')
+source=(git+https://github.com/qt/qttools.git#branch=dev
+        qlitehtml::git+https://code.qt.io/playground/qlitehtml.git
+        litehtml::git+https://code.qt.io/qt/qttools-litehtml.git)
+sha256sums=('SKIP' 'SKIP' 'SKIP')
 
 pkgver() {
   cd qttools
@@ -29,6 +31,15 @@ pkgver() {
   version=$(sed -nE 's/^[[:space:]]*set\(QT_REPO_MODULE_VERSION "([0-9.]+)"\).*/\1/p' .cmake.conf)
   [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
   printf '%s.dev.r%s.g%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd qttools
+  git config submodule.src/assistant/qlitehtml.url "$srcdir/qlitehtml"
+  git -c protocol.file.allow=always submodule update --init src/assistant/qlitehtml || return 1
+  cd src/assistant/qlitehtml
+  git config submodule.src/3rdparty/litehtml.url "$srcdir/litehtml"
+  git -c protocol.file.allow=always submodule update --init src/3rdparty/litehtml
 }
 
 build() {

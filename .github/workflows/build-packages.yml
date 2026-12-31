@@ -4488,10 +4488,10 @@ jobs:
           unset -f _filter_build_deps
           '''
           # 每個 package*() 結束前注入通用清理（含 selinux 與所有 unit/相關路徑）
-          # Qt 的 SBOM 系統依賴模組檔名小寫後會被誤認成 systemd。
+          # Qt 的系統平台偵測標頭與 SBOM 模組名稱會撞到 systemd 的比對規則。
           cleanup = r'''  # 通用清除 systemd/selinux 及相關死檔案（用戶鐵律）
             rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" "$pkgdir/usr/lib/tmpfiles.d" "$pkgdir/usr/share/tmpfiles.d" "$pkgdir/usr/lib/binfmt.d" "$pkgdir/usr/lib/modules-load.d" "$pkgdir/usr/lib/sysctl.d" "$pkgdir/etc/selinux" "$pkgdir/usr/share/selinux" "$pkgdir/usr/lib/selinux" 2>/dev/null || true
-            find "$pkgdir" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -path '*/usr/lib/cmake/Qt6/QtPublicSbomSystemDepHelpers.cmake' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
+            find "$pkgdir" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -path '*/usr/lib/cmake/Qt6/QtPublicSbomSystemDepHelpers.cmake' -not -path '*/usr/include/QtCore/qsystemdetection.h' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
           lines = s.split('\n')
           out = []
           inpkg = False
@@ -4792,6 +4792,10 @@ jobs:
             bsdtar -xf "$f" -C "$chk" 2>/dev/null
             case "${f#./}" in
               qt6-base-git-*)
+                if [ ! -s "$chk/usr/include/QtCore/qsystemdetection.h" ]; then
+                  echo '::error::qt6-base-git 缺少公開 QtCore 平台偵測標頭 qsystemdetection.h'
+                  exit 1
+                fi
                 _qt_cmake="$chk/usr/lib/cmake/Qt6"
                 test -s "$_qt_cmake/Qt6PublicHelpers.cmake"
                 if grep -qw QtPublicSbomSystemDepHelpers "$_qt_cmake/Qt6PublicHelpers.cmake" &&
@@ -4817,7 +4821,7 @@ jobs:
               *nosystemd*) : ;;
               *systemd*|*selinux*) echo "::error::$f 產物檔名含 systemd/selinux"; _sysd_link=1 ;;
             esac
-            _sysd_files=$(find "$chk" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -path '*/usr/lib/cmake/Qt6/QtPublicSbomSystemDepHelpers.cmake' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
+            _sysd_files=$(find "$chk" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -path '*/usr/lib/cmake/Qt6/QtPublicSbomSystemDepHelpers.cmake' -not -path '*/usr/include/QtCore/qsystemdetection.h' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
                  -o -iname '*semanage*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' \
                  -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' \
                  -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' \

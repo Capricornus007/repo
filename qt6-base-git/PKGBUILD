@@ -4,9 +4,9 @@
 #  2. CMake: -DFEATURE_journald=OFF -DFEATURE_libproxy=OFF
 pkgname=qt6-base-git
 # Keep pkgver in sync with the dev revision for this rebuild, so makepkg
-# retains pkgrel=2 and publishes the SBOM helper under a new asset name.
+# retains the release number for the packaging fixes at this revision.
 pkgver=6.14.0.dev.r83762.gb565ec8dff7
-pkgrel=2
+pkgrel=3
 pkgdesc='A cross-platform application and UI framework (Qt6 base, dev branch)'
 arch=(x86_64)
 url='https://www.qt.io'
