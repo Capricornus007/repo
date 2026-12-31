@@ -345,10 +345,14 @@ build() {
   #     所以 CI 注入的 plain -fprofile-generate 可能從那個後門滲進 host 編譯。
   #   · 這裡把 plain 的插樁旗標移到 suffixed（target triple）變數：只進 target
   #     編譯、不再有 plain 值可退回。C 端 PGO 完全不動（還是同一組旗標）。
-  _triple="$(./mach python -c 'import sysconfig;print(sysconfig.get_config_var("HOST_GNU_TYPE") or "")' 2>/dev/null || true)"
+  # cc-rs 查 CFLAGS_<triple> 時會把 '-' 轉 '_'（shell 變數名不許連字號）
+  _triple="$(./mach python -c 'import sysconfig;print(sysconfig.get_config_var("HOST_GNU_TYPE") or "")' 2>/dev/null | tr '-' '_' || true)"
   if [ -n "$_triple" ] && [ "${CFLAGS#*profile-generate}" != "$CFLAGS" ]; then
-    export CFLAGS_${_triple}="${CFLAGS_${_triple}:+${CFLAGS_${_triple}} }${CFLAGS}"
-    export CXXFLAGS_${_triple}="${CXXFLAGS_${_triple}:+${CXXFLAGS_${_triple}} }${CXXFLAGS}"
+    _cvar="CFLAGS_${_triple}"; _cxxvar="CXXFLAGS_${_triple}"
+    _old_c="$(printenv "$_cvar" || true)"
+    _old_cxx="$(printenv "$_cxxvar" || true)"
+    export "${_cvar}=${_old_c:+${_old_c} }${CFLAGS}"
+    export "${_cxxvar}=${_old_cxx:+${_old_cxx} }${CXXFLAGS}"
     # 淨空要連旗標的值（路徑）一起拿掉，否則孤兒路徑會被當成輸入檔。
     # 用 sed 而非參數展開：旗標可能出現在字串中段，展開的 %/## 會砍掉不該砍的。
     CFLAGS="$(printf '%s' "$CFLAGS" | sed -E 's/ ?-fprofile-(generate|update)=[^ ]+//g')"
