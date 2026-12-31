@@ -31,7 +31,7 @@ for bits in 64 32; do
   source_dir="$build/$bits/$toolchain"
   target_dir="/usr/libexec/$name/$bits"
   install -Dm755 "$source_dir/smoke" "$payload$target_dir/smoke"
-  install -Dm755 "$source_dir/libprobe.so.1" "$payload$target_dir/libprobe.so.1"
+  install -Dm755 "$source_dir/libprobe.so.1" "$payload$runtime_libdir/libprobe.so.1"
   interpreter=$(readelf -Wl "$source_dir/smoke" | sed -n 's/.*Requesting program interpreter: \(\/[^]]*\)].*/\1/p')
   test -n "$interpreter"
   install -Dm755 "$interpreter" "$root$interpreter"
@@ -49,21 +49,21 @@ apk_root=("$apk" --root "$root" --arch x86_64 --keys-dir "$keys" --no-interactiv
   --repository "file://$index")
 "${apk_root[@]}" add --initdb "$name=$version"
 "${apk_root[@]}" list --installed --manifest "$name" | grep -qxF "$name $version"
+# In a minimal root without /proc, glibc cannot always resolve $ORIGIN.
+# Register both system library directories and run through PT_INTERP directly.
+printf '%s\n' /usr/lib /usr/lib32 > "$root/etc/ld.so.conf"
+ldconfig -r "$root"
 
 for bits in 64 32; do
   executable="/usr/libexec/$name/$bits/smoke"
-  library="${executable%/*}/libprobe.so.1"
+  library=/usr/lib/libprobe.so.1
+  if [[ $bits == 32 ]]; then library=/usr/lib32/libprobe.so.1; fi
   readelf -h "$root$executable" | grep -E "Class: *ELF$bits"
   readelf -h "$root$library" | grep -E "Class: *ELF$bits"
   readelf -Wd "$root$executable" | grep -F '[libprobe.so.1]'
   readelf -Wd "$root$executable" | grep -F '[libc.so.6]'
-  if [[ $bits == 32 ]]; then
-    # The Arch i686 loader's default search path does not include /usr/lib32.
-    result=$(chroot "$root" /lib/ld-linux.so.2 --library-path /usr/lib32 "$executable")
-  else
-    result=$(chroot "$root" "$executable")
-  fi
-  test "$result" = PASS
+  test "$(chroot "$root" "$executable")" = PASS
+  printf 'Installed package runtime passed for ELF%s\n' "$bits"
 done
 
 install -m644 "$keys/probe.pem" "$artifacts/probe.pem"
