@@ -95,8 +95,9 @@ build() {
   export PCRE2_SYS_STATIC=0
   export ZSTD_SYS_USE_PKG_CONFIG=1
   export RUSTONIG_SYSTEM_LIBONIG=1
-  # tree-sitter's cc build uses makepkg's GCC LTO flags. Link the host addon
-  # through GCC and GNU ld so the linker can read those LTO archive members.
+  # Keep machine code alongside GCC LTO bytecode in archives bundled into Rust rlibs.
+  # The native linker still receives the GCC linker plugin for the final addon.
+  CFLAGS="${CFLAGS:-} -ffat-lto-objects" CXXFLAGS="${CXXFLAGS:-} -ffat-lto-objects" \
   RUSTFLAGS="$RUSTFLAGS -C linker=gcc -C link-arg=-fuse-ld=bfd -C link-arg=-fuse-linker-plugin" \
     bun run build:native
   bun --cwd=packages/coding-agent run build
