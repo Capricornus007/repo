@@ -184,8 +184,16 @@ case "$stage" in
     fi
     # pass1 只編插樁樹、不出包(--noarchive)；去掉 -f(force 重建由 rm src/pkg 保證)。
     p1flags=$(printf '%s' "$flags" | sed -E 's/ -f([ ]|$)/ /g')
-    echo "::notice::pgo-build pass1：RUSTFLAGS=${RUSTFLAGS:-<empty>}"
-    if ! (cd "$pkgdir" && run_makepkg "$p1flags --noarchive") 2>&1 | tee /tmp/makepkg-pgo-pass1.log; then
+    pass1_rustflags=${RUSTFLAGS:-}
+    if [ "$name" = mesa-tkg-git ]; then
+      # Meson's Rust tests link instrumented C archives through the Clang driver.
+      # Ask Clang to select the profiling runtime for the actual target ABI.
+      profile_link_arg="-Clink-arg=-fprofile-generate=$pd/build"
+      pass1_rustflags="${pass1_rustflags:+$pass1_rustflags }$profile_link_arg"
+      printf 'RUSTFLAGS+=" %s"\n' "$profile_link_arg" >> "$RUSTCONF"
+    fi
+    echo "::notice::pgo-build pass1：RUSTFLAGS=${pass1_rustflags:-<empty>}"
+    if ! (cd "$pkgdir" && RUSTFLAGS="$pass1_rustflags" run_makepkg "$p1flags --noarchive") 2>&1 | tee /tmp/makepkg-pgo-pass1.log; then
       cp "$CONF_BAK" /etc/makepkg.conf; rm -f /etc/makepkg.conf.d/zz-pgo.conf
       echo "::error::PGO pass1 插樁編譯失敗：${name}（六最無豁免，修源頭）"
       exit 1
