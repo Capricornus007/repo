@@ -2242,6 +2242,7 @@ jobs:
         if: matrix.repo_name != 'ffmpeg-full-git'
         id: plan
         env:
+          REBUILD: ${{ github.event_name == 'workflow_dispatch' && matrix.rebuild == true }}
           PKG: ${{ matrix.repo_name }}
           VARIANT: ${{ matrix.variant }}
           KIND: ${{ matrix.kind }}
@@ -3429,7 +3430,7 @@ jobs:
               exit 0
             fi
           fi
-          if [ "${{ github.event_name == 'workflow_dispatch' && matrix.rebuild == true }}" != true ] && printf '%s\n' "$assets" | grep -q "^${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL}-"; then
+          if [ "$REBUILD" != true ] && printf '%s\n' "$assets" | grep -q "^${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL}-"; then
             skip "${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL} 已在 release 里"
           fi
 
