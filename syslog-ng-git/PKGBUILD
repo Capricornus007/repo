@@ -14,18 +14,25 @@ makedepends=(git autoconf-archive pkgconf bison flex gperf criterion)
 checkdepends=(gzip qpdf)
 provides=(syslog-ng logger)
 conflicts=(syslog-ng metalog rsyslog sysklogd)
-source=("syslog-ng::git+https://github.com/syslog-ng/syslog-ng.git" syslog-ng-test-symbols.list)
-sha256sums=('SKIP' 'abcefd61b8e4de29ba80dc9ca294dd894a13ef3116b21ae1594449db4e3a02b1')
+source=("syslog-ng::git+https://github.com/syslog-ng/syslog-ng.git"
+        syslog-ng-test-symbols.list buffered-server-aux-data.patch)
+sha256sums=('SKIP' 'abcefd61b8e4de29ba80dc9ca294dd894a13ef3116b21ae1594449db4e3a02b1'
+            '5498a8e17853f743b5d3f33ffeaa7e000ff7f71244b16da20c943cb7592f8df6')
 
 pkgver() {
   cd syslog-ng
   git describe --long --tags | sed 's/^syslog-ng-//;s/\([^-]*-g\)/r\1/;s/-/./g'
 }
 
+prepare() {
+  cd syslog-ng
+  patch -Np1 -i "$srcdir/buffered-server-aux-data.patch"
+}
+
 build() {
   cd syslog-ng
   # Criterion executables override these library functions in their fixtures.
-  export CFLAGS="$CFLAGS -fsemantic-interposition"
+  export CFLAGS="$CFLAGS -fsemantic-interposition -fno-profile-values"
   export LDFLAGS="$LDFLAGS -Wl,--dynamic-list=$srcdir/syslog-ng-test-symbols.list"
   export PYTHON=python3
   ./autogen.sh
@@ -60,8 +67,8 @@ check() {
     while IFS= read -r failed_test; do
       [[ -f $failed_test.log ]] || continue
       printf '\n--- %s ---\n' "$failed_test"
-      awk 'NR <= 8 || /\[FAIL\]|Assertion Failed|\[====\]/ { print; context = 4; next }
-           context > 0 { print; --context }' "$failed_test.log"
+      awk 'NR <= 8 || /\[FAIL\]|Assertion Failed|\[====\]/ { context = 5 }
+           context > 0 && printed < 100 { print; --context; ++printed }' "$failed_test.log"
     done < <(sed -n 's/^FAIL: \([^ ]*\)$/\1/p' test-suite.log)
   fi
   return "$status"

@@ -1,0 +1,11 @@
+--- a/lib/logproto/logproto-buffered-server.c
++++ b/lib/logproto/logproto-buffered-server.c
+@@ -752,7 +752,6 @@ log_proto_buffered_server_fetch_from_buffer(LogProtoBufferedServer *self, const g
+       log_proto_buffered_server_split_buffer(self, state, &buffer_start, buffer_bytes);
+     }
+-
+-  if (aux)
++  else if (aux)
+     log_transport_aux_data_copy(aux, &self->buffer_aux);
+ exit:
+   log_proto_buffered_server_put_state(self);
