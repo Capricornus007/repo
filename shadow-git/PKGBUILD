@@ -2,7 +2,7 @@
 # 2026-11-30：shadow git master 尖端，取代 stable shadow。
 # Artix 零 systemd：不裝 shadow.timer/service，其餘 PAM/audit/yescrypt 全保留。
 pkgname=shadow-git
-pkgver=4.20.4.r0.g0000000
+pkgver=4.21.0.1.r15.g1ea545ba
 pkgrel=1
 pkgdesc='System and account file management utilities (git head)'
 arch=('x86_64')
@@ -21,9 +21,17 @@ sha256sums=('SKIP')
 
 pkgver() {
   cd shadow
-  _v=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
-  [ -n "$_v" ] || _v=4.20.4
-  printf '%s.r%s.g%s' "${_v//-/.}" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+  local tag release base stage
+  # Current releases use numeric tags. Historical tags starting with v
+  # would sort ahead of numeric tags regardless of the release number.
+  tag=$(git -c versionsort.suffix=-rc tag --merged HEAD --sort=-version:refname --list '[0-9]*' |
+    awk '/^[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$/ && !found++ { print }')
+  [[ -n $tag ]] || return 1
+  release=$tag
+  base=${release%%-*}
+  stage=1
+  [[ $release == "$base" ]] || stage="0.${release#*-}"
+  printf '%s.%s.r%s.g%s' "$base" "$stage" "$(git rev-list --count "$tag"..HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 prepare() {
