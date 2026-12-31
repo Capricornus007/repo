@@ -26,8 +26,8 @@ prepare() {
 build() {
   cd "$builddir"
   rm -rf build
-  meson setup build --prefix=/usr --buildtype=release \
-    -D uucp_group=root -D pam=false -D selinux=disabled
+  meson setup build --prefix=/usr --buildtype=release "$@" \
+    -D uucp_group=root -D pam=false -D selinux=disabled -D audit=disabled
   ninja -C build
 }
 

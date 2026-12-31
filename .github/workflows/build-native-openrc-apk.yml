@@ -1,0 +1,42 @@
+name: Build native MLFS OpenRC APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [apk]
+    paths:
+      - .github/workflows/build-native-openrc-apk.yml
+      - ci/build-native-apk-tools.sh
+      - ci/build-openrc-apk.sh
+      - openrc-git/APKBUILD
+
+permissions:
+  contents: read
+
+jobs:
+  openrc:
+    if: github.ref == 'refs/heads/apk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: archlinux:base-devel
+    steps:
+      - name: Install both glibc ABIs and build tools
+        run: |
+          sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//;}' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed clang compiler-rt lld llvm mold libcap lib32-glibc lib32-gcc-libs git curl meson ninja zlib zstd openssl lua
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build and test native apk-tools
+        run: sh ci/build-native-apk-tools.sh
+
+      - name: Build, sign and install the APKBUILD package
+        run: bash ci/build-openrc-apk.sh "$PWD/apk-build/src/apk" "$PWD/openrc-apk-artifacts"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: testapk-openrc-git
+          path: openrc-apk-artifacts/
+          if-no-files-found: error
