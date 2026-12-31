@@ -23,8 +23,8 @@
   "ci/workflows/build-git-packages-4.yml": "5a93fccaffdd8a9e9a2568f0860c8675a8b557d81ca4ebbf41165ad1481113b4",
   "ci/workflows/build-git-packages.yml": "e0c239e243d8c2319ffa64f5959e8765f2b00e06651ccd1838b2b00949c5419a",
   "ci/workflows/build-kernels.yml": "39c2bdf79d46fab124755b12203fcd95fc0d4e9a7ce043334db08d1560b26d46",
-  "ci/workflows/build-one-package.yml": "dac687388bcc1f63814c8bbb7b1f298e9d24d3438b558dec944dd08d58129115",
-  "ci/workflows/build-packages.yml": "60a5afc915cc1bc10184637c6865a879b5e6c59fdd4a5e81d0834397deda3619",
+  "ci/workflows/build-one-package.yml": "dba3844c9f81707f8a247c59e83d5c937d81529120fbd7a789644f5128d9b274",
+  "ci/workflows/build-packages.yml": "809ae452ebc5eff836fc7bebf2e046d2939cba6e5d0de7e57bb853c32ee07f24",
   "ci/workflows/build-restored.yml": "2f1f8823757bd84793f064a102a22346e6a7616e7c60bd1cd873a5bdb13475ac",
   "ci/workflows/keepalive.yml": "c88d7b79405f01c49d3f93990744f659391e6fa436450770320c3dda284c2aa9",
   "ci/workflows/perch-cli-toolchain.yml": "1f24af8ba321029f18fbb536fa9662670983ffb37916ddc217963f10dbae6396",
@@ -36,7 +36,7 @@
  "packages": {
   "lib32-nvidia-utils-beta": {
    "files": {
-    "PKGBUILD": "9cf2f602b77f5c32ddb227ad9841043158a89b494da047026e4dd67ec6830811"
+    "PKGBUILD": "748d647581a1485d6551df324da698c644d8a94de477a542c792bea85c118e66"
    },
    "kind": "aur",
    "source": "in-tree"
@@ -44,9 +44,9 @@
   "nvidia-beta-dkms": {
    "files": {
     ".SRCINFO": "b42ef7fab03783bb03c21620d0933cfef680be03c2bc8e8b7ec444c50bb4f072",
-    "110-nvidia-change-dkms-conf.patch": "5d68186863c94fe239663fb439811e73d1a4a8eea9a9bd4a6311c22447a81baf",
+    "110-nvidia-change-dkms-conf.patch": "c76c907aca4b4add5336737236c16524ddce52beda8c9206ab53a8fb01ab6049",
     "120-nvidia-linux-rt-gift.patch": "291bc6568e18496a4c2e732fd8616f6d536d8e9f3ab51f1959e3fc08f0de126b",
-    "PKGBUILD": "eee3c9597493400b975e5d490412d3664f4347c6567083589cb3f7d0242c6319"
+    "PKGBUILD": "5958605ffd13ce8e18cc4f40de248310d91a5ae9f73d27ebb0b919dfc46fa66f"
    },
    "kind": "aur",
    "source": "in-tree"
@@ -55,7 +55,7 @@
    "files": {
     "10-gsk.conf": "05af96f86b7b3b40b93160fdcb702572401579f8756c0831b5de5f8e9afebeba",
     "120-nvidia-settings-change-desktop-paths.patch": "6f0f4a23706241e9e37e0fe30a09bd30ca29bb446d8fe7861cb4959f0a010ef4",
-    "PKGBUILD": "8a0b93ec3b19a6791c7fa3b0880e219f6f54e556bc4f0b34e311aa874da0b01f",
+    "PKGBUILD": "f9234a9a9b19992e08bf17beb611407f895ec118672a904fa0ada03afe360de2",
     "gsk-renderer.sh": "67eac203e7de4cf979b82c1e43439ac0e7c951d8901ebd9e4555c5d186a1b2ec",
     "nvidia-drm-outputclass.conf": "be99ff3def641bb900c2486cce96530394c5dc60548fc4642f19d3a4c784134d",
     "nvidia-utils.conf": "8ed91802c2a2d5b46c0692c624caf01dcde62a885dc617dda6694f4666de4c8e",
@@ -68,7 +68,7 @@
   "nvidia-utils-openrc": {
    "files": {
     "90-nvidia-sleep": "23a2815811045589ab0bee0db8da04071c145e388d25899895e65e4c4e10dba3",
-    "PKGBUILD": "2f3ffe515bbb1a824ea6978419b61666cedd7682c1672f26daa5b6d9bd83b80d",
+    "PKGBUILD": "c21618a6b31af3efab899f78fec611a9d01e86809cc5ad6c876ba97254f8828a",
     "nvidia-persistenced.confd": "347437868119e8ae12852a574597936e855f534a9ad290fef3f62b4083a38516",
     "nvidia-persistenced.initd": "b672a70260d1370f462d3f0f9e027708118bb46e087c2be63890e97260dd2686"
    },

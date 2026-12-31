@@ -8,6 +8,11 @@ name: Build Pacman Repository (reusable)
 on:
   workflow_call:
     inputs:
+      recover_artifacts:
+        description: '要從已完成分片取回的產物 ID'
+        required: false
+        type: string
+        default: ''
       packages:
         description: '套件矩阵（JSON 数组，元素含 key / repo_name / variant）'
         required: true
@@ -30,6 +35,7 @@ env:
 
 jobs:
   build-packages:
+    if: fromJSON(inputs.packages)[0] != null
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout_minutes }}
     strategy:
@@ -84,10 +90,8 @@ jobs:
           # libclang.so 實際由 clang 本體提供，這裡只讓求解器放行。
           until pacman -Syu --noconfirm --disable-download-timeout --assume-installed libclang $_init_pkgs; do
             _pi=$((_pi + 1))
-            # 必須用 if，不能用 `[ … ] && { … ; exit 1; }`：本步驟 shell 是 `sh -e`（runner 上就是 dash），
-            # dash 的 errexit 對「AND-OR 清單裡最後執行那條失敗」會直接退出，測試為假時 [ ] 就是
-            # 最後執行的命令 → set -e 殺掉整個腳本、重試迴圈變死碼（run #306 實測：第一次 pacman
-            # 失敗後 7 秒內結束、日誌 0 條 ::warning::）。bash 豁免這種寫法，所以本地測不出來。
+            # 必須用 if（不能 `[ ] && { exit 1; }`）：本步驟 shell 是 sh -e（dash），AND-OR 最後一條
+            # 失敗就 errexit（run #306 實測）；bash 豁免所以本地測不出來。
             if [ "$_pi" -ge 4 ]; then
               echo "::error::連續 4 次失敗"
               exit 1
@@ -129,6 +133,7 @@ jobs:
              || [ "${{ matrix.repo_name }}" = 'spirv-llvm-translator-git' ] \
              || [ "${{ matrix.repo_name }}" = 'doxygen-git' ] \
              || [ "${{ matrix.repo_name }}" = 'librime-git' ] \
+             || [ "${{ matrix.repo_name }}" = 'gstreamer-git' ] \
              || [ "${{ matrix.repo_name }}" = 'spirv-tools-git' ] \
              || [ "${{ matrix.repo_name }}" = 'spirv-headers-git' ] \
              || [ "${{ matrix.repo_name }}" = 'fcitx5-qt-git' ] \
@@ -267,12 +272,10 @@ jobs:
           fi
 
 
-          if [ "${{ matrix.kind }}" = 'multilib' ] || [ "${{ matrix.repo_name }}" = 'gstreamer-git' ]; then
-            # 容器沒有 machine-id：CI run #396 實測 glib 的 gdbus 測試报
-            # 「GDBus.Error:org.freedesktop.DBus.Error.Failed: Unable to load
-            #  /var/lib/dbus/machine-id or /etc/machine-id: ... No such file or directory」
-            # → codegen-peer-to-peer FAIL。Arch 的 builder 是 systemd-nspawn，天生帶
-            # machine-id，所以他們碰不到。這是我們容器缺環境，補環境，不跳測試。
+          if [ "${{ matrix.kind }}" = 'multilib' ] ||
+             [ "${{ matrix.repo_name }}" = 'gstreamer-git' ] ||
+             [ "${{ matrix.repo_name }}" = 'glib2-git' ]; then
+            # GLib 的 gdbus-peer 和 x11-autolaunch 都會先讀取容器的 machine-id。
             if [ ! -s /etc/machine-id ]; then
               head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n' > /etc/machine-id
               echo >> /etc/machine-id
@@ -318,7 +321,6 @@ jobs:
           # 多鏡像＋實測排序（官方 CDN 在 runner 上不可達）：見 docs。
           printf '%s\n' \
             'Server = https://mirrors.bfsu.edu.cn/archlinuxcn/$arch' \
-            'Server = https://mirrors.tuna.tsinghua.edu.cn/archlinuxcn/$arch' \
             'Server = https://mirrors.ustc.edu.cn/archlinuxcn/$arch' \
             'Server = https://repo.archlinuxcn.org/$arch' \
             > /etc/pacman.d/archlinuxcn-mirrorlist
@@ -369,7 +371,8 @@ jobs:
           done
           echo "第三方倉已就緒：$(pacman -Sl chaotic-aur archlinuxcn arch4edu ownstuff andontie-aur herecura 2>/dev/null | wc -l) 個條目"
           # GitHub release CDN 讓 pacman 內置下載器存壞包(checksum 恆不符,2026-11-23 #94)→ 用 curl
-          printf '#!/bin/sh\nexec curl -fL --remove-on-error --retry 5 --connect-timeout 30 --max-time 300 -o "$1" "$2"\n' > /usr/local/bin/pacman-xfer
+          # 下載後驗壓縮容器完整性（GitHub Release 偶發截斷 → pacman 判 corrupt，run #341 gstreamer-git）
+          printf '#!/bin/sh\nfor i in 1 2 3 4 5 6; do curl -fL -H "Cache-Control: no-cache" --connect-timeout 30 --max-time 300 -o "$1" "$2" && { case "${1%%.part}" in *.zst) zstd -t "$1";; *.xz) xz -t "$1";; *.gz) gzip -t "$1";; esac 2>/dev/null && exit 0; }; sleep $((i*3)); done; exit 1\n' > /usr/local/bin/pacman-xfer
           chmod +x /usr/local/bin/pacman-xfer
 
           if [ "${{ matrix.repo_name }}" = 'fcitx5-qt-git' ]; then
@@ -452,8 +455,8 @@ jobs:
             # "Could not initialize GLX"、exit 134 即此；当时只能在机器上手放一份
             # 无主 libLLVM.so.22.1 硬解）。加 Artix goblins 源，让容器 llvm/clang
             # 与目标机一致；lib32-* 同源，供 _lib32=true 的 lib32 mesa 使用。
-            # 同 474 行那段：這批倉押單一鏡像會踩空，三個一起放（nju → tuna → wheaton）。
-            printf '\n[world-goblins]\nServer = https://mirror.nju.edu.cn/artixlinux/world-goblins/os/$arch\nServer = https://mirrors.tuna.tsinghua.edu.cn/artixlinux/world-goblins/os/$arch\nServer = https://artix.wheaton.edu/repos/world-goblins/os/$arch\n\n[lib32-goblins]\nServer = https://mirror.nju.edu.cn/artixlinux/lib32-goblins/os/$arch\nServer = https://mirrors.tuna.tsinghua.edu.cn/artixlinux/lib32-goblins/os/$arch\nServer = https://artix.wheaton.edu/repos/lib32-goblins/os/$arch\n' >> /etc/pacman.conf
+            # 同 474 行那段：這批倉押單一鏡像會踩空，三個一起放（nju → bfsu → wheaton）。
+            printf '\n[world-goblins]\nServer = https://mirror.nju.edu.cn/artixlinux/world-goblins/os/$arch\nServer = https://mirrors.bfsu.edu.cn/artixlinux/world-goblins/os/$arch\nServer = https://artix.wheaton.edu/repos/world-goblins/os/$arch\n\n[lib32-goblins]\nServer = https://mirror.nju.edu.cn/artixlinux/lib32-goblins/os/$arch\nServer = https://mirrors.bfsu.edu.cn/artixlinux/lib32-goblins/os/$arch\nServer = https://artix.wheaton.edu/repos/lib32-goblins/os/$arch\n' >> /etc/pacman.conf
             # wheaton 是唯一承載 world-goblins/lib32-goblins 的 Artix 鏡像
             # （rit/checkdomain/clarkson 實測 404，不承載 goblins）。它推送新包時
             # 有同步瞬間 db 還沒落地 → 404「failed to synchronize all databases」
@@ -522,7 +525,7 @@ jobs:
               'RemoteFileSigLevel = Never' \
               'XferCommand = /usr/local/bin/pacman-xfer %o %u' > /etc/pacman.conf
             # goblins／gremlins 這批倉**只有部分鏡像承載**，實查（2026-10-27，本機直連）：
-            #   mirror.nju.edu.cn 與 mirrors.tuna.tsinghua.edu.cn 都有 system-goblins
+            #   mirror.nju.edu.cn 與 mirrors.bfsu.edu.cn 都有 system-goblins
             #   （內含 openssl-4.1.0-1 與過渡包 openssl-3-3.5.9-1，正是目標機那組）；
             #   wheaton 文件上只保證 world-goblins／lib32-goblins 有。
             # 只押 wheaton ⇒ system-goblins 拿不到 openssl 4，容器 build 出
@@ -530,7 +533,7 @@ jobs:
             # pacman 的 Server 是**依序嘗試**，所以放三個：快的先、有保底。
             for _r in system-goblins system-gremlins world-goblins world-gremlins \
                       galaxy-goblins galaxy-gremlins lib32-goblins lib32-gremlins; do
-              printf '\n[%s]\nServer = https://mirror.nju.edu.cn/artixlinux/%s/os/$arch\nServer = https://mirrors.tuna.tsinghua.edu.cn/artixlinux/%s/os/$arch\nServer = https://artix.wheaton.edu/repos/%s/os/$arch\n' "$_r" "$_r" "$_r" "$_r" >> /etc/pacman.conf
+              printf '\n[%s]\nServer = https://mirror.nju.edu.cn/artixlinux/%s/os/$arch\nServer = https://mirrors.bfsu.edu.cn/artixlinux/%s/os/$arch\nServer = https://artix.wheaton.edu/repos/%s/os/$arch\n' "$_r" "$_r" "$_r" "$_r" >> /etc/pacman.conf
             done
             # system / world / galaxy / lib32 用 Include 走鏡像清單，與目標機一致
             for _r in system world galaxy lib32; do
@@ -601,7 +604,7 @@ jobs:
               openvpn|tcpdump|pacman-git)
                 _gob=''
                 for _r in system-goblins system-gremlins; do
-                  _gob="${_gob}\n[${_r}]\nSigLevel = Never\nServer = https://mirror.nju.edu.cn/artixlinux/${_r}/os/\$arch\nServer = https://mirrors.tuna.tsinghua.edu.cn/artixlinux/${_r}/os/\$arch\nServer = https://artix.wheaton.edu/repos/${_r}/os/\$arch\n"
+                  _gob="${_gob}\n[${_r}]\nSigLevel = Never\nServer = https://mirror.nju.edu.cn/artixlinux/${_r}/os/\$arch\nServer = https://mirrors.bfsu.edu.cn/artixlinux/${_r}/os/\$arch\nServer = https://artix.wheaton.edu/repos/${_r}/os/\$arch\n"
                 done
                 awk -v blk="$_gob" '/^\[core/ && !d {d=1; printf "%s", blk} {print}' \
                   /etc/pacman.conf > /etc/pacman.conf.gob && mv /etc/pacman.conf.gob /etc/pacman.conf
@@ -864,10 +867,10 @@ jobs:
               git clone "https://github.com/${{ github.repository_owner }}/u1s1-bin.git" pkg_dir ;;
             mpv-git)
               # 本 workflow 没有 checkout step（其他包都是 clone 来的），
-              # mpv-git 的三个打包文件直接从本仓库 pacman 分支的 raw URL 抓
+              # mpv-git 的打包文件直接从本仓库 pacman 分支下载。
               mkdir pkg_dir
               base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/mpv-git"
-              for f in PKGBUILD find-deps.py mpv.install; do
+              for f in PKGBUILD find-deps.py mpv.install dvdread-asvs.patch; do
                 curl -sfL "$base/$f" -o "pkg_dir/$f"
               done
               chmod +x pkg_dir/find-deps.py ;;
@@ -907,7 +910,7 @@ jobs:
               mkdir pkg_dir
               base="https://raw.githubusercontent.com/${{ github.repository }}/pacman/nashira-git"
               curl -sfL "$base/PKGBUILD" -o "pkg_dir/PKGBUILD" ;;
-            free-claude-code-git|openai-codex-git|alacritty-sixel-git|bash-git|nodejs-better-sqlite3|qalculate-gtk-git|ttf-jetbrains-maple-mono-nf-xx-xx-xx|adguardhome-git|tar-git|make-git|cmake-git|jq-git|multitail-git|amd-debug-tools-git|nano-git|pi-coding-agent-git|fsearch-git|lmdb-git|jbr25|serein-git|qt6ct-git|brotli-git|nodejs-git|nodejs-better-sqlite3-git|npm-git|pnpm-git|fcitx5-chinese-addons-git|go-git|fzf-git|git-lfs-git|gdu-git|gh-git|glab-git|actionlint-git|warp-plus-git|nwg-look-git|nvidia-utils-openrc|pysolfc-git|gstreamer-git|lib32-glib2-git|lib32-glib2|lib32-gstreamer-git|linux-firmware-nfp-git|librime-git|tcl-git|tk-git|ccache-git|spirv-llvm-translator-git|lib32-llvm-git|spirv-headers-git|spirv-tools-git|doxygen-git|tty-solitaire-git|opencc-git|crave|topgrade-git|xorg-server-git|afdko-git|htop-git|chafa-git|xtitle-git|downgrade-git|pacman-git|meson-git|python2-git|qt4-git|expac-git|shiboken6-git|zcode-ce-git|openvpn|tcpdump|libplacebo-git|omnirush-cli|libjpeg-turbo-git|lib32-libjpeg-turbo-git|svt-jpeg-xs-git|bzip2-git|dhcpcd-git|expat-git|gdbm-git|glibc-git|libarchive-git|libffi-git|libpsl-git|ncurses-git|openrc-git|readline-git|zlib-git|zstd-git|brightnessctl-git)
+            free-claude-code-git|openai-codex-git|alacritty-sixel-git|bash-git|nodejs-better-sqlite3|qalculate-gtk-git|ttf-jetbrains-maple-mono-nf-xx-xx-xx|adguardhome-git|tar-git|make-git|cmake-git|jq-git|multitail-git|amd-debug-tools-git|nano-git|pi-coding-agent-git|fsearch-git|lmdb-git|jbr25|serein-git|qt6ct-git|brotli-git|nodejs-git|nodejs-better-sqlite3-git|npm-git|pnpm-git|fcitx5-chinese-addons-git|go-git|fzf-git|git-lfs-git|gdu-git|gh-git|glab-git|actionlint-git|warp-plus-git|nwg-look-git|nvidia-utils-openrc|pysolfc-git|gstreamer-git|lib32-glib2-git|lib32-glib2|lib32-gstreamer-git|linux-firmware-nfp-git|librime-git|tcl-git|tk-git|ccache-git|spirv-llvm-translator-git|lib32-llvm-git|spirv-headers-git|spirv-tools-git|doxygen-git|tty-solitaire-git|opencc-git|crave|topgrade-git|xorg-server-git|afdko-git|htop-git|chafa-git|xtitle-git|downgrade-git|pacman-git|meson-git|python2-git|qt4-git|expac-git|shiboken6-git|zcode-ce-git|openvpn|tcpdump|libplacebo-git|omnirush-cli|libjpeg-turbo-git|lib32-libjpeg-turbo-git|svt-jpeg-xs-git|bzip2-git|dhcpcd-git|expat-git|gdbm-git|glibc-git|libarchive-git|modemmanager-qt-git|libffi-git|libpsl-git|ncurses-git|openrc-git|readline-git|zlib-git|zstd-git|brightnessctl-git)
               # 這批包為什麼走本倉目錄版（逐包理由）：見 docs/in-tree-packages.md。
               # 那個 step 的表達式有 21000 字元上限、註解也計入，加包只加清單、
               # 說明寫進該檔，別寫回這裡。
@@ -1081,6 +1084,27 @@ jobs:
           esac
           git config --global --add safe.directory "$PWD/pkg_dir"
 
+      - name: 修正 libmtp 的 PTP 快取符號
+        if: matrix.repo_name == 'libmtp-git'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pacman/libmtp-git/ptp-object-cache.patch" \
+            -o pkg_dir/ptp-object-cache.patch
+          if grep -Eq '^[[:space:]]*(function[[:space:]]+)?prepare([[:space:]]*\(|[[:space:]]*\{)' pkg_dir/PKGBUILD; then
+            echo "::error::libmtp-git 的 AUR 配方已新增 prepare()，請核對上游的 PTP 修正"
+            exit 1
+          fi
+          cat >> pkg_dir/PKGBUILD <<'LIBMTP_PREPARE'
+
+          source+=('ptp-object-cache.patch')
+          sha256sums+=('45976f454e9aa3b39633494ea963e1dc7587e1a88e84031f568aa7248bb87a6d')
+
+          prepare() {
+            cd "$srcdir/libmtp"
+            patch -Np1 --fuzz=0 -i "$srcdir/ptp-object-cache.patch"
+          }
+          LIBMTP_PREPARE
+
       - name: 逐包修正 AUR 的 PKGBUILD（缺依賴、路徑假設、連結器）
         run: |
           set -euo pipefail
@@ -1129,13 +1153,13 @@ jobs:
               # 不到、run 45660785991 warning 實錘），改往 customization.cfg 的
               # _additional_meson_flags 追加 -Db_pie=false——該變數在 arch-meson
               # 參數列末尾，meson 後者覆蓋前者。b_pie 只是 ASLR 特性。
-              sed -i 's/^_additional_meson_flags="\(--strip --buildtype release\)"/_additional_meson_flags="\1 -Db_pie=false"/' pkg_dir/customization.cfg
+              sed -i 's/^_additional_meson_flags="\(--strip --buildtype release\)"/_additional_meson_flags="\1 -Db_pie=false -Dbuild-tests=true"/' pkg_dir/customization.cfg
               # 2026-11-28：chaotic cfg 現有 32 位專用 _additional_meson_flags_32，
               # PKGBUILD 的 _build32 arch-meson 同時拼通用與 _32 兩個變數。再往
               # _32 注入一道，確保 b_pie=false 一定落到 32 位構建（vtn_bindgen2
               # R_386_32 那條路徑）；任一注入沒匹配就直接紅，不再靜默放過。
               sed -i 's/^_additional_meson_flags_32=""/_additional_meson_flags_32="-Db_pie=false"/' pkg_dir/customization.cfg
-              grep -q '_additional_meson_flags="[^"]*Db_pie=false' pkg_dir/customization.cfg \
+              grep -q '_additional_meson_flags="[^"]*Db_pie=false -Dbuild-tests=true' pkg_dir/customization.cfg \
                 || { echo "::error::b_pie 通用注入未匹配，chaotic cfg 格式已變"; exit 1; }
               grep -q '_additional_meson_flags_32="-Db_pie=false"' pkg_dir/customization.cfg \
                 || { echo "::error::b_pie 32 位注入未匹配，chaotic cfg 格式已變"; exit 1; }
@@ -1469,7 +1493,7 @@ jobs:
             *) : ;;
           esac
       - name: 2026-11-22 紅包修復特例（獨立 step——主 step 已破 21000 表達式上限）
-        if: contains(fromJSON('["gvfs-git","xdg-desktop-portal-git","gjs-git","fwupd-git","nvme-cli-git","openvpn-git","tesseract-data-eng-git","tesseract-data-chi_sim-git","tesseract-data-chi_tra-git","tesseract-data-osd-git","tesseract-data-jpn-git","sccache-git","kvazaar-git","libx11-git","localsend-git","rsync-git","tumbler-git","unbound-git","tpm2-tss-git","elfutils-git","lxsession-git","seahorse-git","thunar-git","krb5-git","strace-git","capnproto-git","abseil-cpp-git","bzip3-git","xfce4-notifyd-git"]'), matrix.repo_name)
+        if: contains(fromJSON('["libfakekey","gvfs-git","xdg-desktop-portal-git","gjs-git","fwupd-git","nvme-cli-git","openvpn-git","tesseract-data-eng-git","tesseract-data-chi_sim-git","tesseract-data-chi_tra-git","tesseract-data-osd-git","tesseract-data-jpn-git","sccache-git","kvazaar-git","libx11-git","localsend-git","rsync-git","tumbler-git","unbound-git","tpm2-tss-git","elfutils-git","lxsession-git","seahorse-git","thunar-git","krb5-git","strace-git","capnproto-git","abseil-cpp-git","bzip3-git","xfce4-notifyd-git"]'), matrix.repo_name)
         run: |
           set -euo pipefail
           # 為什麼是獨立 step：上面的「逐包修正」run 塊已破 GitHub「max expression
@@ -1507,37 +1531,54 @@ jobs:
               grep -q 'lib/systemd/user' pkg_dir/PKGBUILD \
                 && { echo "::error::gvfs 的 systemd _service 引用沒刪乾淨"; exit 1; } || true
               echo "gvfs: libgdata 已移除、msgraph 已補、_split/google 缺檔容錯 + systemd 檔已清" ;;
+            libfakekey)
+              # The Yocto snapshot returned 404. PLD preserves the archive with Arch's SHA-256.
+              sed -i 's|https://git\.yoctoproject\.org/cgit/cgit\.cgi/\$pkgname/snapshot/|https://distfiles.pld-linux.org/distfiles/by-md5/3/2/32c4939ed9ec6c96f6b630fa5513687d/|' pkg_dir/PKGBUILD
+              # Automake builds fakekey-test without running it. Exercise it in both PGO builds.
+              if grep -Eq '^check[[:space:]]*\(' pkg_dir/PKGBUILD; then
+                echo '::error::請核對 libfakekey 上游的新 check() 是否會執行 fakekey-test'
+                exit 1
+              fi
+              cat >> pkg_dir/PKGBUILD <<'FAKEKEY_CHECK'
+
+          checkdepends+=(xorg-server-xvfb xorg-xauth)
+          check() {
+            cd "$srcdir/$pkgname-$pkgver"
+            timeout 30 xvfb-run -a ./tests/fakekey-test
+          }
+          FAKEKEY_CHECK
+              ;;
             xdg-desktop-portal-git)
               # 上游 meson.build 要求 wireplumber-0.5（run #86：
               #   Dependency "wireplumber-0.5" not found (tried pkg-config)
               # ）。AUR 那份 makedepends 沒列 wireplumber。官方 extra 的 wireplumber
               # 已是 0.5.x，補上即可。
-              printf "\n%s\n" "makedepends+=('wireplumber')" >> pkg_dir/PKGBUILD
+              # Meson checks for gst-inspect-1.0 and wavparse during configure.
+              printf "\n%s\n" "makedepends+=('wireplumber' 'gstreamer' 'gst-plugins-good')" >> pkg_dir/PKGBUILD
               tail -2 pkg_dir/PKGBUILD ;;
             gjs-git)
               # 上游 meson.build 探測 GTK 3/4 全落空（run #86：
               #   Problem encountered: You have neither GTK 3 nor 4 available.
               # ）。AUR 那份 makedepends 沒列 gtk4（gjs 的 GTK4 支援是硬需求）。
-              printf "\n%s\n" "makedepends+=('gtk4')" >> pkg_dir/PKGBUILD
+              printf "\n%s\n" "makedepends+=('gtk4' 'wabt')" >> pkg_dir/PKGBUILD
               tail -2 pkg_dir/PKGBUILD ;;
             fwupd-git)
               # 上游 meson.build 已刪 plugin_powerd 選項（run #86：
               #   fwupd-git/meson.build:1:0: ERROR: Unknown option: "plugin_powerd".
               # ）。AUR PKGBUILD 還在傳 -Dplugin_powerd=…，刪掉該行。
-              sed -i '/plugin_powerd/d' pkg_dir/PKGBUILD
+              sed -i -E '/plugin_powerd|-[D][[:space:]]*launchd=/d' pkg_dir/PKGBUILD
+              # prepare() 查 textual>=0.50（TUI 不可關）→ 補 python-textual（run #341）
+              printf "\n%s\n" "makedepends+=(rust python-textual python-dbusmock umockdev)" >> pkg_dir/PKGBUILD
               grep -q plugin_powerd pkg_dir/PKGBUILD && { echo "::error::fwupd 的 plugin_powerd 選項沒刪乾淨"; exit 1; }
               echo "fwupd: plugin_powerd 選項已移除（上游已刪）" ;;
             nvme-cli-git)
-              # 上游 Documentation/meson.build 引用 nvme-amzn-id-ctrl.1，但 master 樹裡
-              # 該檔案已不存在（run #86：
-              #   Documentation/meson.build:605:22: ERROR: File nvme-amzn-id-ctrl.1 does not exist.
-              # 上游刪 man 頁時漏改 meson.build）。在 meson.build 裡把該檔從
-              # man 頁清單剔除——比 checkout 舊 tag 乾淨。
-              sed -i "/nvme-amzn-id-ctrl\.1/d" pkg_dir/src/nvme-cli/Documentation/meson.build 2>/dev/null || true
-              if grep -q 'nvme-amzn-id-ctrl.1' pkg_dir/src/nvme-cli/Documentation/meson.build 2>/dev/null; then
-                echo "::error::nvme-cli 的 amzn-id-ctrl man 頁引用沒剔除"; exit 1
-              fi
-              echo "nvme-cli: nvme-amzn-id-ctrl.1 引用已剔除" ;;
+              # git 樹沒有完整的預製 man 頁，讓 Meson 從文件來源重建。
+              printf "\n%s\n" "makedepends+=(asciidoc xmlto python-sphinx)" >> pkg_dir/PKGBUILD
+              # 上游 man 清單列了 nvme-ocp-clear-pcie-uncorrectable-errors.1 但該檔未 commit（404）
+              # → build() 前若檔不存在就從 Documentation/meson.build 刪該行（run #341）
+              sed -i '/^build()/a\  [ -e "$srcdir/nvme-cli-git/Documentation/nvme-ocp-clear-pcie-uncorrectable-errors.1" ] || sed -i "/nvme-ocp-clear-pcie-uncorrectable-errors/d" "$srcdir/nvme-cli-git/Documentation/meson.build"' pkg_dir/PKGBUILD
+              grep -q 'nvme-ocp-clear-pcie-uncorrectable-errors' pkg_dir/PKGBUILD \
+                || { echo "::error::nvme-cli 的 man 頁守衛沒注入"; exit 1; } ;;
             openvpn-git)
               # AUR 那份的 0001-unprivileged.patch（降權運行）打在
               # distro/systemd/openvpn-{client,server}@.service.in 上，上游改了
@@ -1570,18 +1611,15 @@ jobs:
               printf "\n%s\n" "makedepends+=('cmake' 'perl')" >> pkg_dir/PKGBUILD
               printf "\n%s\n" "export CMAKE_POLICY_VERSION_MINIMUM=3.5" >> pkg_dir/PKGBUILD
               printf "\n%s\n" "export RUSTFLAGS=\"\${RUSTFLAGS:-} -C link-arg=-Wl,--allow-shlib-undefined\"" >> pkg_dir/PKGBUILD
+              # 讓 Rust 連結器能從 gcc 的 LTO 靜態庫讀取原生物件，保留 Rust thin LTO。
+              sed -i '/^build() {/a\  export CFLAGS="$CFLAGS -ffat-lto-objects" CXXFLAGS="$CXXFLAGS -ffat-lto-objects" CARGO_PROFILE_RELEASE_LTO=thin' pkg_dir/PKGBUILD
               tail -3 pkg_dir/PKGBUILD ;;
             kvazaar-git)
               # 【真正修源碼，不關 LTO】上游 src/multilib_rename.h 漏了 KVZ_SEL_ENCRYPTION 的
               # kvz_intra_get_dir_luma_predictor_encry → 10/12bit 版沒被重命名成 *_10bit/*_12bit，
               # 三套 lib 鏈一起必 multiple definition（run 45296720065 實測）。
-              # 【時機修正】本 step 在原始碼下載之前執行（原始碼要到「云端編譯」step 的
-              # makepkg 才抓），直接 find pkg_dir -name multilib_rename.h 必然找不到
-              # （run 45296720065 ::error::kvazaar 找不到 multilib_rename.h 即為此）。
-              # 改為把修補命令注入 prepare() 末尾——原始碼在 makepkg prepare 階段就位後自動跑。
-              # 用 awk 找 prepare() 的首個頂層 }，在其前插入 sed（不依賴行號）。
-              # 用 base64 承載注入腳本（避免 heredoc 多行在 YAML block scalar 的縮排
-              # 陷阱；原始碼在 makepkg 的 srcdir/kvazaar/ 下，prepare() cwd 即 srcdir）。
+              # 【時機修正】本 step 在原始碼下載前跑，改把修補注入 prepare() 末尾；
+              # base64 承載避免 YAML heredoc 縮排陷阱（run 45296720065）。
               echo 'aW1wb3J0IHN5cwpwID0gc3lzLmFyZ3ZbMV0KcyA9IG9wZW4ocCwgZW5jb2Rpbmc9J3V0Zi04JykucmVhZCgpCmlmICdrdnpfaW50cmFfZ2V0X2Rpcl9sdW1hX3ByZWRpY3Rvcl9lbmNyeScgaW4gczoKICAgIHByaW50KCdrdmF6YWFyOiBQS0dCVUlMRCDlt7LlkKvkv67oo5zvvIznlaXpgY4nKQogICAgc3lzLmV4aXQoMCkKbGluZXMgPSBzLnNwbGl0bGluZXMoKQpzdGFydCA9IG5leHQoKGkgZm9yIGksIGwgaW4gZW51bWVyYXRlKGxpbmVzKSBpZiBsLnN0YXJ0c3dpdGgoJ3ByZXBhcmUoKScpKSwgTm9uZSkKaWYgc3RhcnQgaXMgTm9uZToKICAgIHN5cy5leGl0KCdrdmF6YWFyOiDmib7kuI3liLAgcHJlcGFyZSgpJykKY2xvc2UgPSBuZXh0KChpIGZvciBpIGluIHJhbmdlKHN0YXJ0ICsgMSwgbGVuKGxpbmVzKSkgaWYgbGluZXNbaV0gPT0gJ30nKSwgTm9uZSkKaWYgY2xvc2UgaXMgTm9uZToKICAgIHN5cy5leGl0KCdrdmF6YWFyOiDmib7kuI3liLAgcHJlcGFyZSgpIOe1kOadn+Wkp+aLrOiZnycpCnBhdGNoID0gcicnJyAgIyDoo5zkuIrmuLggbXVsdGlsaWJfcmVuYW1lLmgg5ryP5o6J55qE5Yqg5a+G5Ye95byP6YeN5ZG95ZCN77yI5rqQ6aCt5L+u5b6p77yMTFRPIOWFqOmWi++8iQogIHB5dGhvbjMgLSA8PCdLVlBZJwppbXBvcnQgaW8sIHN5cwpwID0gJ2t2YXphYXIvc3JjL211bHRpbGliX3JlbmFtZS5oJwpzID0gaW8ub3BlbihwLCBlbmNvZGluZz0ndXRmLTgnKS5yZWFkKCkKb2xkID0gJyNkZWZpbmUga3Z6X2ludHJhX2dldF9kaXJfbHVtYV9wcmVkaWN0b3IgJwpuZXcgPSAoJyNkZWZpbmUga3Z6X2ludHJhX2dldF9kaXJfbHVtYV9wcmVkaWN0b3JfZW5jcnkgICBLVlpfTVVMVElMSUJfTkFNRShrdnpfaW50cmFfZ2V0X2Rpcl9sdW1hX3ByZWRpY3Rvcl9lbmNyeSlcbicKICAgICAgICcjZGVmaW5lIGt2el9pbnRyYV9nZXRfZGlyX2x1bWFfcHJlZGljdG9yICcpCmlmICdrdnpfaW50cmFfZ2V0X2Rpcl9sdW1hX3ByZWRpY3Rvcl9lbmNyeScgbm90IGluIHM6CiAgICBpZiBvbGQgbm90IGluIHM6CiAgICAgICAgc3lzLmV4aXQoJ2t2YXphYXI6IG11bHRpbGliX3JlbmFtZS5oIOaJvuS4jeWIsOmMqOm7nicpCiAgICBpby5vcGVuKHAsICd3JywgZW5jb2Rpbmc9J3V0Zi04Jykud3JpdGUocy5yZXBsYWNlKG9sZCwgbmV3LCAxKSkKS1ZQWQogIGdyZXAgLXEgJ14jZGVmaW5lIGt2el9pbnRyYV9nZXRfZGlyX2x1bWFfcHJlZGljdG9yX2VuY3J5ICcga3ZhemFhci9zcmMvbXVsdGlsaWJfcmVuYW1lLmggXAogICAgfHwgeyBlY2hvICI6OmVycm9yOjprdmF6YWFyIOijnOmHjeWRveWQjeWkseaVlyI7IHJldHVybiAxOyB9JycnLnNwbGl0bGluZXMoKQpsaW5lc1tjbG9zZTpjbG9zZV0gPSBwYXRjaApvcGVuKHAsICd3JywgZW5jb2Rpbmc9J3V0Zi04Jykud3JpdGUoJ1xuJy5qb2luKGxpbmVzKSArICdcbicpCnByaW50KCdrdmF6YWFyOiBwcmVwYXJlKCkg5bey5rOo5YWlIG11bHRpbGliX3JlbmFtZS5oIOS/ruijnCcpCg==' | base64 -d | python3 - pkg_dir/PKGBUILD
               grep -q 'kvz_intra_get_dir_luma_predictor_encry' pkg_dir/PKGBUILD \
                 || { echo "::error::kvazaar prepare() 注入修補失敗"; exit 1; }
@@ -1597,14 +1635,8 @@ jobs:
               ln -sf /usr/bin/ar /usr/local/bin/ar
               ln -sf /usr/bin/llvm-ar /usr/local/bin/llvm-ar 2>/dev/null || true ;;
             rsync-git|tumbler-git|unbound-git|xfce4-notifyd-git)
-              # 用戶鐵律：產物內一切 systemd 文件/目錄不容許存在。這幾顆上游
-              # package() 會裝 /usr/lib/systemd/system 或 sysusers.d（Artix 無 systemd，
-              # 全是死檔案），但 Alter 硬閘會在打包後攔下 → 在 package() 右大括號前
-              # 插入 rm（用 awk 找首個頂層 }，不依賴具體行號）。
-              # 2026-11-24: xfce4-notifyd-git 上游 package() 裝
-              #   /usr/lib/systemd/user/xfce4-notifyd.service（run #104 實測被硬閘攔下），
-              #   加入本清單清除。
-              # 純單行 sed（多行續行會破壞 YAML block scalar 縮排）
+              # 零 systemd 鐵律：上游 package() 裝 systemd 死檔案會被硬閘攔下，
+              # 在 package() 右大括號前插入 rm（awk 找頂層 }；含 xfce4-notifyd-git）。
               _pkg_line=$(grep -n '^package()' pkg_dir/PKGBUILD | head -1 | cut -d: -f1)
               [ -n "$_pkg_line" ] || { echo "::error::找不到 package()"; exit 1; }
               _close=$(awk -v s="$_pkg_line" 'NR>s && /^}/ {print NR; exit}' pkg_dir/PKGBUILD)
@@ -1617,16 +1649,12 @@ jobs:
             seahorse-git)
               # meson.build:46 硬要求 libadwaita-1（run #88 實測 not found）。
               # 官方 extra 有 libadwaita，補 makedepends。
-              printf "\n%s\n" "makedepends+=('libadwaita')" >> pkg_dir/PKGBUILD
+              printf "\n%s\n" "makedepends+=('libadwaita') depends+=('qrencode')" >> pkg_dir/PKGBUILD
               tail -2 pkg_dir/PKGBUILD ;;
             thunar-git)
-              # 2026-11-27（#121 實錘）：此特例原本硬加 makedepends=libxfce4session，
-              # 但 (1) AUR 上游 PKGBUILD 根本沒列該依賴（實查 aur thunar-git
-              # makedepends 只有 meson/xfce4-dev-tools/xfce4-panel/gtk-doc/gobject-introspection）；
-              # (2) 該 pkgname 在 CI 所有倉庫都解析不到 → `error: target not found:
-              # libxfce4session`，pacman 依賴解析直接死。這是自我傷害，移除注入，
-              # 回到 AUR PKGBUILD 原樣。若 meson 真的缺模組，應由上游套件提供。
-              echo "thunar: 移除錯誤的 libxfce4session 依賴注入（AUR 原樣）" ;;
+              # libxfce4session-client-1.pc 由 Xfce 的 session 專案提供。
+              # Thunar 4.22 terminal 要 vte-2.91 >= 0.76（run #341）→ 補官方 vte3
+              printf "\n%s\n" "depends+=(xfce4-session-git vte3 libcanberra)" >> pkg_dir/PKGBUILD ;;
             lxsession-git)
               # intltoolize 要複製 m4/intltool.m4，但源碼樹沒有 m4/ 目錄
               # （run #88 實測「cp: cannot create regular file 'm4/intltool.m4'」
@@ -1770,14 +1798,188 @@ jobs:
           echo "pod2man: $_pod2man"
           echo "lrzip-git: pod2man（perl-podlators）依賴已補（含 PGO pass2）"
 
-      - name: nss 的 certdata2pem.py 補執行權限（獨立 step——大 step 已貼 21000 上限）
+      - name: nss 的 certdata2pem.py 與 bundle.sh 補執行權限（獨立 step——大 step 已貼 21000 上限）
         if: matrix.repo_name == 'nss'
         run: |
           set -euo pipefail
           # 2026-11-27（#121 實錘）：PKGBUILD build() 直接跑 ../certdata2pem.py，
           # 但 AUR 來源檔沒有 +x → Permission denied。chmod 補上。
-          chmod +x pkg_dir/certdata2pem.py 2>/dev/null || true
-          echo "nss: certdata2pem.py 執行權限已補"
+          # 2026-12-30（#341 實錘）：build() 第 68 行 ./bundle.sh 也沒 +x → 一起補。
+          chmod +x pkg_dir/certdata2pem.py pkg_dir/bundle.sh 2>/dev/null || true
+          echo "nss: certdata2pem.py 與 bundle.sh 執行權限已補"
+
+      - name: libglvnd-git 的 entrypointFunctions 去 static（獨立 step——LTO 下 asm 引用要原名）
+        if: matrix.repo_name == 'libglvnd-git'
+        run: |
+          set -euo pipefail
+          # GCC 17 LTO 會把 static 的 entrypointFunctions 改名／內部化，glvnd_genentry.c 的
+          # 內嵌 asm 仍引用原名 → PGO pass1 連結 undefined reference（run #341 實測）。
+          # 去掉 static（libGLX 已 gnu_symbol_visibility=hidden，不會外洩符號）。
+          sed -i '/^build()/a\  sed -i "s/^USED static GLVNDentrypointStub entrypointFunctions/USED GLVNDentrypointStub entrypointFunctions/" "$srcdir/libglvnd/src/GLX/glvnd_genentry.c"' pkg_dir/PKGBUILD
+          grep -q 'USED GLVNDentrypointStub entrypointFunctions' pkg_dir/PKGBUILD
+          echo "libglvnd-git: entrypointFunctions 去 static 已注入"
+      - name: vapoursynth-git 改走上游 Meson（python -m build）＋wheel 安裝（獨立 step）
+        if: matrix.repo_name == 'vapoursynth-git'
+        run: |
+          set -euo pipefail
+          # 上游 R70 之後刪掉 autotools（Makefile.am），AUR 的 prepare() sed Makefile.am 直接紅
+          # （run #341 實測）。改走 Arch 官方同款 meson-python wheel 流程；測試照跑不跳。
+          python3 - <<'VS_PY'
+          import pathlib, re
+          p = pathlib.Path('pkg_dir/PKGBUILD')
+          s = p.read_text()
+          for fn in ('prepare', 'build', 'check', 'package'):
+              s = re.sub(r'(?ms)^' + fn + r'\(\)\s*\{.*?^\}\n?', '', s)
+          s += '\nmakedepends+=(meson-python python-build python-installer)\n'
+          s += '''
+          build() {
+            cd vapoursynth
+            python -m build --wheel --no-isolation
+          }
+
+          check() {
+            cd vapoursynth
+            local _fr="$srcdir/fakeroot"
+            rm -rf "$_fr"
+            python -m installer --destdir="$_fr" dist/*.whl
+            local _sp
+            _sp="$(python -c 'import site; print(site.getsitepackages()[0])')"
+            PYTHONPATH="$_fr$_sp:$_sp" LD_LIBRARY_PATH="$_fr$_sp/vapoursynth" \
+              python -m unittest discover -s test -p "*test.py" -v
+          }
+
+          package() {
+            cd vapoursynth
+            python -m installer --destdir="$pkgdir" dist/*.whl
+            local _sp
+            _sp="$(python -c 'import site; print(site.getsitepackages()[0])')"
+            install -d "$pkgdir/usr/lib" "$pkgdir/usr/include" "$pkgdir/usr/lib/pkgconfig"
+            for f in "$pkgdir$_sp/vapoursynth"/libvapoursynth.so.* "$pkgdir$_sp/vapoursynth"/libvsscript.so.*; do
+              [ -e "$f" ] && ln -sr "$f" "$pkgdir/usr/lib/"
+            done
+            ln -sr "$pkgdir$_sp/vapoursynth/libvapoursynth.so" "$pkgdir/usr/lib/libvapoursynth.so" 2>/dev/null || true
+            ln -sr "$pkgdir$_sp/vapoursynth/include" "$pkgdir/usr/include/vapoursynth"
+            ln -sr "$pkgdir$_sp/vapoursynth/pkgconfig/vapoursynth.pc" "$pkgdir/usr/lib/pkgconfig/vapoursynth.pc"
+            install -Dm644 "$srcdir/vapoursynth.xml" "$pkgdir/usr/share/mime/packages/vapoursynth.xml"
+            install -Dm644 src/core/ter-116n.ofl.txt "$pkgdir/usr/share/licenses/$pkgname/ofl.txt"
+            install -Dm644 "$srcdir/wtfpl.txt" "$pkgdir/usr/share/licenses/$pkgname/wtfpl.txt"
+          }
+          '''
+          p.write_text(s)
+          VS_PY
+          grep -q 'python -m build' pkg_dir/PKGBUILD
+          bash -n pkg_dir/PKGBUILD
+          echo "vapoursynth-git: 已改 meson-python wheel 流程"
+      - name: 2026-12-30 第二批源頭修補（mbedtls3／openvino／parted-git／sndio，獨立 step）
+        if: contains(fromJSON('["mbedtls3","openvino","parted-git","sndio"]'), matrix.repo_name)
+        run: |
+          set -euo pipefail
+          python3 - <<'PATCH_PY'
+          import pathlib
+          p = pathlib.Path('pkg_dir/PKGBUILD')
+          s = p.read_text()
+          n = "${{ matrix.repo_name }}"
+          if n == 'mbedtls3':
+              # GCC 17 在 bignum.c:1089 報 -Werror=stringop-overflow（inlined from add_sub_mpi 的誤報）
+              ins = '  export CFLAGS+=" -Wno-error=stringop-overflow"\n'
+              s = s.replace('build() {\n', 'build() {\n' + ins, 1)
+          elif n == 'openvino':
+              # GCC 17 支援 clang::musttail 但對 protobuf tctable 兩處判「cannot tail-call」；
+              # 把 port_def.inc 的 musttail 條件關成 #if 0（功能不變，只取消強制 tail call）。
+              ins = '  sed -i "s/^#if ABSL_HAVE_CPP_ATTRIBUTE(clang::musttail) && /#if 0 \\&\\& /" "$srcdir"/openvino/thirdparty/protobuf/protobuf/src/google/protobuf/port_def.inc\n'
+              s = s.replace('build() {\n', 'build() {\n' + ins, 1)
+          elif n == 'parted-git':
+              # bootstrap 要 bc（run #341: ./bootstrap: bc: command not found）
+              s += '\nmakedepends+=(bc)\n'
+          elif n == 'sndio':
+              # sndio.org TLS 對我們的 client 回 alert decode error（run #341）→ 改用 Alpine distfiles
+              # 同版本 tarball（sha256 不變），該站沒有 .asc 所以移除簽章檔與 validpgpkeys；
+              # 另外 Arch PKGBUILD 會裝 systemd service，依零 systemd 鐵律刪掉該行。
+              s = s.replace('source=("https://sndio.org/sndio-${pkgver}.tar.gz"{,.asc})',
+                            'source=("https://distfiles.alpinelinux.org/distfiles/edge/sndio-${pkgver}.tar.gz")')
+              s = s.replace("            'SKIP')", "            )")
+              s = '\n'.join(l for l in s.splitlines() if not l.startswith('validpgpkeys=') and 'systemd/system' not in l) + '\n'
+          p.write_text(s)
+          PATCH_PY
+          bash -n pkg_dir/PKGBUILD
+          echo "batch2 patch: ${{ matrix.repo_name }} ok"
+      - name: 2026-12-30 第三批修補（nvme-cli-git 零 systemd、parted-git 補 wget，獨立 step）
+        if: contains(fromJSON('["nvme-cli-git","parted-git"]'), matrix.repo_name)
+        run: |
+          set -euo pipefail
+          python3 - <<'PATCH_PY'
+          import pathlib
+          p = pathlib.Path('pkg_dir/PKGBUILD')
+          s = p.read_text()
+          n = "${{ matrix.repo_name }}"
+          if n == 'nvme-cli-git':
+              # Artix 無 libsystemd.so.0：移除 AUR 的 libsystemd/systemd 依賴，
+              # 並顯式關掉需要 libsystemd 的 discoverd／mdns／keysd／autoconnect（run #342 實錘）
+              s = s.replace("'libsystemd'", '').replace("'systemd'", '')
+              s = s.replace("-D docs='man'", "-D docs='man' -Dnvme-discoverd=disabled -Dnvmf-autoconnect=disabled -Dmdns=disabled -Dnvme-keysd=disabled")
+          elif n == 'parted-git':
+              # bootstrap 還要 wget 抓 auxiliary files（run #342: wget: command not found）
+              s += '\nmakedepends+=(wget)\n'
+          p.write_text(s)
+          PATCH_PY
+          grep -q 'nvme-discoverd=disabled\|makedepends+=(wget)' pkg_dir/PKGBUILD
+          bash -n pkg_dir/PKGBUILD
+          echo "batch3 patch: ${{ matrix.repo_name }} ok"
+      - name: gstreamer-git 預抓 mpeghdec-git 並驗 DB sha256（獨立 step）
+        if: matrix.repo_name == 'gstreamer-git'
+        run: |
+          set -euo pipefail
+          # GitHub Release CDN 對同名 asset 在不同 edge 可能給出舊快取（zstd 完整但
+          # sha256 不符 DB → pacman 判 corrupt，run #341/#342 連兩輪 gstreamer-git 卡死）。
+          # 先從 current-repo 的 DB 取最新 FILENAME/SHA256SUM，用 cache-busting query
+          # 預抓進 pacman cache 並校驗；pacman 之後直接用已驗證的快取，不再重下。
+          # 直接用容器已同步的 /var/lib/pacman/sync/junlin03-aur.db（pacman 校驗所依據的那份）
+          _db=/var/lib/pacman/sync/junlin03-aur.db
+          if [ ! -s "$_db" ]; then
+            _db=$(mktemp)
+            curl -fsSL -o "$_db" "https://github.com/${{ github.repository }}/releases/download/current-repo/junlin03-aur.db"
+          fi
+          echo "gstreamer-git: DB 來源 $_db"
+          _desc=$(tar -xzOf "$_db" "$(tar -tzf "$_db" | grep '^mpeghdec-git-.*/desc$' | head -1)")
+          _fname=$(printf '%s\n' "$_desc" | awk '/^%FILENAME%$/{getline;print;exit}')
+          _sha=$(printf '%s\n' "$_desc" | awk '/^%SHA256SUM%$/{getline;print;exit}')
+          [ -n "$_fname" ] && [ -n "$_sha" ] || { echo "::error::DB 查不到 mpeghdec-git"; exit 1; }
+          _dst="/var/cache/pacman/pkg/$_fname"
+          _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)"
+          for i in 1 2 3 4 5 6; do
+            curl -fsSL --connect-timeout 30 --max-time 300 -o "$_dst" "$_url" || { rm -f "$_dst"; _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)$i"; continue; }
+            if [ "$(sha256sum "$_dst" | awk '{print $1}')" = "$_sha" ]; then
+              echo "gstreamer-git: 預抓 $_fname 校驗通過（DB sha=$_sha）"
+              echo "gstreamer-git: DB desc:"; printf '%s\n' "$_desc"
+              echo "gstreamer-git: cache sha:"; sha256sum "$_dst"
+              # 直接先裝進容器：pacman -Sw 已自證 cache 檔案與 DB sha256 一致，
+              # 已安裝後 makepkg -s 就不會再對同一包跑那條會誤判 corrupt 的交易。
+              pacman -S --noconfirm --needed mpeghdec-git
+              exit 0
+            fi
+            rm -f "$_dst"
+            _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)$i"
+          done
+          echo "::error::mpeghdec-git 預抓六次都與 DB sha256 不符"; exit 1
+      - name: fwupd-git package() 清 systemd 死檔與 rmdir 容錯（獨立 step）
+        if: matrix.repo_name == 'fwupd-git'
+        run: |
+          set -euo pipefail
+          python3 - <<'PATCH_PY'
+          import pathlib
+          p = pathlib.Path('pkg_dir/PKGBUILD')
+          s = p.read_text()
+          # 上游 modules-load.d 新增第二個 .conf → AUR 單行 rmdir 失敗（run #342）
+          s = s.replace('    rmdir "${pkgdir}"/usr/lib/modules-load.d',
+                        '    rmdir "${pkgdir}"/usr/lib/modules-load.d 2>/dev/null || true')
+          # 零 systemd 鐵律：上游 meson install 會裝 usr/lib/systemd/system/fwupd.service
+          ins = '    rm -rf "${pkgdir}"/usr/lib/systemd "${pkgdir}"/etc/systemd "${pkgdir}"/usr/lib/sysusers.d 2>/dev/null || true\n'
+          s = s.replace('    rm -r "${pkgdir}"/usr/share/installed-tests/',
+                        ins + '    rm -r "${pkgdir}"/usr/share/installed-tests/', 1)
+          p.write_text(s)
+          PATCH_PY
+          bash -n pkg_dir/PKGBUILD
+          echo "fwupd-git: rmdir 容錯與零 systemd 清理已注入"
 
       - name: i3lock-color-git 的 fancy×color 合一（獨立 step——大 step 已貼著 21000 表達式上限）
         if: matrix.repo_name == 'i3lock-color-git'
@@ -1840,6 +2042,50 @@ jobs:
           grep -q '^#.*testcontroller' pkg_dir/PKGBUILD \
             || { echo "::error::sdl3-git 的 testcontroller 安裝沒註解掉"; exit 1; }
           echo 'sdl3-git: SDL_TESTS=OFF + testcontroller 安裝已略過（PGO 不變）'
+
+      - name: 調整上游配方的建置依賴與已移除的選項
+        if: contains(fromJSON('["lapack-git","upower-git","sdl_gfx","iptables-git","openrc","zlib-ng-git","gstreamer-git","nemo-git","tcpdump-git","qqc2-desktop-style-git","kitty-git","kitty-terminfo-git","kitty-shell-integration-git"]'), matrix.repo_name)
+        env:
+          PKG: ${{ matrix.repo_name }}
+        run: |
+          set -eu
+          cd pkg_dir
+          case "$PKG" in
+            lapack-git)    echo 'makedepends+=(libquadmath)' >> PKGBUILD ;;
+            upower-git)    echo 'depends+=(polkit)' >> PKGBUILD ;;
+            sdl_gfx)
+              # 第三方 sdl 依賴已下架的 libsndio.so.7，使用同步庫中的 SDL 1.2 相容實作。
+              sed -i 's/^depends=(sdl)$/depends=(sdl12-compat)/' PKGBUILD
+              grep -q '^depends=(sdl12-compat)' PKGBUILD ;;
+            gstreamer-git) echo 'makedepends+=(mpeghdec-git)' >> PKGBUILD ;;
+            nemo-git)
+              sed -i 's:data/nemo\.desktop\.in$:data/nemo.desktop:' PKGBUILD
+              # Nemo 影片預覽要 gstreamer-1.0/pbutils/app/video >= 1.22（run #341）→ 補官方 gstreamer
+              echo 'depends+=(gstreamer gst-plugins-base-libs)' >> PKGBUILD ;;
+            tcpdump-git) sed -i '/^  \.\/configure /i\  ./autogen.sh' PKGBUILD ;;
+            qqc2-desktop-style-git) echo 'makedepends+=(qt6-tools)' >> PKGBUILD ;;
+            kitty-git|kitty-terminfo-git|kitty-shell-integration-git)
+              # 新版 Go 的 ExtendToUint32 保持向量的位元寬度，先擴寬再轉換。
+              # 一個 split 配方會產生 kitty、terminfo 與 shell integration 三包。
+              if grep -Eq '^prepare[[:space:]]*\(' PKGBUILD; then
+                echo "::error::kitty 上游新增了 prepare()，請合併 SIMD 修正"; exit 1
+              fi
+              cat >> PKGBUILD <<'KITTY'
+          prepare() {
+            local f="$srcdir/kitty/tools/simdstring/utf8_decode_amd64.go"
+            sed -i -e '/StoreArray((\*\[8\]uint32)/s/v\.ExtendToUint32()/v.Enlarge().ExtendToUint32()/' \
+                   -e '/StoreArray((\*\[16\]uint32)/s/v\.ExtendToUint32()/v.Enlarge().Enlarge().ExtendToUint32()/' "$f"
+          }
+          KITTY
+              ;;
+            iptables-git)  sed -i 's|rm "include/linux/types.h"|rm -f "include/linux/types.h"|' PKGBUILD ;;
+            openrc)        sed -i '/-Dpkg_prefix=/d' PKGBUILD ;;
+            zlib-ng-git)
+              # RC 標籤本身含有連字號。先從右側解析距離和雜湊，再清理標籤。
+              sed -i '/git describe --long --tags/c\    git describe --long --tags | sed -E '\''s/^v//;s/-([0-9]+)-g([0-9a-f]+)$/.r\\1.g\\2/;s/-/./g'\''' PKGBUILD
+              ;;
+          esac
+          bash -n PKGBUILD
 
       - name: 检测 ffmpeg-full-git 上游版本
         if: matrix.repo_name == 'ffmpeg-full-git'
@@ -2015,9 +2261,11 @@ jobs:
         if: matrix.repo_name != 'ffmpeg-full-git'
         id: plan
         env:
+          REBUILD: ${{ github.event_name == 'workflow_dispatch' && matrix.rebuild == true }}
           PKG: ${{ matrix.repo_name }}
           VARIANT: ${{ matrix.variant }}
           KIND: ${{ matrix.kind }}
+          IN_TREE: ${{ matrix.in_tree }}
           # mesa-tkg：4 = stable llvm（產生 llvm-libs>=8.0.0 無上限依賴，解 llvm23 卡點）
           MESA_WHICH_LLVM: "4"
           GH_REPO: ${{ github.repository }}
@@ -2190,47 +2438,27 @@ jobs:
               [ -n "$TARGET_PKGVER" ] || skip "拿不到 latest_stable 版本号"
               ;;
 
-            nvidia-utils-beta|nvidia-beta-dkms)
-              # NVIDIA -beta 四顆（用戶 2026-10-11 點名，#170）。版號權威來源只有 AUR：
-              # Artix world／lib32 與 Arch extra／testing 都只有 stable 那條，查
-              # nvidia-beta* 全查無 → 不能拿 Arch 打包倉當地雷版來源（實測 API 404）。
-              #
-              # ⚠️ AUR RPC 的 .Version 是**含 pkgrel 的整串**（實測 615.78.08-1），必須
-              # 拆成兩段再賦值：pkgver 進 TARGET_PKGVER、pkgrel 進 TARGET_PKGREL
-              # （與上面 linux-cachyos-cjktty「tag 尾號即 pkgrel」同一手法）。把 `-1`
-              # 整串塞進 TARGET_PKGVER 會拼出
-              # `nvidia-utils-beta-615.78.08-1-1-x86_64.pkg.tar.zst` 這種資產名，
-              # 下方「已在 release 裡」永不命中 → 每天白下 530MB＋409MB 重編一次。
-              # 拆完兩段都要驗形，驗不過就 skip，別拿髒字串去拼資產名。
-              _nvaur=$(curl -sfL --connect-timeout 20 --retry 3 --retry-delay 10 \
-                        "https://aur.archlinux.org/rpc/?v=5&type=info&arg[]=$PKG" 2>/dev/null || true)
+            nvidia-utils-beta|nvidia-beta-dkms|lib32-nvidia-utils-beta)
+              # 版號、來源及校驗值必須來自同一份配方。
+              TARGET_PKGVER="$CUR_PKGVER"
+              _nvaur=$(curl -sfL --connect-timeout 20 --retry 3 \
+                        "https://aur.archlinux.org/rpc/?v=5&type=info&arg[]=$PKG" || true)
               _nvver=$(printf '%s' "$_nvaur" | jq -r '.results[0].Version // empty')
-              case "$_nvver" in
-                *[0-9]*-[0-9]*) ;;
-                *) skip "拿不到 $PKG 的 AUR 版本（raw=$_nvver）" ;;
-              esac
-              TARGET_PKGVER="${_nvver%-*}"
-              TARGET_PKGREL="${_nvver##*-}"
-              case "$TARGET_PKGVER" in
-                ""|*[!0-9A-Za-z._+-]*) skip "$PKG 的 AUR pkgver 拆出不合法（=$TARGET_PKGVER，原串 $_nvver）" ;;
-              esac
-              case "$TARGET_PKGREL" in
-                ""|*[!0-9.]*) skip "$PKG 的 AUR pkgrel 拆出不合法（=$TARGET_PKGREL，原串 $_nvver）" ;;
-              esac
-              echo "AUR 目標版本: $TARGET_PKGVER-$TARGET_PKGREL（剛 clone 的 PKGBUILD 現為 $CUR_PKGVER-$CUR_PKGREL）"
-              # 這兩顆 PKGBUILD 都沒有 pkgver()（版號寫死），所以下方「pkgver() 會把
-              # pkgrel 重置為 1」那段對它們不生效 → 從 AUR 拆來的 pkgrel 會原樣帶進
-              # 資產名比對，AUR 只抬 pkgrel 時我們也照樣重建。
-              #
-              # 依賴就緒門檻：nvidia-beta-dkms 的 depends 有 `nvidia-utils-beta=${pkgver}`
-              # （**等號硬釘**）。那顆是同矩陣另一個 job 的產物、不在任何官方倉，冷啟動
-              # 或 utils 那輪失敗時 makepkg -s 會 `target not found` 直接判紅。本倉既有的
-              # 「-git 依賴門檻」只 grep `-git$`（plan 步通用分支），抓不到這條名字沒有
-              # -git 後綴的兄弟包 → 在這裡點名補上，讓它跟 KDE／Wayland 家族一樣
-              # 「本輪跳過等下輪」，靠排程按依賴 DAG 逐層收斂。
-              if [ "$PKG" = nvidia-beta-dkms ]; then
-                pacman -Si -- nvidia-utils-beta >/dev/null 2>&1 \
-                  || skip "nvidia-utils-beta 尚未發布到 junlin03-aur（本包 depends 硬釘它），本轮跳过等下轮"
+              if [ -n "$_nvver" ] && [ "$_nvver" != "$CUR_PKGVER-$CUR_PKGREL" ]; then
+                if [ "$IN_TREE" = true ]; then
+                  echo "::warning::$PKG 上游為 $_nvver，請同步 in-tree 配方與來源校驗值"
+                else
+                  skip "$PKG 的 AUR 配方已換版，下一輪重新抓取"
+                fi
+              fi
+              # DKMS／32 位元使用者空間需要先發布同版的 64 位元工具。
+              if [ "$PKG" != nvidia-utils-beta ]; then
+                _utils_version=$(LC_ALL=C pacman -Si junlin03-aur/nvidia-utils-beta 2>/dev/null \
+                  | awk '$1 == "Version" && $2 == ":" {print $3; exit}')
+                case "$_utils_version" in
+                  "$TARGET_PKGVER"-*) ;;
+                  *) skip "等待 nvidia-utils-beta ${TARGET_PKGVER} 發布（目前：${_utils_version:-無}）" ;;
+                esac
               fi
               ;;
 
@@ -2871,8 +3099,7 @@ jobs:
                 spirv-llvm-translator-git) _extra_gate_deps="spirv-tools-git spirv-headers-git" ;;
                 mesa-tkg-git)              _extra_gate_deps="spirv-llvm-translator-git" ;;
                 links-git|fstrm-git|libverto-git) _extra_gate_deps="libevent-git" ;;
-                # protobuf-c-git 必須列進門檻：unbound 的 makedepends 已從正式版
-                # protobuf-c 換成它，沒等它進 feed 就建會拿到舊 plugin 而失敗。
+                # protoc 與外掛由原始碼一起建置，執行時只用 protobuf-c 的 C 函式庫。
                 unbound-git)               _extra_gate_deps="libevent-git fstrm-git protobuf-c-git" ;;
                 # syslog-ng-openrc 是 in-tree 純腳本包，depends 的 syslog-ng-git 本倉自建、
                 # openrc 已補進矩陣（AUR 0.64.1，産品無任何 systemd 檔案）。兩顆沒進
@@ -3203,7 +3430,20 @@ jobs:
               exit 0
             fi
           fi
-          if printf '%s\n' "$assets" | grep -q "^${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL}-"; then
+          case "$PKG" in
+            nvidia-utils-beta|nvidia-beta-dkms|lib32-nvidia-utils-beta|nvidia-utils-openrc|snd-pcsp-dkms)
+              # 包尚未進 feed DB / 源短暫不可用時 pacman -Si 回非 0（實測 Build Kernels #949
+              # 的 snd-pcsp-dkms 與 nvidia-utils-openrc 在「目标版本」後 0.7 秒 exit 2），
+              # 在 set -uo pipefail + sh -e 下會直接殺掉 plan 步。首發查不到是常態，
+              # 不能當構建失敗；放過後由下面的 release 資產判重兜住。
+              _published=$( { LC_ALL=C pacman -Si "junlin03-aur/$PKG" 2>/dev/null || true; } \
+                | awk '$1 == "Version" && $2 == ":" {print $3; exit}')
+              if [ "$REBUILD" != true ] && [ "$_published" = "$TARGET_PKGVER-$TARGET_PKGREL" ]; then
+                skip "$PKG $_published 已在 junlin03-aur"
+              fi
+              ;;
+          esac
+          if [ "$REBUILD" != true ] && printf '%s\n' "$assets" | grep -q "^${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL}-"; then
             skip "${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL} 已在 release 里"
           fi
 
@@ -4078,7 +4318,7 @@ jobs:
             # 帶 CARGO_HOME=/opt/cargo（見「云端编译」的 _mp_env），cargo 要在那裡寫
             # registry cache ⇒ 目錄必須存在且屬 builder。
             mkdir -p /opt/rustup /opt/cargo
-            rustup toolchain install nightly --profile minimal --no-self-update
+            rustup toolchain install nightly --profile minimal --component rustfmt --no-self-update
             rustup default nightly
             rustup show active-toolchain
             chown -R builder:builder /opt/rustup /opt/cargo
@@ -4088,6 +4328,7 @@ jobs:
             # 進不到 makepkg 那層，靠「云端编译」那步把它們寫進命令字串（見那裡的 _mp_env）。
             su builder -c 'RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo rustc --version' \
               || { echo "::error::rustup nightly 在 builder 身分下跑不起來（mesa 的 RustiCL 會編不出來）"; exit 1; }
+            su builder -c 'RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo rustfmt --version'
             # 另一顆建置期依賴也走尖端／自有：`rust-bindgen-git` 提供裸名 `rust-bindgen`
             # （conflicts 同名實包），否則 makepkg 會去裝 distro 那顆（它 depends clang，
             # 而 clang 已被 clang-git 頂替，版本對不上同一套 LLVM）。
@@ -4158,13 +4399,7 @@ jobs:
             }
             grep -n "_llvm=" PKGBUILD
           fi
-          # ── 32 位元那半邊：先查「自有那四顆到底進沒進容器」，再決定 32 位元建不建
-          # ⚠️ 這裡刻意**不准**「查不到就照舊用穩定版 lib32 繼續建」：那樣會發出一顆
-          #   64 位元鎖 24.0git、32 位元鏈 23.1 的 mesa，而兩邊的依賴宣告都「滿足」
-          #   （`lib32-llvm-libs>=8.0.0` 無上限）→ 裝下去 32 位元那半邊靜默失效。
-          #   所以只有兩種結果：四顆齊 → 建兩半邊並鎖 ABI；不齊 → **這一輪不建 32 位元**，
-          #   而且把「缺哪幾顆、下一輪才會補」印成 ::warning::（不是紅、也不是假綠：
-          #   64 位元那半邊照發，用戶機的 GL 才修得回來）。
+          # Mesa 的兩個 ABI 必須一併建置、驗證並鎖定各自的 LLVM ABI。
           if [ "${{ matrix.repo_name }}" = "mesa-tkg-git" ]; then
             _l32_missing=''
             for _p in lib32-llvm-libs-git lib32-llvm-git lib32-clang-git lib32-spirv-llvm-translator-git; do
@@ -4186,10 +4421,8 @@ jobs:
                 echo "::error::容器缺 /usr/bin/llvm-config32（lib32-llvm-git 沒產出來？32 位元 mesa 的 meson 會直接找不到 LLVM）"; exit 1; }
               grep -n "_lib32_llvm=" PKGBUILD
             else
-              echo "::warning::自有 lib32 家族缺：${_l32_missing# }（要等 lib32-llvm-git 那輪先發佈）——本輪只建 64 位元，32 位元下一輪跟上"
-              sed -i 's/^_lib32=true/_lib32=false/' customization.cfg
-              grep -q '^_lib32=false' customization.cfg || {
-                echo "::error::想把 _lib32 關掉卻改不動 customization.cfg（上游改了鍵名？）——不要讓它帶著 true 繼續跑"; exit 1; }
+              echo "::error::Mesa 雙 ABI 建置缺少本倉依賴：${_l32_missing# }"
+              exit 1
             fi
             # ── mesa 鏈 LLVM 24 的必要補丁（不是點綴，少了它 build 直接死）
             # 根因（2026-10-13 實測）：LLVM 24 trunk 把 `llvm-c/TargetMachine.h` 裡的
@@ -4362,6 +4595,34 @@ jobs:
             || { echo "::error::找不到 libplacebo-git 提供的 libplacebo.so.<N>（soname 隨版本變了？pacman -Ql 查不到）"; exit 1; }
           echo "::notice::libplacebo 已換成本倉 ${_ver}（soname $_lp_so），mpv 的 >=7.387.0 閘門這輪才可能過"
 
+      - name: 同步 GLib introspection 掃描器的建置依賴
+        if: matrix.repo_name == 'glib2-git'
+        run: |
+          set -eu
+          sed -i '/^build() {/a\  _glib_gir_order || return 1' pkg_dir/PKGBUILD
+          grep -qx '  _glib_gir_order || return 1' pkg_dir/PKGBUILD
+          cat >> pkg_dir/PKGBUILD <<'GLIB_GIR_ORDER'
+
+          _glib_gir_order() {
+            local gir=glib/girepository/introspection/meson.build
+            # 掃描器會透過建置目錄的搜尋路徑載入 GIO，須等連結完成。
+            if ! grep -qx 'glib_gir = gnome.generate_gir(libglib,' "$gir"; then
+              echo '::error::上游 GLib GIR 定義已變動，請核對 GIO 相依'
+              return 1
+            fi
+            sed -i '/^glib_gir = gnome[.]generate_gir(libglib,$/a\  link_with: libgio,' "$gir"
+          }
+          GLIB_GIR_ORDER
+
+      - name: 為 GVfs 安裝上游要求的開發版 GLib
+        if: matrix.repo_name == 'gvfs-git' && steps.plan.outputs.build == 'true'
+        run: |
+          set -eu
+          # 容器的 glib2-devel 依賴同版 glib2，兩個分包須在同一交易替換。
+          pacman -S --noconfirm --ask=4 --needed junlin03-aur/glib2-git junlin03-aur/glib2-devel-git
+          pkg-config --print-errors --atleast-version=2.91.0 glib-2.0
+          pkg-config --modversion glib-2.0
+
       - name: 安裝 libevent 2.2 建置鏈
         if: contains(fromJSON('["links-git","unbound-git","fstrm-git","libverto-git"]'), matrix.repo_name) && steps.plan.outputs.build == 'true'
         run: |
@@ -4410,14 +4671,36 @@ jobs:
           import pathlib, re
           p = pathlib.Path('pkg_dir/PKGBUILD')
           s = p.read_text()
-          banned = re.compile(r'(systemd|selinux|sepolicy|libselinux|libsemanage|libsepol|journald|resolved|networkd|timesyncd|sysusers|tmpfiles)', re.I)
-          # 1) 依賴陣列移除一切 systemd/selinux 相關套件名
-          s = re.sub(r'(?ms)^((?:check)?(?:make|opt)?depends[+]*=\()(.*?)(\))',
-                     lambda m: m.group(1) + ' '.join(x for x in m.group(2).split() if not banned.search(x)) + m.group(3), s)
-          # 2) 每個 package*() 結束前注入通用清理（含 selinux 與所有 unit/相關路徑）
+          # 使用 Bash 的陣列值，保留註解、換行、空格和帶括號的 optdepends。
+          # 只判斷套件名稱，不能把依賴描述或 nosystemd 相容包一起刪掉。
+          s += r'''
+          _filter_build_deps() {
+            local key item name
+            local -a keep
+            for key in depends makedepends checkdepends optdepends; do
+              declare -p "$key" &>/dev/null || continue
+              local -n deps="$key"
+              keep=()
+              for item in "${deps[@]}"; do
+                name=${item%%[:<>=]*}
+                case "${name,,}" in
+                  *nosystemd*) ;;
+                  *systemd*|*selinux*|*sepolicy*|*libsemanage*|*libsepol*|*journald*|*resolved*|*networkd*|*timesyncd*|*sysusers*|*tmpfiles*) continue ;;
+                esac
+                keep+=("$item")
+              done
+              deps=("${keep[@]}")
+              unset -n deps
+            done
+          }
+          _filter_build_deps
+          unset -f _filter_build_deps
+          '''
+          # 每個 package*() 結束前注入通用清理（含 selinux 與所有 unit/相關路徑）
+          # Qt 的系統平台偵測標頭與 SBOM 模組名稱會撞到 systemd 的比對規則。
           cleanup = r'''  # 通用清除 systemd/selinux 及相關死檔案（用戶鐵律）
             rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" "$pkgdir/usr/lib/tmpfiles.d" "$pkgdir/usr/share/tmpfiles.d" "$pkgdir/usr/lib/binfmt.d" "$pkgdir/usr/lib/modules-load.d" "$pkgdir/usr/lib/sysctl.d" "$pkgdir/etc/selinux" "$pkgdir/usr/share/selinux" "$pkgdir/usr/lib/selinux" 2>/dev/null || true
-            find "$pkgdir" -mindepth 1 -not -path '*/elogind/*' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
+            find "$pkgdir" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -path '*/usr/lib/cmake/Qt6/QtPublicSbomSystemDepHelpers.cmake' -not -path '*/usr/include/QtCore/qsystemdetection.h' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
           lines = s.split('\n')
           out = []
           inpkg = False
@@ -4482,6 +4765,37 @@ jobs:
           fi
           echo "::notice::已為 ${{ matrix.repo_name }} 插入通用 systemd 死檔案清理"
 
+      - name: Configure GCC LTO for selected packages
+        if: steps.plan.outputs.build == 'true' && contains(fromJSON('["graphene-git", "openrc-git", "syslog-ng-git", "openvino", "librewolf-git", "llvm-bolt-git"]'), matrix.repo_name)
+        env:
+          PACKAGE_NAME: ${{ matrix.repo_name }}
+        run: |
+          case "$PACKAGE_NAME" in
+            llvm-bolt-git|librewolf-git)
+              # 上游 3-tier PGO pass1 的 rustc（firefox-on-glean，-C codegen-units=1
+              # -C debuginfo=2 -C profile-generate）在 4 vCPU/16GB runner 被 OOM
+              # killer 以 signal 9 殺掉（run 52983971426）。llvm-bolt-git 則是 2285 TU
+              # 的全域 LTO 連結peer。不降旗標、不關測試，照 openvino 先例給容器
+              # 32G swap 讓插樁／LTO 輪跑完。
+              if command -v fallocate >/dev/null && command -v swapon >/dev/null; then
+                fallocate -l 32G /__w/pgo-swapfile && chmod 600 /__w/pgo-swapfile \
+                  && mkswap /__w/pgo-swapfile >/dev/null && swapon /__w/pgo-swapfile \
+                  && swapon --show || echo "::warning::${PACKAGE_NAME} 容器 swap 啟用失敗"
+              fi ;;
+            graphene-git|openrc-git)
+              printf '\nLTOFLAGS="-flto -flto-partition=none"\n' >> /etc/makepkg.conf ;;
+            syslog-ng-git|openvino)
+              # Keep GCC whole-program analysis and split the LTRANS code generation.
+              # openvino：插樁輪的 intel_gpu plugin lto1 在 4 vCPU/16GB runner OOM
+              # （run 52943982856），balanced 分區＋容器內 24G swap 保住 Full LTO。
+              printf '\nLTOFLAGS="-flto=1 -flto-partition=balanced"\n' >> /etc/makepkg.conf
+              if [ "$PACKAGE_NAME" = openvino ] && command -v fallocate >/dev/null && command -v swapon >/dev/null; then
+                fallocate -l 24G /__w/pgo-swapfile && chmod 600 /__w/pgo-swapfile \
+                  && mkswap /__w/pgo-swapfile >/dev/null && swapon /__w/pgo-swapfile \
+                  && swapon --show || echo "::warning::openvino 容器 swap 啟用失敗"
+              fi ;;
+          esac
+
       - name: 云端编译 `.pkg.tar.zst`
         if: matrix.repo_name != 'ffmpeg-full-git' && steps.plan.outputs.build == 'true'
         env:
@@ -4503,6 +4817,11 @@ jobs:
           echo "工作目錄: $(pwd)  PKGBUILD mtime=$(stat -c %y PKGBUILD 2>/dev/null)"
           echo "::endgroup::"
           flags="-s --noconfirm -f"
+          # 這些套件的測試不依賴 GPU，排程與單包驗證都必須執行。
+          case "${{ matrix.repo_name }}" in
+            android-apktool-bin|gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|graphene-git|libfakekey|libmtp-git|libvorbis-git|luajit-git|modemmanager-qt-git|openal-git|openrc-git|qt6-multimedia-git|syslog-ng-git|wget-git) require_checks=true ;;
+            *) require_checks=false ;;
+          esac
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
             # CachyOS 的 config / 补丁是 CI 现抓的，校验和对不上，跳过完整性检查
             flags="$flags --skipinteg"
@@ -4511,7 +4830,7 @@ jobs:
             # Element 官方 HTTPS 仓库，跳过校验和不损失信任（用户指示：
             # sums 能跳过就跳过）
             flags="$flags --skipchecksums"
-          elif [ "${{ matrix.kind }}" = 'aur' ]; then
+          elif [ "${{ matrix.kind }}" = 'aur' ] && [ "$require_checks" = false ]; then
             # AUR 的輔助檔 sha256 是維護者手寫、會過時：pi-coding-agent-git 的
             # pi-wrapper 聲明 3667009d…，AUR 倉裡實際檔案是 13a511a7…（實測
             # 2026-09-24 run #225 job 107254085839「One or more files did not pass
@@ -4529,7 +4848,7 @@ jobs:
           # 容器沒有 GPU 時，check() 裡的 GL/VA 測試必紅（實測 gstreamer-git 紅在
           # `gst_gl_upload ... tests failed: 1`，把整棵 gst 全家卡住在 10-23 00:38 那版）。
           # 這是建置環境的capability問題、不是產品缺陷 ⇒ 無 /dev/dri 就跳過 check()。
-          if [ ! -d /dev/dri ]; then flags="$flags --nocheck"; echo ">> 容器無 /dev/dri → 跳過 check()"; fi
+          if [ ! -d /dev/dri ] && [ "$require_checks" = false ]; then flags="$flags --nocheck"; echo ">> 容器無 /dev/dri → 跳過 check()"; fi
           echo "makepkg $flags"
           # 抓两类「可恢复故障」各退避重试（最多 3 次）；其余（真编译错）立即失败：
           #  (a) 自有源截断→坏包进 pacman 缓存，报 "is corrupted" → 删缓存重装
@@ -4585,7 +4904,7 @@ jobs:
           _pgo_name="${{ matrix.repo_name }}"
           _pgo_pd="/tmp/pgo-data-${_pgo_name}"
           PGO_RUNAS="$_runas" PGO_MP_ENV="$_mp_env" \
-            /usr/local/bin/pgo-build pre "$_pgo_name" "$flags" "$_pgo_pd" "$PWD"
+            /usr/local/bin/pgo-build pre "$_pgo_name" "$flags" "$_pgo_pd" "$PWD" || exit 1
           # 下面 until 迴圈即 pass2 最終構建（讀 -fprofile-use，出 .pkg.tar.zst）。
           # pgo-build pre 寫出的 RUSTFLAGS env 片段必須直接進 makepkg 命令字串：
           # pass1 的 export 在 step 間丟失、makepkg.conf 的 RUSTFLAGS+= 又進不了
@@ -4679,8 +4998,7 @@ jobs:
             echo "產物 depends 裡的 ABI 虛擬名=[$dep]  期望=[$want_vers]"
             [ "$dep" = "$want_vers" ] || {
               echo "::error::mesa 產物沒鎖住 LLVM ABI（depend 缺 $want_vers）——這才是 2026-10-12 黑屏的真正成因"; exit 1; }
-            # 32 位元那半邊同樣要實物核對（有建才驗；本輪若因 lib32-*-git 還沒發佈而
-            # 只建 64 位元，這裡會印「未產出」而不是假裝驗過）。
+            # 發布前確認 lib32 分包存在並依賴正確的 LLVM ABI。
             if \ls lib32-mesa-tkg-git-*.pkg.tar.zst >/dev/null 2>&1; then
               chk32="$PWD/.llvm-check-dep32-$$"; rm -rf "$chk32"; mkdir -p "$chk32"
               bsdtar -xf lib32-mesa-tkg-git-*.pkg.tar.zst -C "$chk32" .PKGINFO 2>/dev/null
@@ -4691,7 +5009,8 @@ jobs:
               [ "$dep32" = "$want32_vers" ] || {
                 echo "::error::lib32-mesa 沒鎖住 32 位元 LLVM ABI（depend 缺 $want32_vers）——同一套 GL 兩個位元寬度錯版，裝下去 32 位元那半邊會靜默失效"; exit 1; }
             else
-              echo ">> 本輪未產出 lib32-mesa-tkg-git（32 位元等自有 lib32-*-git 齊了的那一輪）"
+              echo "::error::Mesa 建置缺少 lib32-mesa-tkg-git 產物"
+              exit 1
             fi
           fi
           # ── Artix 血緣守門（不分包，每顆都過）────────────────────────────────
@@ -4711,6 +5030,21 @@ jobs:
             [ -e "$f" ] || continue
             chk="$PWD/.sysd-check-$$"; rm -rf "$chk"; mkdir -p "$chk"
             bsdtar -xf "$f" -C "$chk" 2>/dev/null
+            case "${f#./}" in
+              qt6-base-git-*)
+                if [ ! -s "$chk/usr/include/QtCore/qsystemdetection.h" ]; then
+                  echo '::error::qt6-base-git 缺少公開 QtCore 平台偵測標頭 qsystemdetection.h'
+                  exit 1
+                fi
+                _qt_cmake="$chk/usr/lib/cmake/Qt6"
+                test -s "$_qt_cmake/Qt6PublicHelpers.cmake"
+                if grep -qw QtPublicSbomSystemDepHelpers "$_qt_cmake/Qt6PublicHelpers.cmake" &&
+                   [ ! -s "$_qt_cmake/QtPublicSbomSystemDepHelpers.cmake" ]; then
+                  echo '::error::qt6-base-git 缺少公開 CMake 設定引用的 SBOM 模組'
+                  exit 1
+                fi
+                ;;
+            esac
             # 【用戶鐵律 2026-11-23：systemd 不只編譯旗標，文件夹/文件绝对不容许存在】
             # 上一版只擋 NEEDED 連結與 .PKGINFO depend，openssh-git 仍把
             # /usr/lib/systemd/system/ 空目錄帶進產物（實機 pacman -Ql 可見）。
@@ -4727,12 +5061,12 @@ jobs:
               *nosystemd*) : ;;
               *systemd*|*selinux*) echo "::error::$f 產物檔名含 systemd/selinux"; _sysd_link=1 ;;
             esac
-            _sysd_files=$(find "$chk" -mindepth 1 -not -path '*/elogind/*' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
+            _sysd_files=$(find "$chk" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -path '*/usr/lib/cmake/Qt6/QtPublicSbomSystemDepHelpers.cmake' -not -path '*/usr/include/QtCore/qsystemdetection.h' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
                  -o -iname '*semanage*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' \
                  -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' \
                  -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' \
                  -o -path '*/sysusers.d/*' -o -path '*/tmpfiles.d/*' -o -path '*/binfmt.d/*' \
-                 -o -path '*/modules-load.d/*' -o -path '*/sysctl.d/*' -o -path '*/etc/selinux/*' \
+                 -o -path '*/modules-load.d/*' -o \( -path '*/sysctl.d/*' -not -path "$chk/etc/openrc/sysctl.d/README" \) -o -path '*/etc/selinux/*' \
                  -o -path '*/usr/share/selinux/*' -o -path '*/usr/lib/selinux/*' \) \
                  2>/dev/null | head -20 || true)
             if [ -n "$_sysd_files" ]; then
@@ -4948,18 +5282,17 @@ jobs:
     # 包文件还在 Release 里但数据库不认，pacman 就看不见。
     #
     # group 里刻意不含 github.workflow：两条流水线必须落进同一个组，GitHub 才
-    # 会让它们排队而不是并行。cancel-in-progress 关掉，等前一个写完再写。
+    # 同一時間只允許一個寫入者，並保留已在等待的發布工作。
     concurrency:
       group: deploy-repo-database
       cancel-in-progress: false
-    permissions:
-      contents: write
+      queue: max
     container:
       image: archlinux:base-devel
 
     steps:
       - name: 安装工具
-        run: pacman -Syu --noconfirm github-cli
+        run: pacman -Syu --noconfirm github-cli python
 
       - name: 下载所有子 Job 构建好的 `.pkg.tar.zst`
         uses: actions/download-artifact@v8
@@ -4969,15 +5302,26 @@ jobs:
           pattern: pkg-*
           merge-multiple: true
 
+      - name: 從已完成的分片取回並驗證指定的建置產物
+        if: inputs.recover_artifacts != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RECOVER_ARTIFACTS: ${{ inputs.recover_artifacts }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/contents/ci/recover-artifacts.py?ref=$GITHUB_SHA" --jq .content | base64 -d > /tmp/recover-artifacts.py
+          test -s /tmp/recover-artifacts.py
+          python3 /tmp/recover-artifacts.py
+
       - name: 检查是否有构建产物
         id: check_artifacts
         run: |
-          mkdir -p artifact-downloads
-          if [ -z "$(find artifact-downloads -name '*.pkg.tar.zst' -print -quit 2>/dev/null)" ]; then
+          mkdir -p artifact-downloads recovered-artifacts
+          if [ -z "$(find artifact-downloads recovered-artifacts -name '*.pkg.tar.zst' -print -quit 2>/dev/null)" ]; then
             echo "没有构建产物，跳过部署"
             echo "has_artifacts=false" >> $GITHUB_OUTPUT
           else
-            find artifact-downloads -name '*.pkg.tar.zst' -printf '%f\n'
+            find artifact-downloads recovered-artifacts -name '*.pkg.tar.zst' -printf '%f\n'
             echo "has_artifacts=true" >> $GITHUB_OUTPUT
           fi
 
@@ -4989,7 +5333,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p deploy
-          find artifact-downloads -name "*.pkg.tar.zst" -exec cp {} deploy/ \;
+          find artifact-downloads recovered-artifacts -name "*.pkg.tar.zst" -exec cp {} deploy/ \;
           cd deploy
           # ── 損壞產物隔離（2026-11-24 實測慘案）──────────────────────────
           # actions/download-artifact@v8 偶發把 .pkg.tar.zst 下成 Zstd 資料損壞
@@ -5025,10 +5369,15 @@ jobs:
             if gh release download "$REPO_RELEASE_TAG" --repo "${{ github.repository }}" \
                  -p "junlin03-aur.db*" -p "junlin03-aur.files*" --clobber \
                && { [ -s junlin03-aur.db ] || [ -s junlin03-aur.db.tar.gz ]; }; then
-              if [ -s junlin03-aur.db ] && [ ! -s junlin03-aur.db.tar.gz ]; then
+              if [ -s junlin03-aur.db ]; then
                 cp -f junlin03-aur.db junlin03-aur.db.tar.gz
               fi
-              db_restored=true; break
+              if [ -s junlin03-aur.files ]; then
+                cp -f junlin03-aur.files junlin03-aur.files.tar.gz
+              fi
+              if [ -s junlin03-aur.files.tar.gz ]; then
+                db_restored=true; break
+              fi
             fi
             echo ">> 第 $_try 次取舊庫失敗，8 秒後重試"
             sleep 8
@@ -5036,6 +5385,22 @@ jobs:
           if [ "$db_restored" != true ]; then
             echo "::error::連續 5 次取不回舊資料庫，中止本輪部署（不上傳半截庫、不清理，保住既有庫）"
             exit 1
+          fi
+          mkdir -p ../previous
+          cp -L junlin03-aur.db.tar.gz junlin03-aur.files.tar.gz ../previous/
+          cd ..
+          gh api "repos/$GH_REPO/contents/ci/publish-repo.py?ref=$GITHUB_SHA" --jq .content | base64 -d > /tmp/publish-repo.py
+          test -s /tmp/publish-repo.py
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            python3 /tmp/publish-repo.py --discard-published
+          fi
+          if compgen -G 'recovered-artifacts/*.pkg.tar.zst' >/dev/null; then
+            python3 /tmp/publish-repo.py --stage-recovery
+          fi
+          cd deploy
+          if ! compgen -G '*.pkg.tar.zst' >/dev/null; then
+            echo '本輪沒有需要入庫的產物'
+            exit 0
           fi
           echo "db_restored=true" >> "$GITHUB_OUTPUT"
           # 刻意不用 -n/--new：它看到同名同版本就整条跳过，连依赖变了也不管。
@@ -5093,213 +5458,13 @@ jobs:
             for _rp in "${retired_present[@]}"; do repo-remove junlin03-aur.db.tar.gz "$_rp" >/dev/null 2>&1 || :; done
           fi
 
-          # repo-add 会为数据库留下 *.old 本地备份；它们不应成为仓库入口或 Release 资产。
-          # 注意：下面的 repo-remove 也会再生成 *.old，所以清理必须放在整段最后。
-
-          # 幽灵条目自我修复：从矩阵移除某个包时若只删了资产、没摘 DB 条目，pacman 仍会
-          # 把它列成「可装」，客户端一抓就是 404 并让整个升级事务中止。2026-09-23 实测：
-          # 3bee1e8 把 bspwm-git/sxhkd-git 移出矩阵后，库里就留下两条指向已消失资产的条目，
-          # 一直挂到今天。判据：DB 的 %FILENAME% 既不在本轮待上传的产物里、也不在 Release
-          # 现有资产里 → 从库里摘掉（下一轮它会因「不在库中」被正常重建，若有挂进矩阵）。
-          # 资产清单走 REST 分页而非 gh release view 的 GraphQL 视图：后者在资产数破百时
-          # 会漏看，漏看就会把「其实还在」的条目误判成幽灵删掉。
-          release_id=$(gh api "repos/${{ github.repository }}/releases/tags/$REPO_RELEASE_TAG" \
-                       --jq .id 2>/dev/null | tail -1 || true)
-          all_assets=()
-          if [ -n "$release_id" ]; then
-            mapfile -t all_assets < <(
-              gh api --paginate \
-                "repos/${{ github.repository }}/releases/$release_id/assets?per_page=100" \
-                --jq '.[].name' 2>/dev/null || true)
-          fi
-          if [ "${#all_assets[@]}" -gt 0 ]; then
-            declare -A have_asset=()
-            for a in "${all_assets[@]}"; do have_asset["$a"]=1; done
-            for f in ./*.pkg.tar.zst; do
-              [ -e "$f" ] || continue
-              have_asset["${f##*/}"]=1
-            done
-            ghost=0
-            while IFS= read -r d; do
-              [ -n "$d" ] || continue
-              desc=$(tar -xzOf junlin03-aur.db.tar.gz "$d/desc" 2>/dev/null || true)
-              gname=$(printf '%s\n' "$desc" | awk '/^%NAME%$/{getline; print; exit}')
-              gfile=$(printf '%s\n' "$desc" | awk '/^%FILENAME%$/{getline; print; exit}')
-              [ -n "$gname" ] && [ -n "$gfile" ] || continue
-              # 库里存的是 makepkg 的原始名（epoch 包带冒号），资产名已把冒号换成点号
-              [ -n "${have_asset[${gfile//:/.}]+x}" ] && continue
-              echo "::warning::DB 条目 $gname 指向的 $gfile 已不存在，从库里摘除"
-              repo-remove junlin03-aur.db.tar.gz "$gname" >/dev/null 2>&1 || true
-              ghost=$((ghost + 1))
-            done < <(tar -tzf junlin03-aur.db.tar.gz | awk -F/ 'NF>=2 && $2=="desc" {print $1}' | sort -u)
-            echo "幽灵条目摘除数: $ghost"
-          else
-            echo "::warning::取不到 Release 资产清单，本轮跳过幽灵条目检查"
-          fi
           rm -f junlin03-aur.db.tar.gz.old junlin03-aur.files.tar.gz.old
-          ls -lh
-
-      # 2026-11-25 實測（ttf-font 第六跑）：current-repo 資產數逼近 GitHub 硬上限
-      # 1000，softprops 上傳直接 Validation Failed: file_count limited to 1000。
-      # 原有的「清理舊版本」步驟排在上傳之後，來不及。本步在上傳前修剪：
-      # 新 DB 的 %FILENAME% 集合 = 應存在的包資產，不在集合裡的舊資產（舊版本/
-      # 已摘除包）先刪，資產數恆等於「包數 + db/files」，遠離上限。
-      - name: 上传前修剪（GitHub 1000 资产硬上限）
-        if: steps.check_artifacts.outputs.has_artifacts == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.PERSONAL_BUILD_TOKEN || secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          REPO_RELEASE_TAG: current-repo
-        run: |
-          set -euo pipefail
-          cd deploy
-          # 從目前已 checkout 的 commit 取腳本（不能用 raw/pacman：PR／rollback
-          # 跑的是舊 commit，抓 pacman 會拿到不同版本）。Python 逐頁列舉
-          # asset，白名單＝新 DB %FILENAME% + 本輪 deploy + db/files；其餘
-          # .pkg.tar.zst 都是 DB 不再指向的死資產（舊版本／已退役包）。
-          gh api "repos/${GH_REPO}/contents/ci/prune-release-assets.py?ref=${GITHUB_SHA}" \
-            --jq .content | base64 -d > /tmp/prune-release-assets.py
-          python3 /tmp/prune-release-assets.py junlin03-aur.db.tar.gz .
 
       - name: 部署至 GitHub Releases
-        if: steps.check_artifacts.outputs.has_artifacts == 'true'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: current-repo
-          name: "Custom Personal Repository"
-          prerelease: false
-          files: |
-            deploy/*.pkg.tar.zst
-            deploy/junlin03-aur.db*
-            deploy/junlin03-aur.files*
-
-      # 2026-11-24 實測：db 內 932 條中有 112 條 %SHA256SUM%/%CSIZE% 與 release
-      # asset 真實值不一致（yay-git: db=f15db12c… vs asset=ccc6a5b7…，實算資產
-      # =ccc6a5b7… 且包完好）→ pacman 裝 yay 報「檔案毀損(檢查碼)」。根因：多 shard
-      # 並發部署時 asset 被同名覆蓋、db 沒跟著更新。此閘門用 GitHub API 的
-      # assets[].digest/.size 權威值校正 db 並覆蓋上傳，修源頭、不降標準。
-      - name: 校正 db checksum 與 release asset 一致（fix-db-checksums）
-        if: steps.check_artifacts.outputs.has_artifacts == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.PERSONAL_BUILD_TOKEN || secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          REPO_RELEASE_TAG: current-repo
-        run: |
-          set -euo pipefail
-          _base="https://raw.githubusercontent.com/${GH_REPO}/pacman/ci"
-          _fixed=""
-          for _try in 1 2 3; do
-            if curl -sfL --retry 2 "$_base/fix-db-checksums.py" -o /tmp/fix-db-checksums.py \
-               && [ -s /tmp/fix-db-checksums.py ]; then _fixed=1; break; fi
-            echo ">> 第 $_try 次抓 fix-db-checksums.py 失敗"
-            sleep $((_try * 10))
-          done
-          [ -n "$_fixed" ] || { echo "::error::抓不到 ci/fix-db-checksums.py"; exit 1; }
-          python3 /tmp/fix-db-checksums.py
-
-      - name: 清理旧版本与多余的包资产
         if: steps.check_artifacts.outputs.has_artifacts == 'true' && steps.build_db.outputs.db_restored == 'true'
         env:
-          GH_TOKEN: ${{ secrets.PERSONAL_BUILD_TOKEN || secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-
-          # 以刚上传的数据库为唯一准绳：%FILENAME% 列出的才是 pacman 能看见的包，
-          # 其余 .pkg.tar.zst 资产全是旧版本或已摘除的 debug 包，白占空间。
-          # 这比「只看本轮构建了哪些包名」可靠：哪轮清理漏了，下一轮会自动补上。
-          mapfile -t db_files < <(
-            tar -xzOf deploy/junlin03-aur.db.tar.gz --wildcards '*/desc' \
-              | awk '/^%FILENAME%$/{getline;print}')
-          if [ "${#db_files[@]}" -eq 0 ]; then
-            echo "::error::数据库里一个 %FILENAME% 都读不到，为安全起见不清理"
-            exit 1
-          fi
-
-          # 库里的文件名可能带 epoch 冒号（mpv-git-1:0.41…），而 GitHub 资产名里的
-          # 冒号已在上传前换成点号，比较前先统一成点号。
-          declare -A keep=()
-          for f in "${db_files[@]}"; do
-            keep["${f//:/.}"]=1
-          done
-
-          # 资产清单统一走 REST 分页：gh release view 的 GraphQL 视图在资产数破百时会截断，
-          # 截断会让下面的寬限期逻辑挑错保留对象、也会让比对口径不稳定。
-          release_id=$(gh api "repos/$GH_REPO/releases/tags/$REPO_RELEASE_TAG" \
-                       --jq .id 2>/dev/null | tail -1 || true)
-          if [ -z "$release_id" ]; then
-            echo "::error::取不到 $REPO_RELEASE_TAG 的 release id，为安全起见不清理"
-            exit 1
-          fi
-          mapfile -t release_assets < <(
-            gh api --paginate "repos/$GH_REPO/releases/$release_id/assets?per_page=100" \
-              --jq '.[].name')
-
-          # 寬限期：客戶端（yay/pacman）可能在我们換代的中間就同步了 DB，等它來下載時
-          # 舊資產已被刪掉 → 404 → 整個升級事務中止（2026-09-23 用戶機實測：codex-desktop-git、
-          # mesa-tkg-git、lib32-mesa-tkg-git、oh-my-pi-git 四個同時 404）。
-          # 所以每個 pkgbase 額外保留「最新的一份已被取代的」資產，其餘照舊清掉；
-          # pkgbase 用 DB 裡的目錄名（比從檔名硬拆可靠，包名本身可能含連字號）。
-          mapfile -t db_pkgbases < <(
-            tar -tzf deploy/junlin03-aur.db.tar.gz | awk -F/ 'NF>=2 && $2=="desc" {print $1}' | sort -u)
-          mapfile -t asset_rows < <(
-            gh api --paginate "repos/$GH_REPO/releases/$release_id/assets?per_page=100" \
-              --jq '.[] | select(.name | endswith(".pkg.tar.zst")) | "\(.created_at)\t\(.name)"' | sort -r)
-
-          # rc/正式版互保：當 DB 條目是 -rc 檔（RC 版本號更高而換掉了正式版條目），
-          # 同家族最新的一份「非 -rc」資產額外保留，便於回退安裝；
-          # 反向（DB 已是正式版）不保護 -rc 檔——正式版已涵蓋它，正常清理。
-          declare -A rc_family=()
-          for f in "${db_files[@]}"; do
-            case "${f//:/.}" in
-              *-rc-*) base="${f%%-rc-*}"; rc_family["$base"]=1 ;;
-            esac
-          done
-          if [ "${#rc_family[@]}" -gt 0 ]; then
-            declare -A newest_plain=()
-            for asset in "${release_assets[@]}"; do
-              [[ "$asset" == *.pkg.tar.zst ]] || continue
-              case "$asset" in *-rc-*) continue ;; esac
-              for base in "${!rc_family[@]}"; do
-                [[ "$asset" == "$base-"* ]] || continue
-                ver=$(printf '%s' "${asset#"$base"-}" | cut -d- -f1)
-                if [ -z "${newest_plain[$base]+x}" ]                    || [ "$(vercmp "$ver" "${newest_plain[$base]%%-*}")" = "1" ]; then
-                  newest_plain[$base]="$asset"
-                fi
-                break
-              done
-            done
-            for base in "${!newest_plain[@]}"; do
-              if [ -n "${keep[${newest_plain[$base]}]+x}" ]; then continue; fi
-              echo "RC 在库，保留同家族最新正式版资产: ${newest_plain[$base]}"
-              keep["${newest_plain[$base]}"]=1
-            done
-          fi
-
-          declare -A kept_prev=()
-          for row in ${asset_rows[@]+"${asset_rows[@]}"}; do
-            asset=${row#*$'\t'}
-            [[ "$asset" == *.pkg.tar.zst ]] || continue
-            [ -n "${keep[$asset]+x}" ] && continue
-            base=""
-            for b in ${db_pkgbases[@]+"${db_pkgbases[@]}"}; do
-              case "$asset" in
-                "$b"-*) [ "${#b}" -gt "${#base}" ] && base="$b" ;;
-              esac
-            done
-            if [ -n "$base" ] && [ -z "${kept_prev[$base]+x}" ]; then
-              kept_prev[$base]=1
-              echo "寬限期保留上一版資產（給中途同步過 DB 的客戶端）: $asset"
-              continue
-            fi
-            echo "删除数据库已不引用的资产: $asset"
-            # 兩條 workflow（kernels／git packages）共用同一個 release，清理可能撞在同一份
-            # 資產上；目標狀態是「不存在」，所以 404 就當成功，不要讓它把整條 deploy 判紅
-            # （run 39590235854 的 Build Kernels #317 就是這樣紅的：資產已被另一邊刪掉）。
-            if ! out=$(gh release delete-asset "$REPO_RELEASE_TAG" "$asset" --repo "$GH_REPO" --yes 2>&1); then
-              case "$out" in
-                *"not found"*|*"HTTP 404"*) echo "已不存在（可能由另一條 deploy 清掉）: $asset" ;;
-                *) echo "$out" >&2; exit 1 ;;
-              esac
-            fi
-          done
+          # 先驗全部候選，分批上傳，確認庫與資產相符後才移除被取代的舊版。
+          python3 /tmp/publish-repo.py
