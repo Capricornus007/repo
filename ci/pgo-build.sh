@@ -58,7 +58,7 @@ case "$stage" in
     # clang 24.0.0git 實測），第二輪要餵的是 llvm-profdata merge 出來的 .profdata。
     # 這些套件連 pass1 的建置期探針都要隔離到 $pd/build，不能算進訓練樣本。
     clang_pgo=0
-    case "$name" in llvm-bolt-git) clang_pgo=1 ;; esac
+    case "$name" in mesa-tkg-git|llvm-bolt-git) clang_pgo=1 ;; esac
     rm -rf "$pd" "$pkgdir/src" "$pkgdir/pkg"
     mkdir -p "$pd"; chown -R builder "$pd" 2>/dev/null || true
     # 2026-11-26 gcc 自我插樁實錘（shard3 #94）：gcc 是本倉唯一用 xgcc 邊編邊跑
@@ -70,7 +70,14 @@ case "$stage" in
     # -fprofile-generate 讓 32 位元 libnir.a 的物件出現 R_386_32 relocation，
     # ld.lld 要求 -fPIC。全域補 -fPIC（64 位元無害），讓 multilib 包能編過。
     printf '\n# PGO multilib 相容：32 位元靜態庫需要 -fPIC\nCFLAGS+=" -fPIC"\nCXXFLAGS+=" -fPIC"\n' >> /etc/makepkg.conf
-    if [ "$clang_pgo" = 1 ]; then
+    if [ "$name" = librewolf-git ]; then
+      # Firefox 上游自帶完整 3-tier PGO（--enable-profile-generate=cross →
+      # profileserver.py → merged.profdata → --enable-profile-use=cross＋LTO），
+      # 全在 PKGBUILD build() 內完成。外層再注入 -fprofile-generate 會造成雙重
+      # 插樁，讓 webrender host build script 連到 glsl-optimizer 的
+      # __llvm_profile_instrument_target/_memop 未定義（run 52974596535 實證）。
+      printf '\nOPTIONS=(!strip docs !libtool staticlibs emptydirs zipman purge !debug lto)\n' >> /etc/makepkg.conf
+    elif [ "$clang_pgo" = 1 ]; then
       # Clang writes LLVM raw profiles. Keep build-time probes outside training.
       printf '\n%s\n' "CFLAGS+=\" -fprofile-generate=$pd/build -fprofile-update=atomic\"" \
         "CXXFLAGS+=\" -fprofile-generate=$pd/build -fprofile-update=atomic\"" \
@@ -104,7 +111,7 @@ case "$stage" in
       # 只有 Rust(cc crate)/Go(cgo) 混合包的最終連結不用 gcc driver（rustc/go + lld），
       # 才需要手動 whole-archive libgcov。逐個列，撞新的再加，不再全域注入。
       case "$name" in
-        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|librewolf-git|pi-coding-agent-git|pi-git)
+        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|pi-coding-agent-git|pi-git)
           printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
           ;;
       esac
@@ -116,11 +123,12 @@ case "$stage" in
     # 用 -l 讓 lld 從 resource dir 自己找，避免硬編路徑/符號連結失效
     # （CI 實測硬編路徑寫進去後錯誤依舊 → 該 .a 在容器裡是壞的 symlink）。
     # 若找到 Static 檔，直接用 -l 名稱；同時加 -L 指向 resource lib/linux。
-    _rt_dir="$(clang -print-resource-dir 2>/dev/null)/lib/linux"
+    _rt_dir=""
+    if [ "$name" != librewolf-git ]; then _rt_dir="$(clang -print-resource-dir 2>/dev/null)/lib/linux"; fi
     # 診斷輸出保留：run 47227793324 靠它抓出 _rt_dir 在容器退化、整個 if
     # 從未進入，是連續三輪 undefined 都沒被發現的原因。
     echo "::notice::pgo-build rust 段：_rt_dir=${_rt_dir} exists=$([ -d "$_rt_dir" ] && echo yes || echo no) RUSTFLAGS(before)=${RUSTFLAGS:-<empty>}"
-    if [ "$clang_pgo" != 1 ] && [ -d "$_rt_dir" ]; then
+    if [ "$clang_pgo" != 1 ] && [ "$name" != librewolf-git ] && [ -d "$_rt_dir" ]; then
       printf 'LDFLAGS+=" -L%s -lclang_rt.profile-x86_64"\n' "$_rt_dir" >> /etc/makepkg.conf
       # 2026-11-27（shard4 #121 librewolf 實錘）：Rust 的 build script
       # （webrender 等）用 clang 連結、不吃 LDFLAGS，只吃 RUSTFLAGS →
@@ -158,7 +166,7 @@ case "$stage" in
     # 看不到 link-arg（job 日誌 RUSTFLAGS 0 命中、rustc 指令無 -Clink-arg）。
     # 改為直接 export 到 pgo-build 的環境（makepkg 及其 cargo/rustc 子進程繼承），
     # 同時保留 makepkg.conf 寫入作雙保險。
-    if [ "$clang_pgo" != 1 ] && [ -f "$_gcov_a" ]; then
+    if [ "$clang_pgo" != 1 ] && [ "$name" != librewolf-git ] && [ -f "$_gcov_a" ]; then
       _gcov_dir="$(dirname "$_gcov_a")"
       # 不寫 LDFLAGS：-fprofile-generate 已讓 gcc 自動鏈「正確位元寬」的 libgcov；
       # 手動 -L<64 位元目錄> -lgcov 會被 multilib(-m32) 包繼承 →
@@ -170,7 +178,7 @@ case "$stage" in
       # link order 就不再影響。
       export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-L$_gcov_dir -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"
       printf 'RUSTFLAGS+=" -Clink-arg=-L%s -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"\n' "$_gcov_dir" >> "$RUSTCONF"
-    elif [ "$clang_pgo" != 1 ]; then
+    elif [ "$clang_pgo" != 1 ] && [ "$name" != librewolf-git ]; then
       # 連 find 都找不到時不帶 -L：gcc driver 的 default search path 仍含
       # libgcov，-Clink-arg=-lgcov 讓 lld 自己解析（總比不注入強）。
       echo '::warning::找不到 libgcov.a 檔案，RUSTFLAGS 改用 whole-archive -lgcov 由 linker 解析'
@@ -190,8 +198,16 @@ case "$stage" in
     fi
     # pass1 只編插樁樹、不出包(--noarchive)；去掉 -f(force 重建由 rm src/pkg 保證)。
     p1flags=$(printf '%s' "$flags" | sed -E 's/ -f([ ]|$)/ /g')
-    echo "::notice::pgo-build pass1：RUSTFLAGS=${RUSTFLAGS:-<empty>}"
-    if ! (cd "$pkgdir" && run_makepkg "$p1flags --noarchive") 2>&1 | tee /tmp/makepkg-pgo-pass1.log; then
+    pass1_rustflags=${RUSTFLAGS:-}
+    if [ "$name" = mesa-tkg-git ]; then
+      # Meson's Rust tests link instrumented C archives through the Clang driver.
+      # Ask Clang to select the profiling runtime for the actual target ABI.
+      profile_link_arg="-Clink-arg=-fprofile-generate=$pd/build"
+      pass1_rustflags="${pass1_rustflags:+$pass1_rustflags }$profile_link_arg"
+      printf 'RUSTFLAGS+=" %s"\n' "$profile_link_arg" >> "$RUSTCONF"
+    fi
+    echo "::notice::pgo-build pass1：RUSTFLAGS=${pass1_rustflags:-<empty>}"
+    if ! (cd "$pkgdir" && RUSTFLAGS="$pass1_rustflags" run_makepkg "$p1flags --noarchive") 2>&1 | tee /tmp/makepkg-pgo-pass1.log; then
       cp "$CONF_BAK" /etc/makepkg.conf; rm -f /etc/makepkg.conf.d/zz-pgo.conf
       echo "::error::PGO pass1 插樁編譯失敗：${name}（六最無豁免，修源頭）"
       exit 1
@@ -254,7 +270,9 @@ case "$stage" in
     # 94 vs 88），coverage-mismatch 默認硬錯誤炸 pass2；降警告後
     # -fprofile-correction 照常校正，PGO 不降級。
     # gcc 同 pass1：LDFLAGS 不注入 PGO，避免自我插樁污染 conftest（CFLAGS 已足夠）。
-    if [ "$name" = gcc ]; then
+    if [ "$name" = librewolf-git ]; then
+      : # 上游 --enable-profile-use=cross 自己吃 merged.profdata，不注入外層旗標
+    elif [ "$name" = gcc ]; then
       printf '\n# PGO pass2 (六最)\nCFLAGS+=" -fprofile-use=%s -fprofile-correction -Wno-missing-profile -Wno-error=coverage-mismatch -fprofile-partial-training"\nCXXFLAGS+=" -fprofile-use=%s -fprofile-correction -Wno-missing-profile -Wno-error=coverage-mismatch -fprofile-partial-training"\n' \
         "$pd" "$pd" >> /etc/makepkg.conf
     else
@@ -262,7 +280,7 @@ case "$stage" in
         "$pd" "$pd" "$pd" >> /etc/makepkg.conf
       # pass2 同樣白名單：只有 rustc/go driver 連結的混合包需要手動 whole-archive。
       case "$name" in
-        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|librewolf-git|pi-coding-agent-git|pi-git)
+        topgrade-git|linutil-git|pnpm-git|gh-git|rustup-git|cargo-nextest-git|fsearch-git|nashira-git|openai-codex-git|sccache-git|rust-bindgen-git|pi-coding-agent-git|pi-git)
           printf 'LDFLAGS+=" -Wl,--whole-archive -lgcov -Wl,--no-whole-archive"\n' >> /etc/makepkg.conf
           ;;
       esac
@@ -270,7 +288,7 @@ case "$stage" in
     ;;
   post)
     [ -f "$CONF_BAK" ] && cp "$CONF_BAK" /etc/makepkg.conf; rm -f /etc/makepkg.conf.d/zz-pgo.conf
-    if [ "$name" = llvm-bolt-git ]; then
+    if [ "$name" = mesa-tkg-git ] || [ "$name" = llvm-bolt-git ]; then
       echo "::notice::${name} PGO 兩段式完成（Clang .profdata 已用於第二輪）"
       exit 0
     fi
