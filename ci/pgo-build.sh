@@ -53,6 +53,12 @@ case "$stage" in
     RUSTCONF=/etc/makepkg.conf.d/zz-pgo.conf
     mkdir -p /etc/makepkg.conf.d
     rm -f "$RUSTCONF"
+    # Clang 自舉的套件不吃 GCC 的 .gcda 管線：clang 的 -fprofile-generate=DIR 寫的是
+    # LLVM IR 插樁的 DIR/default_<hash>_<pid>.profraw，零 .gcno／零 .gcda（本機
+    # clang 24.0.0git 實測），第二輪要餵的是 llvm-profdata merge 出來的 .profdata。
+    # 這些套件連 pass1 的建置期探針都要隔離到 $pd/build，不能算進訓練樣本。
+    clang_pgo=0
+    case "$name" in mesa-tkg-git|llvm-bolt-git) clang_pgo=1 ;; esac
     rm -rf "$pd" "$pkgdir/src" "$pkgdir/pkg"
     mkdir -p "$pd"; chown -R builder "$pd" 2>/dev/null || true
     # 2026-11-26 gcc 自我插樁實錘（shard3 #94）：gcc 是本倉唯一用 xgcc 邊編邊跑
@@ -64,7 +70,7 @@ case "$stage" in
     # -fprofile-generate 讓 32 位元 libnir.a 的物件出現 R_386_32 relocation，
     # ld.lld 要求 -fPIC。全域補 -fPIC（64 位元無害），讓 multilib 包能編過。
     printf '\n# PGO multilib 相容：32 位元靜態庫需要 -fPIC\nCFLAGS+=" -fPIC"\nCXXFLAGS+=" -fPIC"\n' >> /etc/makepkg.conf
-    if [ "$name" = mesa-tkg-git ]; then
+    if [ "$clang_pgo" = 1 ]; then
       # Clang writes LLVM raw profiles. Keep build-time probes outside training.
       printf '\n%s\n' "CFLAGS+=\" -fprofile-generate=$pd/build -fprofile-update=atomic\"" \
         "CXXFLAGS+=\" -fprofile-generate=$pd/build -fprofile-update=atomic\"" \
@@ -114,7 +120,7 @@ case "$stage" in
     # 診斷輸出保留：run 47227793324 靠它抓出 _rt_dir 在容器退化、整個 if
     # 從未進入，是連續三輪 undefined 都沒被發現的原因。
     echo "::notice::pgo-build rust 段：_rt_dir=${_rt_dir} exists=$([ -d "$_rt_dir" ] && echo yes || echo no) RUSTFLAGS(before)=${RUSTFLAGS:-<empty>}"
-    if [ "$name" != mesa-tkg-git ] && [ -d "$_rt_dir" ]; then
+    if [ "$clang_pgo" != 1 ] && [ -d "$_rt_dir" ]; then
       printf 'LDFLAGS+=" -L%s -lclang_rt.profile-x86_64"\n' "$_rt_dir" >> /etc/makepkg.conf
       # 2026-11-27（shard4 #121 librewolf 實錘）：Rust 的 build script
       # （webrender 等）用 clang 連結、不吃 LDFLAGS，只吃 RUSTFLAGS →
@@ -152,7 +158,7 @@ case "$stage" in
     # 看不到 link-arg（job 日誌 RUSTFLAGS 0 命中、rustc 指令無 -Clink-arg）。
     # 改為直接 export 到 pgo-build 的環境（makepkg 及其 cargo/rustc 子進程繼承），
     # 同時保留 makepkg.conf 寫入作雙保險。
-    if [ "$name" != mesa-tkg-git ] && [ -f "$_gcov_a" ]; then
+    if [ "$clang_pgo" != 1 ] && [ -f "$_gcov_a" ]; then
       _gcov_dir="$(dirname "$_gcov_a")"
       # 不寫 LDFLAGS：-fprofile-generate 已讓 gcc 自動鏈「正確位元寬」的 libgcov；
       # 手動 -L<64 位元目錄> -lgcov 會被 multilib(-m32) 包繼承 →
@@ -164,7 +170,7 @@ case "$stage" in
       # link order 就不再影響。
       export RUSTFLAGS="${RUSTFLAGS:-} -Clink-arg=-L$_gcov_dir -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"
       printf 'RUSTFLAGS+=" -Clink-arg=-L%s -Clink-arg=-Wl,--whole-archive -Clink-arg=-lgcov -Clink-arg=-Wl,--no-whole-archive"\n' "$_gcov_dir" >> "$RUSTCONF"
-    elif [ "$name" != mesa-tkg-git ]; then
+    elif [ "$clang_pgo" != 1 ]; then
       # 連 find 都找不到時不帶 -L：gcc driver 的 default search path 仍含
       # libgcov，-Clink-arg=-lgcov 讓 lld 自己解析（總比不注入強）。
       echo '::warning::找不到 libgcov.a 檔案，RUSTFLAGS 改用 whole-archive -lgcov 由 linker 解析'
@@ -199,21 +205,25 @@ case "$stage" in
       exit 1
     fi
     cp "$CONF_BAK" /etc/makepkg.conf; rm -f /etc/makepkg.conf.d/zz-pgo.conf
-    if [ "$name" = mesa-tkg-git ]; then
+    if [ "$clang_pgo" = 1 ]; then
       if ! run_train; then
-        echo "::error::Mesa 的 llvmpipe PGO 測試失敗"
+        echo "::error::${name} 的 Clang PGO 訓練負載失敗"
         exit 1
       fi
-      profiles=("$pd"/train/*/*.profraw)
-      if [ ! -s "${profiles[0]}" ] || ! llvm-profdata merge -output="$pd/mesa.profdata" "${profiles[@]}"; then
-        echo "::error::找不到可合併的 Mesa LLVM PGO 樣本"
+      mapfile -t profiles < <(find "$pd/train" -type f -name '*.profraw' -size +0c 2>/dev/null | sort)
+      if [ "${#profiles[@]}" -eq 0 ]; then
+        echo "::error::${name} 找不到任何非空的 Clang .profraw（訓練負載沒跑到）"
         exit 1
       fi
-      echo "::notice::Mesa PGO 訓練收到 ${#profiles[@]} 個 .profraw，第二輪會使用合併後的 .profdata"
+      if ! llvm-profdata merge -output="$pd/$name.profdata" "${profiles[@]}"; then
+        echo "::error::${name} 的 .profraw 合併失敗"
+        exit 1
+      fi
+      echo "::notice::${name} Clang PGO 訓練收到 ${#profiles[@]} 個 .profraw，第二輪使用合併後的 $name.profdata"
       rm -rf "$pkgdir/src" "$pkgdir/pkg"
-      printf '\n%s\n' "CFLAGS+=\" -fprofile-use=$pd/mesa.profdata\"" \
-        "CXXFLAGS+=\" -fprofile-use=$pd/mesa.profdata\"" \
-        "LDFLAGS+=\" -fprofile-use=$pd/mesa.profdata\"" >> /etc/makepkg.conf
+      printf '\n%s\n' "CFLAGS+=\" -fprofile-use=$pd/$name.profdata\"" \
+        "CXXFLAGS+=\" -fprofile-use=$pd/$name.profdata\"" \
+        "LDFLAGS+=\" -fprofile-use=$pd/$name.profdata\"" >> /etc/makepkg.conf
       exit 0
     fi
     # conftest.gcda 污染（run 45380396175 acl 實測、lfs-pacman 817a48e 本機 gcc16 復現確認）：
@@ -268,8 +278,8 @@ case "$stage" in
     ;;
   post)
     [ -f "$CONF_BAK" ] && cp "$CONF_BAK" /etc/makepkg.conf; rm -f /etc/makepkg.conf.d/zz-pgo.conf
-    if [ "$name" = mesa-tkg-git ]; then
-      echo "::notice::Mesa PGO 兩段式完成（LLVM .profdata 已用於第二輪）"
+    if [ "$name" = mesa-tkg-git ] || [ "$name" = llvm-bolt-git ]; then
+      echo "::notice::${name} PGO 兩段式完成（Clang .profdata 已用於第二輪）"
       exit 0
     fi
     gcda="?"; [ -f "$GCDA_COUNT_FILE" ] && gcda=$(cat "$GCDA_COUNT_FILE")

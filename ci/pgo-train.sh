@@ -31,6 +31,46 @@ if [ "${3:-}" = mesa-tkg-git ]; then
   exit 0
 fi
 
+if [ "${3:-}" = llvm-bolt-git ]; then
+  # LLVM/bolt 是 clang 自舉的 CMake+Ninja 專案：沒有 Makefile 給下面第 1 段撿，
+  # 插樁也是 clang 的 IR 插樁（產 .profraw，不產 .gcno／.gcda），所以訓練負載
+  # 必須自己指定。用 %m-%p 逐程序拆檔，不讓並行的子程序共用同一個 merge pool。
+  builddir=src/build
+  [ -f "$builddir/build.ninja" ] || { echo "llvm-bolt-git 缺少 Ninja 建置樹（$builddir）"; exit 1; }
+  bolt="$builddir/bin/llvm-bolt"
+  [ -x "$bolt" ] || { echo "llvm-bolt-git 找不到插樁的 $bolt"; exit 1; }
+  out="$pd/train"
+  mkdir -p "$out" || exit 1
+  export LLVM_PROFILE_FILE="$out/%m-%p.profraw"
+  # 1) 上游 lit 測試（容器有 /usr/bin/lit 才跑）：整套 BOLT 測試就是「拿 llvm-bolt
+  #    改小 ELF」，是這個套件最貼切的負載。
+  if [ -x /usr/bin/lit ]; then
+    echo "train: ninja check-bolt（≤10 分鐘）"
+    timeout --kill-after=10s 600 ninja -C "$builddir" check-bolt >/dev/null 2>&1 || true
+  fi
+  # 2) 主力負載：用插樁的 llvm-bolt 對本輪自己編出來的大工具做完整 rewrite。
+  #    --reorder-blocks=reverse 讓 BOLT 在沒有 profile 的情況下也跑完整條管線。
+  for tgt in "$builddir/bin/llvm-bolt-heatmap" "$builddir/bin/llvm-tblgen" \
+             "$builddir/bin/merge-fdata"; do
+    [ -f "$tgt" ] || continue
+    rm -f "$out/bolted"
+    timeout --kill-after=10s 400 "$bolt" "$tgt" -o "$out/bolted" \
+      --reorder-blocks=reverse --dyno-stats >/dev/null 2>&1 || true
+    rm -f "$out/bolted"
+  done
+  # 3) 二進位分析工具吃同一批 LLVM/BOLT 程式碼，拿同一個 ELF 當輸入。
+  bia="$builddir/bin/llvm-bolt-binary-analysis"
+  if [ -x "$bia" ] && [ -f "$builddir/bin/merge-fdata" ]; then
+    timeout --kill-after=10s 200 "$bia" "$builddir/bin/merge-fdata" >/dev/null 2>&1 || true
+  fi
+  if ! find "$out" -type f -name '*.profraw' -size +0c -print -quit | grep -q .; then
+    echo "llvm-bolt-git 訓練沒有產生任何非空 .profraw；以下是插樁二進位的實際輸出："
+    timeout --kill-after=10s 30 "$bolt" --version 2>&1 | tail -40
+    exit 1
+  fi
+  exit 0
+fi
+
 # 0) python 專屬訓練（v2.29）：CPython 官方 PGO 負載 -m test --pgo。
 #    PKGBUILD 已廢除 --enable-optimizations（避免雙重插樁），外層 PGO 全權負責，
 #    訓練負載由這裡補上 —— 用官方精選的 PGO 測試子集跑插樁直譯器。
