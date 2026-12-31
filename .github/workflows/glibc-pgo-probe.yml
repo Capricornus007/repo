@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [arcs-without-malloc-debug]
+        profile: [arcs-after-freeres]
     container:
       image: archlinux:base-devel
       options: --privileged
@@ -70,7 +70,19 @@ jobs:
           fi
           export MAKEFLAGS="-j$(nproc)"
           prepare
-          if [[ $PROBE_PROFILE == arcs-without-malloc-debug ]]; then
+          if [[ $PROBE_PROFILE == arcs-after-freeres ]]; then
+            python - "$srcdir/glibc/stdlib/setenv.c" <<'PY'
+          from pathlib import Path
+          import sys
+
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          marker = '__libc_setenv_freemem (void)\n{\n'
+          assert source.count(marker) == 1, path
+          path.write_text(source.replace(marker, marker +
+              '  /* Exit-time gcov hooks can call getenv after mtrace cleanup.  */\n'
+              '  atomic_store_relaxed (&__environ, NULL);\n\n'))
+          PY
             cat >> "$srcdir/glibc/malloc/Makefile" <<'MAKE'
           # Isolate gcov finalization in the preloaded malloc debugging DSO.
           $(foreach routine,$(libc_malloc_debug-routines),$(eval CFLAGS-$(routine).os += -fno-profile-generate -fno-profile-arcs))
@@ -82,7 +94,7 @@ jobs:
             exit 1
           fi
           cd "$srcdir/glibc-build"
-          if [[ $PROBE_PROFILE == arcs-without-malloc-debug ]]; then
+          if [[ $PROBE_PROFILE == arcs-after-freeres ]]; then
             test -f malloc/libc_malloc_debug.so
             if nm -a malloc/libc_malloc_debug.so | grep '__gcov_'; then
               echo 'Unexpected gcov runtime in libc_malloc_debug.so' >&2
@@ -134,7 +146,8 @@ jobs:
           mkdir -p "$srcdir/../summary"
           if ! make -O check > "$srcdir/../summary/make-check.log" 2>&1; then
             tail -n 16 "$srcdir/../summary/make-check.log"
-            awk '/^FAIL: / && ++count <= 30' tests.sum
+            if [[ -f tests.sum ]]; then awk '/^FAIL: / && ++count <= 30' tests.sum; fi
+            awk '/overwriting an existing profile data/ {if (++count <= 10) print} END {print "GCC profile checksum collisions:", count+0}' "$srcdir/../summary/make-check.log"
             exit 1
           fi
           tail -n 16 "$srcdir/../summary/make-check.log"
