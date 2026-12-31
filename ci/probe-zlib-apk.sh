@@ -46,7 +46,7 @@ for bits in 64 32; do
     (
       cd "$build"
       CC="$cc" AR="$ar" RANLIB="$ranlib" \
-        CFLAGS="-m$bits -march=znver3 -mtune=znver3 -O3 $lto" \
+        CFLAGS="-m$bits -march=znver3 -mtune=znver3 -O3 $lto -ffat-lto-objects" \
         LDFLAGS="-m$bits $lto -fuse-ld=$linker" \
         ./configure --prefix=/usr --libdir="$libdir"
       make_args=(-f Makefile -f "$work/pgo.mk" -j"$(nproc)")
@@ -57,8 +57,10 @@ for bits in 64 32; do
         done
       else
         llvm-profdata merge -sparse "$profile"/*.profraw -o "$profile/zlib.profdata"
-        llvm-profdata show --function=deflate "$profile/zlib.profdata" > "$profile/functions.txt"
-        grep -E 'Counters: [1-9]|Block counts:.*[1-9]' "$profile/functions.txt"
+        llvm-profdata show --covered "$profile/zlib.profdata" > "$profile/covered.txt"
+        for routine in deflate inflate; do
+          grep -qxF "$routine" "$profile/covered.txt"
+        done
       fi
       make clean
       make "${make_args[@]}" "PGO_FLAGS=$use" test
@@ -66,6 +68,9 @@ for bits in 64 32; do
       readelf -h "$stage$libdir/libz.so.1" | grep -E "Class: *ELF$bits"
       readelf -Wd "$stage$libdir/libz.so.1" | grep -F '[libc.so.6]'
       readelf -p .comment examplesh | grep -i "$linker"
+      # The installed static archive also works when a consumer disables LTO.
+      gcc -m"$bits" -fno-lto -I "$stage/usr/include" test/example.c "$stage$libdir/libz.a" -o example-native
+      ./example-native native-test
       printf 'zlib passed with %s, %s, ELF%s, Full LTO and PGO\n' "$cc" "$linker" "$bits"
     )
   done
