@@ -14,8 +14,15 @@
 # clang 入口處濾掉它不認得的旗標——GCC 包照吃全套六最，clang 包吃
 # clang 認得的部分（-march=znver3 -mtune=znver3 -O3 -pipe 等都認）。
 #
-# -flto=auto 一併濾掉：那是 GCC 的 LTO 模式寫法，clang 的 LTO 由構建系統
-# 自己控制（-flto[=full|thin]），makepkg 的 lto option 不該越俎代庖。
+# ⚠️ 已知缺口（2026-12-31 審計）：-flto=auto 目前仍被一併丟棄。
+# 舊註解稱它是「GCC 專屬寫法」是錯的——LLVM 13（2021-09，commit 0a9d740c）
+# 起 clang driver 已把 -flto=auto / -flto=jobserver 定義成 -flto=full 的別名，
+# 實測 clang 24.0.0git `clang -flto=auto -c` 產出 LLVM IR bitcode。
+# 因此此行等於把所有 clang 自舉包（llvm-bolt-git、mesa-tkg-git 等）的
+# makepkg LTOFLAGS 直接抹掉，令它們零 LTO；librewolf-git 因上游
+# --enable-lto=cross 自行注入 -flto=thin 而例外保有 ThinLTO。
+# 依用戶六最鐵律（LTO 必須 Full、不接受 ThinLTO），正解是改寫成 -flto=full
+# 並為巨獸包補容器 swap，而不是丟棄；待在飛 librewolf 驗證結束後切換。
 real="/usr/bin/${0##*/}"
 args=()
 for a in "$@"; do
