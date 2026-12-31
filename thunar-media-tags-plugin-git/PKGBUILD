@@ -15,8 +15,12 @@ sha256sums=(SKIP)
 
 pkgver() {
   cd "$srcdir/$_pkgname"
-  git describe --tags --long 2>/dev/null | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g' \
-    || printf 'r%s' "$(git rev-parse --short HEAD)"
+  local description
+  description=$(git describe --tags --long --match "$_pkgname-[0-9]*" --match 'v[0-9]*' --match '[0-9]*') || return 1
+  description=${description#"$_pkgname-"}
+  description=${description#v}
+  [[ $description =~ ^([0-9]+(\.[0-9]+)+)-([0-9]+)-g([0-9a-f]+)$ ]] || return 1
+  printf '%s.r%s.g%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}"
 }
 
 build() {
