@@ -5,8 +5,8 @@
 # 零 systemd（OpenRC 是 init 本身，不碰 systemd 檔案）。
 pkgname=openrc-git
 _pkgname=openrc
-pkgver=0.64.4.r2.gcc377edc
-pkgrel=1
+pkgver=0.64.4.r15.ge65a0cd8
+pkgrel=2
 pkgdesc='OpenRC dependency based init system (git master)'
 arch=('x86_64')
 url='https://github.com/OpenRC/openrc'
@@ -59,6 +59,10 @@ package() {
   printf '#!/bin/sh\n/sbin/shutdown --poweroff now\n' > "$pkgdir/sbin/poweroff"
   printf '#!/bin/sh\n/sbin/shutdown --reboot now\n' > "$pkgdir/sbin/reboot"
   chmod 755 "$pkgdir/sbin/poweroff" "$pkgdir/sbin/reboot"
+  if [ -f "$pkgdir/etc/sysctl.d/README" ]; then
+    install -Dm644 "$pkgdir/etc/sysctl.d/README" "$pkgdir/usr/share/doc/openrc/sysctl.d.README"
+    rm "$pkgdir/etc/sysctl.d/README"
+  fi
   # 零 systemd 鐵律
   rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" \
          "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" 2>/dev/null || true
