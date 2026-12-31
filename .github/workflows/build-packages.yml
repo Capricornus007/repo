@@ -4575,8 +4575,11 @@ jobs:
             *) require_checks=false ;;
           esac
           case "${{ matrix.repo_name }}" in
-            graphene-git|openrc-git|syslog-ng-git)
+            graphene-git|openrc-git)
               printf '\nLTOFLAGS="-flto -flto-partition=none"\n' >> /etc/makepkg.conf ;;
+            syslog-ng-git)
+              # Keep GCC whole-program analysis and split the LTRANS code generation.
+              printf '\nLTOFLAGS="-flto=1 -flto-partition=balanced"\n' >> /etc/makepkg.conf ;;
           esac
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
             # CachyOS 的 config / 补丁是 CI 现抓的，校验和对不上，跳过完整性检查
