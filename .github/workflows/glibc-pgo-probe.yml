@@ -152,7 +152,19 @@ jobs:
           check_log="$srcdir/../summary/make-check.log"
           status=0
           printf '\nRunning the complete glibc test suite with %s\n' "$PROBE_PROFILE"
-          make -O check > "$check_log" 2>&1 || status=$?
+          make -O check > "$check_log" 2>&1 &
+          check_pid=$!
+          next_report=$((SECONDS + 120))
+          while kill -0 "$check_pid" 2>/dev/null; do
+            if (( SECONDS >= next_report )); then
+              results=$(find . -maxdepth 2 -type f -name '*.test-result' | wc -l)
+              printf 'glibc make check progress: %s test results, %s log bytes\n' \
+                "$results" "$(wc -c < "$check_log")"
+              next_report=$((SECONDS + 120))
+            fi
+            sleep 10
+          done
+          wait "$check_pid" || status=$?
           tail -n 16 "$check_log"
           if (( status != 0 )); then
             if [[ -f tests.sum ]]; then awk '/^FAIL: / && ++count <= 30' tests.sum; fi
