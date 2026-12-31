@@ -88,6 +88,11 @@ jobs:
           $(foreach routine,$(libc_malloc_debug-routines),$(eval CFLAGS-$(routine).os += -fno-profile-generate -fno-profile-arcs))
           LDFLAGS-c_malloc_debug.so += -fno-profile-generate -fno-profile-arcs
           MAKE
+            cat >> "$srcdir/glibc/Makeconfig" <<'MAKE'
+          # GCC strips the object suffix from its default profile filename.
+          CFLAGS-.os += -dumpbase $(@F).c -dumpbase-ext .c
+          CFLAGS-.oS += -dumpbase $(@F).c -dumpbase-ext .c
+          MAKE
           fi
           if ! build > build.log 2>&1; then
             tail -n 45 build.log
@@ -144,16 +149,23 @@ jobs:
           done
           test "$failures" = 0
           mkdir -p "$srcdir/../summary"
-          if ! make -O check > "$srcdir/../summary/make-check.log" 2>&1; then
-            tail -n 16 "$srcdir/../summary/make-check.log"
+          check_log="$srcdir/../summary/make-check.log"
+          status=0
+          make -O check > "$check_log" 2>&1 || status=$?
+          tail -n 16 "$check_log"
+          if (( status != 0 )); then
             if [[ -f tests.sum ]]; then awk '/^FAIL: / && ++count <= 30' tests.sum; fi
-            awk '/overwriting an existing profile data/ {if (++count <= 10) print} END {print "GCC profile checksum collisions:", count+0}' "$srcdir/../summary/make-check.log"
-            exit 1
           fi
-          tail -n 16 "$srcdir/../summary/make-check.log"
+          collisions=$(awk '/overwriting an existing profile data/ {++count} END {print count+0}' "$check_log")
+          printf 'GCC profile checksum collisions: %s\n' "$collisions"
+          if (( collisions > 0 )); then
+            awk '/overwriting an existing profile data/ && ++count <= 10' "$check_log"
+          fi
           samples=$(find "$srcdir/../profiles" -name '*.gcda' -size +0c | wc -l)
           printf 'Generated %s nonempty GCC profiles\n' "$samples"
           test "$samples" -gt 0
+          test "$collisions" = 0
+          exit "$status"
           BASH
           setting=kernel.apparmor_restrict_unprivileged_userns
           if previous=$(sysctl -n "$setting") && [[ "$previous" == 1 ]] && sysctl -w "$setting=0"; then
