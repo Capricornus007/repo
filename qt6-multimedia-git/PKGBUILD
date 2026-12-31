@@ -22,6 +22,7 @@ makedepends=(git
              libjpeg-turbo
              libpng
              ffmpeg)
+checkdepends=(pulseaudio)
 optdepends=('ffmpeg: FFmpeg 後端（GStreamer 之外的另一套播放管線）')
 provides=('qt6-multimedia')
 conflicts=('qt6-multimedia')
@@ -50,9 +51,33 @@ build() {
   cmake --build build
 }
 
-check() {
-  QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure --no-tests=error
-}
+check() (
+  local runtime pulse_pid qt_dir
+  runtime=$(mktemp -d) || exit 1
+  export XDG_RUNTIME_DIR="$runtime"
+  export PULSE_SERVER="unix:$runtime/pulse-test"
+  export QT_QPA_PLATFORM=offscreen
+  export QML_IMPORT_PATH="$PWD/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+  qt_dir=$(sed -n 's/^Qt6_DIR:PATH=//p' build/CMakeCache.txt)
+  if [ -n "$qt_dir" ]; then
+    export Qt6_DIR="$qt_dir"
+  fi
+
+  pulseaudio -n --daemonize=no --exit-idle-time=-1 --use-pid-file=no \
+    --log-target=stderr \
+    -L "module-native-protocol-unix socket=$runtime/pulse-test" \
+    -L "module-null-sink sink_name=qt_multimedia_test" > "$runtime/pulse.log" 2>&1 &
+  pulse_pid=$!
+  trap 'kill "$pulse_pid" 2>/dev/null || true; wait "$pulse_pid" 2>/dev/null || true; rm -r -- "$runtime"' EXIT
+  for attempt in $(seq 1 50); do
+    if pactl info >/dev/null 2>&1; then break; fi
+    if ! kill -0 "$pulse_pid" 2>/dev/null; then break; fi
+    sleep 0.1
+  done
+  pactl set-default-sink qt_multimedia_test || { cat "$runtime/pulse.log"; exit 1; }
+
+  ctest --test-dir build --output-on-failure --no-tests=error
+)
 
 package() {
   DESTDIR="$pkgdir" cmake --install build
