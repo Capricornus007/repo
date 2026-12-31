@@ -51,17 +51,18 @@ pkgver() {
 build() {
   cd "$srcdir/$_gitname"
 
-
   local vim_options='--without-x --with-wayland=no --disable-canberra --disable-gui --disable-xsmp --disable-pixman'
   local gvim_options='--enable-xsmp --enable-gui=gtk3'
 
   for name in vim gvim; do
-    local _dir="${srcdir}"/$pkgbase
-    rm -rf "$_dir" "$srcdir/$name-build"
+    # GCC embeds the object path in the profile name. Give each variant its
+    # final build directory before compilation so their profiles stay distinct.
+    local _dir="$srcdir/$name-build"
+    rm -rf "$_dir"
     mkdir -p "$_dir"
     git archive HEAD | tar x -C "$_dir"
 
-    pushd $_dir
+    pushd "$_dir"
     # 修改實際構建副本；在 git archive 之前改來源會被 archive 忽略。
     patch -Np1 -i "$srcdir/lua-dynamic-checknumber.patch"
     sed -i 's|^.*\(#define SYS_.*VIMRC_FILE.*"\) .*$|\1|' src/feature.h
@@ -89,7 +90,6 @@ build() {
     make
 
     popd
-    mv $_dir "${srcdir}"/$name-build
   done
 
 }

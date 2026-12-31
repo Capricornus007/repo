@@ -158,6 +158,10 @@ build() {
   # Downside is wasted recompilation.
   rm -rf build
 
+  # mpv identifies option groups by pointer. Keep distinct constant objects
+  # distinct in both the compiler and the LTO linker.
+  CFLAGS="$CFLAGS -fno-merge-all-constants" \
+  LDFLAGS="$LDFLAGS -fno-merge-all-constants" \
   meson setup build \
         --prefix=/usr \
         --sysconfdir=/etc \

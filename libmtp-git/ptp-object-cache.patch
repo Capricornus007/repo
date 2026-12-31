@@ -1,0 +1,18 @@
+--- a/src/ptp.c
++++ b/src/ptp.c
+@@ -10389,7 +10389,6 @@
+ 	ptp_free_propvalue(prop->DataType, &prop->Value);
+ }
+ 
+-#if 0
+ /*
+  * Allocate and default-initialize a few object properties.
+  */
+@@ -10431,7 +10430,6 @@
+ 			return prop;
+ 	return NULL;
+ }
+-#endif
+ 
+ uint16_t
+ ptp_remove_object_from_cache(PTPParams *params, uint32_t handle)

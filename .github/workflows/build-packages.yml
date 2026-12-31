@@ -1085,6 +1085,27 @@ jobs:
           esac
           git config --global --add safe.directory "$PWD/pkg_dir"
 
+      - name: 修正 libmtp 的 PTP 快取符號
+        if: matrix.repo_name == 'libmtp-git'
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/pacman/libmtp-git/ptp-object-cache.patch" \
+            -o pkg_dir/ptp-object-cache.patch
+          if grep -Eq '^[[:space:]]*(function[[:space:]]+)?prepare([[:space:]]*\(|[[:space:]]*\{)' pkg_dir/PKGBUILD; then
+            echo "::error::libmtp-git 的 AUR 配方已新增 prepare()，請核對上游的 PTP 修正"
+            exit 1
+          fi
+          cat >> pkg_dir/PKGBUILD <<'LIBMTP_PREPARE'
+
+          source+=('ptp-object-cache.patch')
+          sha256sums+=('45976f454e9aa3b39633494ea963e1dc7587e1a88e84031f568aa7248bb87a6d')
+
+          prepare() {
+            cd "$srcdir/libmtp"
+            patch -Np1 --fuzz=0 -i "$srcdir/ptp-object-cache.patch"
+          }
+          LIBMTP_PREPARE
+
       - name: 逐包修正 AUR 的 PKGBUILD（缺依賴、路徑假設、連結器）
         run: |
           set -euo pipefail
@@ -1476,28 +1497,17 @@ jobs:
         if: contains(fromJSON('["libfakekey","gvfs-git","xdg-desktop-portal-git","gjs-git","fwupd-git","nvme-cli-git","openvpn-git","tesseract-data-eng-git","tesseract-data-chi_sim-git","tesseract-data-chi_tra-git","tesseract-data-osd-git","tesseract-data-jpn-git","sccache-git","kvazaar-git","libx11-git","localsend-git","rsync-git","tumbler-git","unbound-git","tpm2-tss-git","elfutils-git","lxsession-git","seahorse-git","thunar-git","krb5-git","strace-git","capnproto-git","abseil-cpp-git","bzip3-git","xfce4-notifyd-git"]'), matrix.repo_name)
         run: |
           set -euo pipefail
-          # 為什麼是獨立 step：上面的「逐包修正」run 塊已破 GitHub「max expression
-          # length 21000」上限（2026-11-22 run #924 實測：加了 9 個特例後 23745 字符，
-          # 整個 workflow 無效、零 job 起跑、三條 workflow 連坐全紅）。照 i3lock-color
-          # 先例拆出來。
+          # 獨立執行套件修補，避免 GitHub 的 21000 字元限制。
           case "${{ matrix.repo_name }}" in
             gvfs-git)
-              # libgdata 已從 Arch 官方倉庫整顆移除（archlinux.org packages 搜尋 0 結果，
-              # 2026-11-22 實查；GNOME 上游棄用）。AUR gvfs-git 的 depends/makedepends
-              # 還列著它 → makepkg 依賴解析直接「error: target not found: libgdata」
-              # （run #86 實測）。meson 對 gdata 支援是 auto 探測：依賴拔掉後自動禁用
-              # 該 backend，其餘 gvfs 功能不受影響。
+              # Arch 已移除 libgdata，Meson 偵測不到時會停用該後端。
               sed -i "s/'libgdata'//g; s/libgdata//g" pkg_dir/PKGBUILD
               grep -q libgdata pkg_dir/PKGBUILD && { echo "::error::gvfs 的 libgdata 依賴沒拔乾淨"; grep -n libgdata pkg_dir/PKGBUILD; exit 1; }
               # 上游新加 OneDrive 後端（meson.build:449 硬要求 msgraph-1 >= 0.3，
               # run #88 實測「Dependency msgraph-1 not found」）。官方 extra 已有
               # msgraph 包，補依賴保功能（goa 探測在 assert 中已通過才會走到這）。
               printf "\n%s\n" "makedepends+=('msgraph')" >> pkg_dir/PKGBUILD
-              # 2026-11-26（shard4 #118 實錘）：上游 gvfs 新版不再構建 google
-              # backend，但 AUR PKGBUILD 的 _split() 仍 mv lib/gvfsd-google →
-              # `mv: cannot stat 'lib/gvfsd-google'` → package() 死。
-              # 給 _split 加檔案存在守衛：backend 產物不存在就跳過，其他 backend
-              # 照常拆分；功能不降（google backend 上游已無，拆不出來是正常的）。
+              # 上游停止建置 Google 後端後，AUR 的 _split() 仍嘗試搬移它。
               sed -i '/^  for src; do$/a\    [ -e "$src" ] || { echo "$name: $src 不存在（上游已移除此 backend），跳過"; continue; }' pkg_dir/PKGBUILD
               grep -q '不存在（上游已移除此 backend）' pkg_dir/PKGBUILD \
                 || { echo "::error::gvfs 的 _split 檔案存在守衛沒注入"; exit 1; }
@@ -4579,7 +4589,7 @@ jobs:
           flags="-s --noconfirm -f"
           # 這些套件的測試不依賴 GPU，排程與單包驗證都必須執行。
           case "${{ matrix.repo_name }}" in
-            gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|libfakekey) require_checks=true ;;
+            gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|libfakekey|libmtp-git) require_checks=true ;;
             *) require_checks=false ;;
           esac
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
