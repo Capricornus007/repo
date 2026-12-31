@@ -4,7 +4,7 @@
 # 使用上游 qmake 的 system_mupdf/system_zlib 選項。
 # 用戶系統 Qt6 全庫在裝（qt6-* 全套），依賴無縫。
 pkgname=sioyek-git
-pkgver=2.0.0.r1170.g1e2f8037
+pkgver=3.alpha1.r0.g4b39c13
 pkgrel=1
 pkgdesc='PDF viewer for research papers and technical books (F8 dark mode, image-color preserving)'
 arch=(x86_64)
@@ -19,8 +19,12 @@ source=("git+https://github.com/ahrm/sioyek.git#branch=development")
 sha256sums=('SKIP')
 
 pkgver() {
-  cd "sioyek"
-  git describe --long --tags | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+  cd sioyek || return
+  local description
+  description=$(git describe --long --tags) || return
+
+  # The sioyek3-alpha1 tag must sort after the published 2.x packages.
+  printf '%s\n' "$description" | sed -E 's/^(sioyek-?v?|v)([0-9])/\2/;s/-([0-9]+)-g([0-9a-f]+)$/.r\1.g\2/;s/-/./g'
 }
 
 prepare() {
