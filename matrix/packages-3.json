@@ -117,7 +117,8 @@
   "key": "libvorbis-git",
   "repo_name": "libvorbis-git",
   "variant": "none",
-  "kind": "aur"
+  "kind": "aur",
+  "in_tree": true
  },
  {
   "key": "libvpl-git",

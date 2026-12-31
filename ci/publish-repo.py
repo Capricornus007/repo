@@ -231,6 +231,16 @@ class Release:
             raise ValueError(f"Failed to activate {name}")
 
 
+def discard_published(release, deploy):
+    """Drop scheduled builds whose exact filename is still served by the live index."""
+    active = {entry[0]: entry for entry in entries(deploy / (DB + ".tar.gz")).values()}
+    for artifact in sorted(deploy.glob("*.pkg.tar.zst")):
+        previous = active.get(artifact.name)
+        if previous is not None and release.matches(*previous[:3]):
+            print(f"Keeping the published archive {artifact.name}", flush=True)
+            artifact.unlink()
+
+
 def stage_recovery(release, recovered, deploy):
     active = {entry[0]: entry for entry in entries(deploy / (DB + ".tar.gz")).values()}
     for artifact in sorted(recovered.glob("*.pkg.tar.zst")):
@@ -312,8 +322,10 @@ if __name__ == "__main__":
 
     if sys.argv[1:] == ["--stage-recovery"]:
         stage_recovery(release, Path("recovered-artifacts"), Path("deploy"))
+    elif sys.argv[1:] == ["--discard-published"]:
+        discard_published(release, Path("deploy"))
     elif len(sys.argv) == 1:
         restore_lists(release, Path("deploy"))
         publish(release, Path("deploy"), Path("previous"))
     else:
-        raise SystemExit("Usage: publish-repo.py [--stage-recovery]")
+        raise SystemExit("Usage: publish-repo.py [--stage-recovery | --discard-published]")
