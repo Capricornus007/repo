@@ -61,6 +61,7 @@ jobs:
           fi
           cd "$srcdir/glibc-build"
           sed -i '/FORTIFY/d' configparms
+          make -C "$srcdir/glibc" objdir="$PWD" "$PWD/testroot.pristine/install.stamp" > testroot.log 2>&1 || tail -n 18 testroot.log
           failures=0
           for test in dlfcn/tststatic ctype/tst-ctype-tls-dlopen-static catgets/tst-catgets debug/tst-fortify-syslog; do
             printf '\nRunning %s\n' "$test"
@@ -77,10 +78,16 @@ jobs:
           done
           if [[ -x dlfcn/tststatic ]]; then
             readelf -h dlfcn/tststatic | grep -E 'Class:|Machine:|Type:'
-            LD_LIBRARY_PATH="$PWD:$PWD/dlfcn" gdb -q -batch \
+            gdb -q -batch -ex "set environment LD_LIBRARY_PATH $PWD:$PWD/dlfcn" \
               -ex 'set disable-randomization off' -ex 'run --direct' -ex 'bt 18' \
               --args "$PWD/dlfcn/tststatic" || true
           fi
           exit "$((failures > 0))"
           BASH
+          setting=kernel.apparmor_restrict_unprivileged_userns
+          if previous=$(sysctl -n "$setting") && [[ "$previous" == 1 ]] && sysctl -w "$setting=0"; then
+            trap 'sysctl -w "$setting=$previous"' EXIT
+            su builder -c 'unshare --user --map-root-user --mount --propagation private true'
+            echo "Builder can create and map a private mount namespace"
+          fi
           su builder -c 'bash probe.sh'
