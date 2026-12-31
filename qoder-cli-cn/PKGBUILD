@@ -17,7 +17,7 @@
 # manifest 另有 amd64-baseline / *-musl 变体；这里取 glibc 优化版（官方脚本在
 # CPU 支持 sse4_2/popcnt/avx/avx2/bmi1/bmi2/fma 时选的也是它）。
 pkgname=qoder-cli-cn
-pkgver=1.2.8
+pkgver=1.2.9
 pkgrel=2
 pkgdesc="Qoder Agentic CLI - agentic AI coding tool from Alibaba (China build)"
 url="https://qoder.com.cn/cli"
@@ -49,8 +49,8 @@ source_aarch64=("qoderclicn-${pkgver}-linux-arm64.tar.gz::https://static.qoder.c
 
 # 以下校验和取自官方 manifest.json 对应 arch 的 sha256 字段；
 # CI 的「改写 PKGBUILD」步骤升版时会同步更新（源 URL 是 ${pkgver} 模板，自动跟随）。
-sha256sums_x86_64=('a9f30e55b0a80d724786ee4b0782290e7283b2971bf13098d0a6f4c99bcfb11b')
-sha256sums_aarch64=('1c4c711041ea2d48e3467afcf129a7934ca1623e5b1f70291a2d57c02443a752')
+sha256sums_x86_64=('ae8dedb8e2ecfadfc0a84e5ab79b32973f150e3147b9e13c4a544998b6c02a6b')
+sha256sums_aarch64=('f270c2ff465e511056c90d683032c055ae9348b82ff4a5f47e2e62c7ad080102')
 
 package() {
   # tarball 里除主程序外只有 sites-build.json / sites-verification.json 两个
