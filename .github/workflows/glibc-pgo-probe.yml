@@ -11,7 +11,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
@@ -151,6 +151,7 @@ jobs:
           mkdir -p "$srcdir/../summary"
           check_log="$srcdir/../summary/make-check.log"
           status=0
+          printf '\nRunning the complete glibc test suite with %s\n' "$PROBE_PROFILE"
           make -O check > "$check_log" 2>&1 || status=$?
           tail -n 16 "$check_log"
           if (( status != 0 )); then
