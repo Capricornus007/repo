@@ -42,6 +42,7 @@ makedepends=(
 )
 checkdepends=(
   apache
+  curl
   php-apache
 )
 source=(
@@ -63,16 +64,27 @@ build() {
   meson compile -C build
 }
 
-check() {
-  # Python's output buffering messes with the tests reading stdout lines from
-  # http2-server.py through a pipe
-  # 2026-12-30（#341 實錘）：PGO 插樁的測試二進位較慢，5 個測試在預設 30 秒被 SIGTERM
-  # （multithread/range/auth/connection/proxy-test TIMEOUT，Fail 0）。放寬超時倍率重跑，
-  # 不跳測試、不關測試。
-  # 失敗時印完整 testlog（5 個 server 測試在容器 PGO 插樁下 150s TIMEOUT，需看卡在哪個 subtest）
-  PYTHONUNBUFFERED=1 meson test -C build --print-errorlogs --timeout-multiplier=5 \
-    || { cat build/meson-logs/testlog.txt; return 1; }
-}
+check() (
+  local httpd_pid
+
+  # #214: Four test binaries timed out after Apache accepted graceful-stop.
+  # The helper waits on kill(pid, 0), which also succeeds for zombie processes.
+  # Use the suite's shared Apache fixture and reap the foreground child here.
+  httpd -d "$PWD/build/tests" -f httpd.conf \
+    -c "DefaultRuntimeDir $PWD/build" -c "PidFile $PWD/build/httpd.pid" \
+    -DFOREGROUND &
+  httpd_pid=$!
+  trap 'kill "$httpd_pid" 2>/dev/null || :; wait "$httpd_pid" 2>/dev/null || :' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  curl --silent --show-error --noproxy '*' --retry 8 --retry-connrefused \
+    --max-time 2 --retry-max-time 12 --output /dev/null http://127.0.0.1:47524/ || return 1
+  [[ -r build/httpd.pid && $(<build/httpd.pid) == "$httpd_pid" ]] || return 1
+
+  # The HTTP/2 test harness reads Python stdout from a pipe.
+  SOUP_TESTS_ALREADY_RUNNING_APACHE=1 PYTHONUNBUFFERED=1 \
+    meson test -C build --print-errorlogs --timeout-multiplier=5
+)
 
 package_libsoup3() {
   depends+=(
