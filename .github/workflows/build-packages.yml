@@ -5318,7 +5318,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p deploy
-          find artifact-downloads -name "*.pkg.tar.zst" -exec cp {} deploy/ \;
+          find artifact-downloads recovered-artifacts -name "*.pkg.tar.zst" -exec cp {} deploy/ \;
           cd deploy
           # ── 損壞產物隔離（2026-11-24 實測慘案）──────────────────────────
           # actions/download-artifact@v8 偶發把 .pkg.tar.zst 下成 Zstd 資料損壞
