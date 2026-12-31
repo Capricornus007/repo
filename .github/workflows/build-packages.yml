@@ -4762,16 +4762,23 @@ jobs:
           echo "::notice::已為 ${{ matrix.repo_name }} 插入通用 systemd 死檔案清理"
 
       - name: Configure GCC LTO for selected packages
-        if: steps.plan.outputs.build == 'true' && contains(fromJSON('["graphene-git", "openrc-git", "syslog-ng-git"]'), matrix.repo_name)
+        if: steps.plan.outputs.build == 'true' && contains(fromJSON('["graphene-git", "openrc-git", "syslog-ng-git", "openvino"]'), matrix.repo_name)
         env:
           PACKAGE_NAME: ${{ matrix.repo_name }}
         run: |
           case "$PACKAGE_NAME" in
             graphene-git|openrc-git)
               printf '\nLTOFLAGS="-flto -flto-partition=none"\n' >> /etc/makepkg.conf ;;
-            syslog-ng-git)
+            syslog-ng-git|openvino)
               # Keep GCC whole-program analysis and split the LTRANS code generation.
-              printf '\nLTOFLAGS="-flto=1 -flto-partition=balanced"\n' >> /etc/makepkg.conf ;;
+              # openvino：插樁輪的 intel_gpu plugin lto1 在 4 vCPU/16GB runner OOM
+              # （run 52943982856），balanced 分區＋容器內 24G swap 保住 Full LTO。
+              printf '\nLTOFLAGS="-flto=1 -flto-partition=balanced"\n' >> /etc/makepkg.conf
+              if [ "$PACKAGE_NAME" = openvino ] && command -v fallocate >/dev/null && command -v swapon >/dev/null; then
+                fallocate -l 24G /tmp/pgo-swapfile && chmod 600 /tmp/pgo-swapfile \
+                  && mkswap /tmp/pgo-swapfile >/dev/null && swapon /tmp/pgo-swapfile \
+                  && swapon --show || echo "::warning::openvino 容器 swap 啟用失敗"
+              fi ;;
           esac
 
       - name: 云端编译 `.pkg.tar.zst`
