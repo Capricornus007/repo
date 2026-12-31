@@ -1513,6 +1513,9 @@ jobs:
               grep -q 'lib/systemd/user' pkg_dir/PKGBUILD \
                 && { echo "::error::gvfs 的 systemd _service 引用沒刪乾淨"; exit 1; } || true
               echo "gvfs: libgdata 已移除、msgraph 已補、_split/google 缺檔容錯 + systemd 檔已清" ;;
+            libfakekey)
+              # The Yocto snapshot returned 404. PLD preserves the archive with Arch's SHA-256.
+              sed -i 's|https://git\.yoctoproject\.org/cgit/cgit\.cgi/\$pkgname/snapshot/|https://distfiles.pld-linux.org/distfiles/by-md5/3/2/32c4939ed9ec6c96f6b630fa5513687d/|' pkg_dir/PKGBUILD ;;
             xdg-desktop-portal-git)
               # 上游 meson.build 要求 wireplumber-0.5（run #86：
               #   Dependency "wireplumber-0.5" not found (tried pkg-config)
