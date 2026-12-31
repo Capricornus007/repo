@@ -1514,7 +1514,21 @@ jobs:
               echo "gvfs: libgdata 已移除、msgraph 已補、_split/google 缺檔容錯 + systemd 檔已清" ;;
             libfakekey)
               # The Yocto snapshot returned 404. PLD preserves the archive with Arch's SHA-256.
-              sed -i 's|https://git\.yoctoproject\.org/cgit/cgit\.cgi/\$pkgname/snapshot/|https://distfiles.pld-linux.org/distfiles/by-md5/3/2/32c4939ed9ec6c96f6b630fa5513687d/|' pkg_dir/PKGBUILD ;;
+              sed -i 's|https://git\.yoctoproject\.org/cgit/cgit\.cgi/\$pkgname/snapshot/|https://distfiles.pld-linux.org/distfiles/by-md5/3/2/32c4939ed9ec6c96f6b630fa5513687d/|' pkg_dir/PKGBUILD
+              # Automake builds fakekey-test without running it. Exercise it in both PGO builds.
+              if grep -Eq '^check[[:space:]]*\(' pkg_dir/PKGBUILD; then
+                echo '::error::請核對 libfakekey 上游的新 check() 是否會執行 fakekey-test'
+                exit 1
+              fi
+              cat >> pkg_dir/PKGBUILD <<'FAKEKEY_CHECK'
+
+          checkdepends+=(xorg-server-xvfb xorg-xauth)
+          check() {
+            cd "$srcdir/$pkgname-$pkgver"
+            timeout 30 xvfb-run -a ./tests/fakekey-test
+          }
+          FAKEKEY_CHECK
+              ;;
             xdg-desktop-portal-git)
               # 上游 meson.build 要求 wireplumber-0.5（run #86：
               #   Dependency "wireplumber-0.5" not found (tried pkg-config)
@@ -3415,7 +3429,7 @@ jobs:
               exit 0
             fi
           fi
-          if printf '%s\n' "$assets" | grep -q "^${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL}-"; then
+          if [ "${{ github.event_name == 'workflow_dispatch' && matrix.rebuild == true }}" != true ] && printf '%s\n' "$assets" | grep -q "^${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL}-"; then
             skip "${asset_prefix}${TARGET_PKGVER}-${TARGET_PKGREL} 已在 release 里"
           fi
 
@@ -4574,6 +4588,15 @@ jobs:
             || { echo "::error::找不到 libplacebo-git 提供的 libplacebo.so.<N>（soname 隨版本變了？pacman -Ql 查不到）"; exit 1; }
           echo "::notice::libplacebo 已換成本倉 ${_ver}（soname $_lp_so），mpv 的 >=7.387.0 閘門這輪才可能過"
 
+      - name: 為 GVfs 安裝上游要求的開發版 GLib
+        if: matrix.repo_name == 'gvfs-git' && steps.plan.outputs.build == 'true'
+        run: |
+          set -eu
+          # 容器的 glib2-devel 依賴同版 glib2，兩個分包須在同一交易替換。
+          pacman -S --noconfirm --ask=4 --needed junlin03-aur/glib2-git junlin03-aur/glib2-devel-git
+          pkg-config --print-errors --atleast-version=2.91.0 glib-2.0
+          pkg-config --modversion glib-2.0
+
       - name: 安裝 libevent 2.2 建置鏈
         if: contains(fromJSON('["links-git","unbound-git","fstrm-git","libverto-git"]'), matrix.repo_name) && steps.plan.outputs.build == 'true'
         run: |
@@ -4648,9 +4671,10 @@ jobs:
           unset -f _filter_build_deps
           '''
           # 每個 package*() 結束前注入通用清理（含 selinux 與所有 unit/相關路徑）
+          # Qt 的 SBOM 系統依賴模組檔名小寫後會被誤認成 systemd。
           cleanup = r'''  # 通用清除 systemd/selinux 及相關死檔案（用戶鐵律）
             rm -rf "$pkgdir/usr/lib/systemd" "$pkgdir/etc/systemd" "$pkgdir/usr/lib/sysusers.d" "$pkgdir/usr/share/sysusers.d" "$pkgdir/usr/lib/tmpfiles.d" "$pkgdir/usr/share/tmpfiles.d" "$pkgdir/usr/lib/binfmt.d" "$pkgdir/usr/lib/modules-load.d" "$pkgdir/usr/lib/sysctl.d" "$pkgdir/etc/selinux" "$pkgdir/usr/share/selinux" "$pkgdir/usr/lib/selinux" 2>/dev/null || true
-            find "$pkgdir" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
+            find "$pkgdir" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -path '*/usr/lib/cmake/Qt6/QtPublicSbomSystemDepHelpers.cmake' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' -o -iname '*semanage*' -o -iname '*libselinux*' -o -iname '*libsemanage*' -o -iname '*libsepol*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' -o -name 'libnss_systemd*' -o -name 'libnss_resolve*' -o -name 'libpam_systemd*' -o -name 'getenforce' -o -name 'setenforce' -o -name 'sestatus' -o -name 'restorecon' -o -name 'setfiles' -o -name 'semanage' -o -name 'seinfo' -o -name 'sesearch' -o -name 'audit2allow' -o -name 'checkmodule' \) -print0 2>/dev/null | xargs -0 -r rm -rf'''
           lines = s.split('\n')
           out = []
           inpkg = False
@@ -4738,7 +4762,7 @@ jobs:
           flags="-s --noconfirm -f"
           # 這些 in-tree 套件的測試不依賴 GPU，排程與單包驗證都必須執行。
           case "${{ matrix.repo_name }}" in
-            gawk-git|autofdo-git|unbound-git|glibc-git) require_checks=true ;;
+            gawk-git|autofdo-git|unbound-git|glibc-git|libfakekey) require_checks=true ;;
             *) require_checks=false ;;
           esac
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
@@ -4949,6 +4973,17 @@ jobs:
             [ -e "$f" ] || continue
             chk="$PWD/.sysd-check-$$"; rm -rf "$chk"; mkdir -p "$chk"
             bsdtar -xf "$f" -C "$chk" 2>/dev/null
+            case "${f#./}" in
+              qt6-base-git-*)
+                _qt_cmake="$chk/usr/lib/cmake/Qt6"
+                test -s "$_qt_cmake/Qt6PublicHelpers.cmake"
+                if grep -qw QtPublicSbomSystemDepHelpers "$_qt_cmake/Qt6PublicHelpers.cmake" &&
+                   [ ! -s "$_qt_cmake/QtPublicSbomSystemDepHelpers.cmake" ]; then
+                  echo '::error::qt6-base-git 缺少公開 CMake 設定引用的 SBOM 模組'
+                  exit 1
+                fi
+                ;;
+            esac
             # 【用戶鐵律 2026-11-23：systemd 不只編譯旗標，文件夹/文件绝对不容许存在】
             # 上一版只擋 NEEDED 連結與 .PKGINFO depend，openssh-git 仍把
             # /usr/lib/systemd/system/ 空目錄帶進產物（實機 pacman -Ql 可見）。
@@ -4965,7 +5000,7 @@ jobs:
               *nosystemd*) : ;;
               *systemd*|*selinux*) echo "::error::$f 產物檔名含 systemd/selinux"; _sysd_link=1 ;;
             esac
-            _sysd_files=$(find "$chk" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
+            _sysd_files=$(find "$chk" -mindepth 1 -not -path '*/elogind/*' -not -path '*/dbus-1/services/*.service' -not -path '*/dbus-1/system-services/*.service' -not -path '*/usr/lib/cmake/Qt6/QtPublicSbomSystemDepHelpers.cmake' -not -iname '*nosystemd*' \( -iname '*systemd*' -o -iname '*selinux*' -o -iname '*sepolicy*' \
                  -o -iname '*semanage*' -o -name '*.service' -o -name '*.socket' -o -name '*.timer' \
                  -o -name '*.mount' -o -name '*.automount' -o -name '*.target' -o -name '*.path' \
                  -o -name '*.slice' -o -name '*.scope' -o -name '*.device' -o -name '*.swap' \
