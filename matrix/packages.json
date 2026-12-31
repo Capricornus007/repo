@@ -1441,6 +1441,8 @@
   {
     "key": "android-sdk",
     "repo_name": "android-sdk",
-    "variant": "none"
+    "variant": "none",
+    "kind": "aur",
+    "in_tree": true
   }
 ]

@@ -4305,7 +4305,7 @@ jobs:
             # 帶 CARGO_HOME=/opt/cargo（見「云端编译」的 _mp_env），cargo 要在那裡寫
             # registry cache ⇒ 目錄必須存在且屬 builder。
             mkdir -p /opt/rustup /opt/cargo
-            rustup toolchain install nightly --profile minimal --no-self-update
+            rustup toolchain install nightly --profile minimal --component rustfmt --no-self-update
             rustup default nightly
             rustup show active-toolchain
             chown -R builder:builder /opt/rustup /opt/cargo
@@ -4315,6 +4315,7 @@ jobs:
             # 進不到 makepkg 那層，靠「云端编译」那步把它們寫進命令字串（見那裡的 _mp_env）。
             su builder -c 'RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo rustc --version' \
               || { echo "::error::rustup nightly 在 builder 身分下跑不起來（mesa 的 RustiCL 會編不出來）"; exit 1; }
+            su builder -c 'RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo rustfmt --version'
             # 另一顆建置期依賴也走尖端／自有：`rust-bindgen-git` 提供裸名 `rust-bindgen`
             # （conflicts 同名實包），否則 makepkg 會去裝 distro 那顆（它 depends clang，
             # 而 clang 已被 clang-git 頂替，版本對不上同一套 LLVM）。
@@ -5241,10 +5242,11 @@ jobs:
     # 包文件还在 Release 里但数据库不认，pacman 就看不见。
     #
     # group 里刻意不含 github.workflow：两条流水线必须落进同一个组，GitHub 才
-    # 会让它们排队而不是并行。cancel-in-progress 关掉，等前一个写完再写。
+    # 同一時間只允許一個寫入者，並保留已在等待的發布工作。
     concurrency:
       group: deploy-repo-database
       cancel-in-progress: false
+      queue: max
     container:
       image: archlinux:base-devel
 
