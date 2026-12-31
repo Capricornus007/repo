@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [arcs-after-freeres]
+        profile: [baseline, arcs-after-freeres]
     container:
       image: archlinux:base-devel
       options: --privileged
@@ -166,8 +166,17 @@ jobs:
           done
           wait "$check_pid" || status=$?
           tail -n 16 "$check_log"
-          if (( status != 0 )); then
-            if [[ -f tests.sum ]]; then awk '/^FAIL: / && ++count <= 30' tests.sum; fi
+          if (( status != 0 )) && [[ -f tests.sum ]]; then
+            while IFS= read -r failure; do
+              test_name=${failure#FAIL: }
+              printf '\n%s\n' "$failure"
+              if [[ -f "$test_name.test-result" ]]; then
+                tail -n 3 "$test_name.test-result"
+              fi
+              if [[ -s "$test_name.out" ]]; then
+                head -n 12 "$test_name.out"
+              fi
+            done < <(grep '^FAIL: ' tests.sum)
           fi
           collisions=$(awk '/overwriting an existing profile data/ {++count} END {print count+0}' "$check_log")
           printf 'GCC profile checksum collisions: %s\n' "$collisions"
@@ -176,7 +185,9 @@ jobs:
           fi
           samples=$(find "$srcdir/../profiles" -name '*.gcda' -size +0c | wc -l)
           printf 'Generated %s nonempty GCC profiles\n' "$samples"
-          test "$samples" -gt 0
+          if [[ $PROBE_PROFILE != baseline ]]; then
+            test "$samples" -gt 0
+          fi
           test "$collisions" = 0
           exit "$status"
           BASH
