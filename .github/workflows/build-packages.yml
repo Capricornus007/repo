@@ -273,12 +273,10 @@ jobs:
           fi
 
 
-          if [ "${{ matrix.kind }}" = 'multilib' ] || [ "${{ matrix.repo_name }}" = 'gstreamer-git' ]; then
-            # 容器沒有 machine-id：CI run #396 實測 glib 的 gdbus 測試报
-            # 「GDBus.Error:org.freedesktop.DBus.Error.Failed: Unable to load
-            #  /var/lib/dbus/machine-id or /etc/machine-id: ... No such file or directory」
-            # → codegen-peer-to-peer FAIL。Arch 的 builder 是 systemd-nspawn，天生帶
-            # machine-id，所以他們碰不到。這是我們容器缺環境，補環境，不跳測試。
+          if [ "${{ matrix.kind }}" = 'multilib' ] ||
+             [ "${{ matrix.repo_name }}" = 'gstreamer-git' ] ||
+             [ "${{ matrix.repo_name }}" = 'glib2-git' ]; then
+            # GLib 的 gdbus-peer 和 x11-autolaunch 都會先讀取容器的 machine-id。
             if [ ! -s /etc/machine-id ]; then
               head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n' > /etc/machine-id
               echo >> /etc/machine-id

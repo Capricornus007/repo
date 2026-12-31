@@ -4,7 +4,7 @@
 #  2. CMake: -DFEATURE_journald=OFF -DFEATURE_libproxy=OFF
 pkgname=qt6-base-git
 pkgver=6.12.0.dev
-pkgrel=1
+pkgrel=2
 pkgdesc='A cross-platform application and UI framework (Qt6 base, dev branch)'
 arch=(x86_64)
 url='https://www.qt.io'
