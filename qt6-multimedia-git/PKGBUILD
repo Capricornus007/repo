@@ -13,6 +13,7 @@ depends=(gcc-libs
          gstreamer
          gst-plugins-base-libs
          libpulse
+         libxrandr
          qt6-base-git
          qt6-declarative-git)
 makedepends=(git
@@ -45,8 +46,12 @@ build() {
     -DINSTALL_LIBEXECDIR=lib/qt6 \
     -DINSTALL_PLUGINSDIR=lib/qt6/plugins \
     -DINSTALL_QMLDIR=lib/qt6/qml \
-    -DQT_BUILD_TESTS=OFF
+    -DQT_BUILD_TESTS=ON
   cmake --build build
+}
+
+check() {
+  QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure --no-tests=error
 }
 
 package() {
