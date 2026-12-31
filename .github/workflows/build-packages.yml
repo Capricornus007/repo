@@ -4571,9 +4571,12 @@ jobs:
           flags="-s --noconfirm -f"
           # 這些套件的測試不依賴 GPU，排程與單包驗證都必須執行。
           case "${{ matrix.repo_name }}" in
-            android-apktool-bin|gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|libfakekey|libmtp-git|libvorbis-git|luajit-git|modemmanager-qt-git|openal-git|qt6-multimedia-git|wget-git) require_checks=true ;;
+            android-apktool-bin|gawk-git|autofdo-git|unbound-git|glibc-git|glib2-git|libfakekey|libmtp-git|libvorbis-git|luajit-git|modemmanager-qt-git|openal-git|openrc-git|qt6-multimedia-git|wget-git) require_checks=true ;;
             *) require_checks=false ;;
           esac
+          if [ "${{ matrix.repo_name }}" = openrc-git ]; then
+            printf '\nLTOFLAGS="-flto -flto-partition=none"\n' >> /etc/makepkg.conf
+          fi
           if [ "${{ matrix.repo_name }}" = "linux-cachyos-cjktty" ]; then
             # CachyOS 的 config / 补丁是 CI 现抓的，校验和对不上，跳过完整性检查
             flags="$flags --skipinteg"

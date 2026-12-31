@@ -11,7 +11,7 @@ pkgdesc='OpenRC dependency based init system (git master)'
 arch=('x86_64')
 url='https://github.com/OpenRC/openrc'
 license=('BSD-2-Clause')
-depends=('glibc')
+depends=('glibc' 'libcap')
 makedepends=('git' 'meson' 'ninja' 'pkgconf')
 provides=("openrc=$pkgver")
 conflicts=('openrc')
@@ -33,12 +33,12 @@ build() {
   cd "$srcdir/$_pkgname"
   rm -rf build
   meson setup build --prefix=/usr --buildtype=release \
-    -D uucp_group=root -D pam=false
+    -D uucp_group=root -D pam=false -D selinux=disabled
   ninja -C build
 }
 
 check() {
-  cd "$srcdir/$_pkgname" && ninja -C build test || true
+  meson test -C "$srcdir/$_pkgname/build" --print-errorlogs
 }
 
 package() {
