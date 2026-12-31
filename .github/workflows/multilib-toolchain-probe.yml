@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/multilib-toolchain-probe.yml
       - ci/probe-multilib-apk.sh
+      - ci/probe-zlib-apk.sh
       - ci/probe-wyrm-i686.patch
 permissions:
   contents: read
@@ -16,7 +17,7 @@ jobs:
       - name: Install toolchains with 32-bit glibc
         run: |
           sed -i '/^#\[multilib\]/{s/^#//;n;s/^#//;}' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed clang lld llvm mold lib32-glibc lib32-gcc-libs git meson ninja zlib zstd openssl lua
+          pacman -Syu --noconfirm --needed clang compiler-rt lld llvm mold lib32-glibc lib32-gcc-libs git meson ninja zlib zstd openssl lua
       - name: Verify native GCC and Clang packages can be built and run
         shell: bash
         run: |
@@ -94,6 +95,20 @@ jobs:
         with:
           name: multilib-apk
           path: apk-artifacts/
+          if-no-files-found: error
+
+      - name: Build, profile and install the zlib development package for both ABIs
+        env:
+          PROBE_REV: ${{ github.sha }}
+          PROBE_REPOSITORY: ${{ github.repository }}
+        run: |
+          curl -fSsL --retry 3 "https://raw.githubusercontent.com/$PROBE_REPOSITORY/$PROBE_REV/ci/probe-zlib-apk.sh" -o probe-zlib-apk.sh
+          bash probe-zlib-apk.sh "$PWD/apk-build/src/apk" "$PWD/zlib-artifacts"
+      - name: Preserve the signed zlib package and index
+        uses: actions/upload-artifact@v7
+        with:
+          name: zlib-multilib-apk
+          path: zlib-artifacts/
           if-no-files-found: error
 
   wyrm:
