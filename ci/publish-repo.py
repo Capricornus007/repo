@@ -157,6 +157,13 @@ class Release:
         item = self.assets.get(name, {})
         return item.get("size") == size and item.get("digest") == sha and item.get("state") == "uploaded"
 
+    def download(self, name, dest):
+        def fetch():
+            subprocess.run(["gh", "release", "download", self.tag, "--repo", self.repo,
+                            "--pattern", name, "--dir", str(dest), "--clobber"],
+                           check=True, timeout=600, stdout=subprocess.DEVNULL)
+        retry(fetch)
+
     def remove(self, name):
         # A verified replacement must already be available, or the upload was empty.
         aid = self.assets[name]["id"]
@@ -259,15 +266,51 @@ def publish(release, final, previous):
     if entries(final / (FILES + ".tar.gz")) != new:
         raise ValueError("repo-add produced different db and files metadata")
     # Validate the complete candidate set before making ANY remote change.
-    for package, (filename, size, sha, _) in new.items():
+    # 2027-01-01：recovery 進來的包若 digest 對不上，改為「隔離」而不是中止整輪部署。
+    # 一顆舊包卡死全部部署（run 53100093689/53074851097 的 calibre-git），令後續分片
+    # 的 pass1 依賴 404 全波潮。政策：
+    #   * 本輪剛構建的包（repo-add 剛算的 sha）不可能失敗；失敗照樣中止。
+    #   * 線上已有同包且健康 → repo-remove 本輪條目、從 release 拉回線上檔案 repo-add
+    #     補回（保留線上版本，丟棄本輪不可驗證的拷貝）。
+    #   * 線上沒有（純 recovery 加項）→ db/files 整條移除、檔案刪除。
+    #   * 線上版本也對不上 → 照舊中止（線上資產疑似被換包，需人工處理）。
+    # repo-add/repo-remove 動 .db 時會同步維護同目錄的 .files（與 workflow 手法一致）。
+    quarantined = []
+    for package, (filename, size, sha, _) in list(new.items()):
         if release.matches(filename, size, sha):
             continue
         prior = old.get(package)
         if prior is not None and prior[0] == filename and release.matches(*prior[:3]):
             raise ValueError(f"A different archive is already published as {filename}. Increase pkgrel.")
         source = final / filename
-        if not source.is_file() or source.stat().st_size != size or digest(source) != sha:
+        if source.is_file() and source.stat().st_size == size and digest(source) == sha:
+            continue
+        if prior is not None and release.matches(*prior[:3]):
+            if source.is_file():
+                source.unlink()
+            release.download(prior[0], final)
+            if not (final / prior[0]).is_file():
+                raise ValueError(f"Quarantine fallback download failed: {prior[0]}")
+            for dbfile in (final / (DB + ".tar.gz"), final / (FILES + ".tar.gz")):
+                subprocess.run(["repo-remove", str(dbfile), package],
+                               check=True, capture_output=True)
+            subprocess.run(["repo-add", str(final / (DB + ".tar.gz")), str(final / prior[0])],
+                           check=True, capture_output=True)
+            quarantined.append(f"{package} ({filename}): 本輪拷貝不可驗證，回補線上健康版本 {prior[0]}")
+            continue
+        if prior is not None:
             raise ValueError(f"No verified package for {filename}. Recover the original build first.")
+        new.pop(package, None)
+        if source.is_file():
+            source.unlink()
+        for dbfile in (final / (DB + ".tar.gz"), final / (FILES + ".tar.gz")):
+            subprocess.run(["repo-remove", str(dbfile), package],
+                           check=True, capture_output=True)
+        quarantined.append(f"{package} ({filename}): 線上不存在，整條隔離移除")
+    if quarantined:
+        new = entries(final / (DB + ".tar.gz"))
+        for line in quarantined:
+            print(f"::warning::quarantined unverifiable package: {line}", flush=True)
     # 清掉 Release 上已不在最終 DB 的孤兒 .pkg.tar.zst（退役包／早期遺留）。
     # 退役包已從 previous 與 final 兩份 DB 同時消失，下面按 old 比對的 remove
     # 永遠摸不到它們，實體資產會永久佔住 GitHub Release 的 1000 硬上限
