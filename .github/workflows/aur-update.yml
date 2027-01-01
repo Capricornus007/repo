@@ -14,17 +14,7 @@ name: AUR Update
 # permissions 只給 contents: read —— 這條不需要寫本倉，被攻破也改不了倉庫。
 
 on:
-  schedule:
-    # 每天一次。-git 包上游 HEAD 動得頻，但 AUR 沒必要跟着每次 HEAD 更新，
-    # 一天一次剛好；實測本機那輪 5/8 有更新、3 顆主動跳過，開銷在分鐘級。
-    - cron: '20 6 * * *'
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: '只看結果、不推 AUR（預設會推）'
-        type: boolean
-        default: false
-
 permissions:
   contents: read
 

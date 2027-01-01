@@ -5,11 +5,6 @@ name: Build Restored Packages
 # 出包後主矩陣的 plan 會看到資產已存在而自動跳過，不會重複構建。
 on:
   workflow_dispatch:
-  push:
-    branches: ['**']
-    paths:
-      - 'matrix/packages-restored.json'
-      - '.github/workflows/build-restored.yml'
 concurrency:
   group: build-restored-${{ github.ref }}
   cancel-in-progress: true

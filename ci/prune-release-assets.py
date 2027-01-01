@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Prune superseded current-repo release assets before upload.
+"""Prune superseded current-musl-repo release assets before upload.
 
 GitHub caps a release at 1000 assets. The DB names exactly one file per package;
 every other file with the same pkgbase prefix is a superseded version left behind
 by an earlier upload and can be deleted without changing what pacman can install.
 
 Usage (deploy-repo, after repo-add, before the softprops upload):
-  GH_TOKEN=... GH_REPO=Capricornus007/repo REPO_RELEASE_TAG=current-repo \
-    python3 ci/prune-release-assets.py deploy/junlin03-aur.db.tar.gz deploy
+  GH_TOKEN=... GH_REPO=Capricornus007/repo REPO_RELEASE_TAG=current-musl-repo \
+    python3 ci/prune-release-assets.py deploy/junlin03-musl.db.tar.gz deploy
 """
 from __future__ import annotations
 
@@ -61,13 +61,13 @@ def main() -> None:
     repo = os.environ["GH_REPO"]
     tag = os.environ["REPO_RELEASE_TAG"]
     keep = db_filenames(db_path) | {
-        "junlin03-aur.db", "junlin03-aur.db.tar.gz",
-        "junlin03-aur.files", "junlin03-aur.files.tar.gz",
+        "junlin03-musl.db", "junlin03-musl.db.tar.gz",
+        "junlin03-musl.files", "junlin03-musl.files.tar.gz",
     }
     # Files the upcoming upload step will add must survive the prune.
     keep |= {
         f for f in os.listdir(deploy_dir)
-        if f.endswith(".pkg.tar.zst") or f.startswith("junlin03-aur.")
+        if f.endswith(".pkg.tar.zst") or f.startswith("junlin03-musl.")
     }
     keep_bases = {pkgbase(f) for f in keep if f.endswith(".pkg.tar.zst")}
 

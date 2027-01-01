@@ -10,8 +10,8 @@ import tarfile
 import tempfile
 import time
 
-DB = "junlin03-aur.db"
-FILES = "junlin03-aur.files"
+DB = "junlin03-musl.db"
+FILES = "junlin03-musl.files"
 INDEXES = (FILES + ".tar.gz", FILES, DB + ".tar.gz", DB)
 LIMIT = 1000
 

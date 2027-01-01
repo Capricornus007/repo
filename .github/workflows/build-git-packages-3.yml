@@ -1,14 +1,7 @@
-name: Build Git Packages (shard 3)
+name: Build Musl Git Packages (shard 3)
 # 矩陣分片 3/4：GitHub Actions 單矩陣硬上限 256 job，故把大矩陣拆多個 workflow，
 # 各自讀自己的 matrix/packages-3.json（≤250）、獨立 run／concurrency／deploy。
 on:
-  push:
-    branches: ['**']
-    paths:
-      - 'matrix/packages-3.json'
-      - '.github/workflows/build-git-packages-3.yml'
-  schedule:
-    - cron: '0 */3 * * *'
   workflow_dispatch:
 concurrency:
   group: build-git-packages-3-${{ github.ref }}

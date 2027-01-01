@@ -2,14 +2,6 @@ name: Build native MLFS zlib APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [apk]
-    paths:
-      - .github/workflows/build-native-zlib-apk.yml
-      - ci/build-native-apk-tools.sh
-      - ci/build-zlib-apk.sh
-      - zlib-git/APKBUILD
-
 permissions:
   contents: read
 

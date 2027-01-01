@@ -27,7 +27,7 @@ on:
         default: 360
 
 env:
-  REPO_RELEASE_TAG: current-repo
+  REPO_RELEASE_TAG: current-musl-repo
   # 全域 GH_REPO：以下多個 step 的 run 塊都用 ${GH_REPO} 抓本倉 raw 檔／API，
   # 之前只在部分 step 的 env 宣告，導致「改寫 PKGBUILD」等 step 觸發
   # unbound variable（cjktty-pick.sh/librewolf-version.py/deb-version.sh 全中）。
@@ -147,9 +147,9 @@ jobs:
             # `pacman -Si` 查 feed；不掛源就恆查無 → 恆跳過 → ffmpeg-full-git
             # 永遠不重編（run 40676135750／40678866674 兩輪實測都卡在
             # 「mpeghdec-git 尚未發佈」——它明明 2026-09-23 就在 feed 裡）。
-            # 把自有 junlin03-aur 掛成匿名 pacman 源。矩陣 job 並行，靠它看見
+            # 把自有 junlin03-musl 掛成匿名 pacman 源。矩陣 job 並行，靠它看見
             # 兄弟 job 已發布的 KDE 依賴產物（release 資產公開可取，實測
-            # …/current-repo/junlin03-aur.db 與包檔均 HTTP 200）。冷啟動時
+            # …/current-musl-repo/junlin03-musl.db 與包檔均 HTTP 200）。冷啟動時
             # 依賴尚未發布 → plan 步跳過，靠每小時排程按依賴 DAG 逐層收斂。
             #
             # nashira-git 原本也點名掛源（2026-10-07，因為 makedepends 要吃本倉的
@@ -173,21 +173,21 @@ jobs:
             #   · spirv-headers-git：它也要吃自家兄弟（本倉建、本倉發）。
             {
               echo ''
-              echo '[junlin03-aur]'
+              echo '[junlin03-musl]'
               echo 'SigLevel = Never'
-              echo "Server = https://github.com/${{ github.repository }}/releases/download/current-repo"
+              echo "Server = https://github.com/${{ github.repository }}/releases/download/current-musl-repo"
             } >> /etc/pacman.conf
             # 27 個 kde job 同時抓同一個 release 資產端點，GitHub 偶發 500
             # （2026-09-15 冷啟動 kcompletion-git 實測）。重試幾次；仍失敗就
-            # 放過——junlin03-aur 沒同步到，plan 步的依賴門檻會把「查無依賴」
+            # 放過——junlin03-musl 沒同步到，plan 步的依賴門檻會把「查無依賴」
             # 判成未就緒而跳過，正好是安全的冷啟動行為，不該讓整個 job 紅。
             for _try in 1 2 3 4 5; do
               # 只同步資料庫：`pacman -Sy <target>` 會把 target 當「要安裝的包名」，
-              # 寫 repo 名會恆報 `target not found: junlin03-aur`（2026-09-16 CI 實測
+              # 寫 repo 名會恆報 `target not found: junlin03-musl`（2026-09-16 CI 實測
               # 5 次全紅、白燒 74 秒/job，27 個 kde job 並行合計浪費大量 runner）。
               # 這裡要的只是同步 DB，沒有任何要安裝的包，所以不帶目標。
               pacman -Sy --noconfirm && break
-              echo "同步 junlin03-aur 失敗（第 ${_try}/5 次），退避重試"
+              echo "同步 junlin03-musl 失敗（第 ${_try}/5 次），退避重試"
               sleep $(( _try * 5 + RANDOM % 10 ))
             done
             true
@@ -542,7 +542,7 @@ jobs:
             # libevent 全鏈與宿主同用 Artix，重寫設定後仍須保留自有依賴來源。
             case '${{ matrix.repo_name }}' in
               libevent-git|links-git|unbound-git|fstrm-git|libverto-git)
-                printf '\n[junlin03-aur]\nSigLevel = Never\nServer = https://github.com/${{ github.repository }}/releases/download/current-repo\n' >> /etc/pacman.conf
+                printf '\n[junlin03-musl]\nSigLevel = Never\nServer = https://github.com/${{ github.repository }}/releases/download/current-musl-repo\n' >> /etc/pacman.conf
                 ;;
             esac
             grep -q '^\[world-gremlins\]' /etc/pacman.conf || { echo "::error::Artix 倉順序重寫失敗"; exit 1; }
@@ -1931,13 +1931,13 @@ jobs:
           set -euo pipefail
           # GitHub Release CDN 對同名 asset 在不同 edge 可能給出舊快取（zstd 完整但
           # sha256 不符 DB → pacman 判 corrupt，run #341/#342 連兩輪 gstreamer-git 卡死）。
-          # 先從 current-repo 的 DB 取最新 FILENAME/SHA256SUM，用 cache-busting query
+          # 先從 current-musl-repo 的 DB 取最新 FILENAME/SHA256SUM，用 cache-busting query
           # 預抓進 pacman cache 並校驗；pacman 之後直接用已驗證的快取，不再重下。
-          # 直接用容器已同步的 /var/lib/pacman/sync/junlin03-aur.db（pacman 校驗所依據的那份）
-          _db=/var/lib/pacman/sync/junlin03-aur.db
+          # 直接用容器已同步的 /var/lib/pacman/sync/junlin03-musl.db（pacman 校驗所依據的那份）
+          _db=/var/lib/pacman/sync/junlin03-musl.db
           if [ ! -s "$_db" ]; then
             _db=$(mktemp)
-            curl -fsSL -o "$_db" "https://github.com/${{ github.repository }}/releases/download/current-repo/junlin03-aur.db"
+            curl -fsSL -o "$_db" "https://github.com/${{ github.repository }}/releases/download/current-musl-repo/junlin03-musl.db"
           fi
           echo "gstreamer-git: DB 來源 $_db"
           _desc=$(tar -xzOf "$_db" "$(tar -tzf "$_db" | grep '^mpeghdec-git-.*/desc$' | head -1)")
@@ -1945,9 +1945,9 @@ jobs:
           _sha=$(printf '%s\n' "$_desc" | awk '/^%SHA256SUM%$/{getline;print;exit}')
           [ -n "$_fname" ] && [ -n "$_sha" ] || { echo "::error::DB 查不到 mpeghdec-git"; exit 1; }
           _dst="/var/cache/pacman/pkg/$_fname"
-          _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)"
+          _url="https://github.com/${{ github.repository }}/releases/download/current-musl-repo/$_fname?cb=$(date +%s)"
           for i in 1 2 3 4 5 6; do
-            curl -fsSL --connect-timeout 30 --max-time 300 -o "$_dst" "$_url" || { rm -f "$_dst"; _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)$i"; continue; }
+            curl -fsSL --connect-timeout 30 --max-time 300 -o "$_dst" "$_url" || { rm -f "$_dst"; _url="https://github.com/${{ github.repository }}/releases/download/current-musl-repo/$_fname?cb=$(date +%s)$i"; continue; }
             if [ "$(sha256sum "$_dst" | awk '{print $1}')" = "$_sha" ]; then
               echo "gstreamer-git: 預抓 $_fname 校驗通過（DB sha=$_sha）"
               echo "gstreamer-git: DB desc:"; printf '%s\n' "$_desc"
@@ -1958,7 +1958,7 @@ jobs:
               exit 0
             fi
             rm -f "$_dst"
-            _url="https://github.com/${{ github.repository }}/releases/download/current-repo/$_fname?cb=$(date +%s)$i"
+            _url="https://github.com/${{ github.repository }}/releases/download/current-musl-repo/$_fname?cb=$(date +%s)$i"
           done
           echo "::error::mpeghdec-git 預抓六次都與 DB sha256 不符"; exit 1
       - name: fwupd-git package() 清 systemd 死檔與 rmdir 容錯（獨立 step）
@@ -2122,12 +2122,12 @@ jobs:
           # `The following package cannot be upgraded due to unresolvable dependencies`
           # （2026-10-19 本機實測：`pacman -T` 掃 ffmpeg-full-git 的 132 條依賴，
           #  只有 svt-jpeg-xs-git 任何倉都查無；mpeghdec-git／quirc-git／astc-encoder-git
-          #  都已在 current-repo 資產裡）。容器綠＋裝不上，比直接紅更壞。
+          #  都已在 current-musl-repo 資產裡）。容器綠＋裝不上，比直接紅更壞。
           # ⚠️ 這裡比的是**feed 名稱**，與 AUR 倉名不完全同：AUR 那幾顆叫
           #  mpeghdec／quirc／astc-encoder，我們發佈出去是 -git 版號那套名字。
           for _sib in mpeghdec-git quirc-git svt-jpeg-xs-git astc-encoder-git; do
             pacman -Si -- "$_sib" >/dev/null 2>&1 && continue
-            echo ">> $_sib 尚未發佈到 junlin03-aur，本輪跳過 ffmpeg-full-git（等它進 feed 的下一輪）"
+            echo ">> $_sib 尚未發佈到 junlin03-musl，本輪跳過 ffmpeg-full-git（等它進 feed 的下一輪）"
             echo "build=false" >> "$GITHUB_OUTPUT"
             exit 0
           done
@@ -2163,11 +2163,11 @@ jobs:
           #  ② 把同步庫 libplacebo 拔掉（-Rdd 跳過依賴檢查）；
           #  ③ 裝本倉 libplacebo-git；
           #  ④ 產物端自證：.so.387 在、deptest 不認缺。
-          grep -q '^\[junlin03-aur\]' /etc/pacman.conf \
-            || { echo "::error::junlin03-aur 沒掛上（初始化步的點名清單被改壞了？）"; exit 1; }
+          grep -q '^\[junlin03-musl\]' /etc/pacman.conf \
+            || { echo "::error::junlin03-musl 沒掛上（初始化步的點名清單被改壞了？）"; exit 1; }
           for _t in 1 2 3 4 5; do
             pacman -Sy >/dev/null 2>&1 && break
-            echo "::warning::同步 junlin03-aur 失敗（第 ${_t}/5 次），退避重試"
+            echo "::warning::同步 junlin03-musl 失敗（第 ${_t}/5 次），退避重試"
             sleep $((_t * 5))
           done
           # ① 同步庫 ffmpeg（連同它依賴的同步庫 libplacebo）落地
@@ -2453,7 +2453,7 @@ jobs:
               fi
               # DKMS／32 位元使用者空間需要先發布同版的 64 位元工具。
               if [ "$PKG" != nvidia-utils-beta ]; then
-                _utils_version=$(LC_ALL=C pacman -Si junlin03-aur/nvidia-utils-beta 2>/dev/null \
+                _utils_version=$(LC_ALL=C pacman -Si junlin03-musl/nvidia-utils-beta 2>/dev/null \
                   | awk '$1 == "Version" && $2 == ":" {print $3; exit}')
                 case "$_utils_version" in
                   "$TARGET_PKGVER"-*) ;;
@@ -2567,7 +2567,7 @@ jobs:
               # 通用分支（2026-10-15 病灶二同一形）。
               if [ "$PKG" = "mpv-git" ]; then
                 pacman -Si -- libplacebo-git >/dev/null 2>&1 \
-                  || skip "本倉 libplacebo-git 尚未發布到 junlin03-aur（裸名會被同步庫同名實包搶走），本輪跳過等下輪"
+                  || skip "本倉 libplacebo-git 尚未發布到 junlin03-musl（裸名會被同步庫同名實包搶走），本輪跳過等下輪"
               fi
               ;;
 
@@ -3064,7 +3064,7 @@ jobs:
               case "$TARGET_PKGVER" in
                 *[!0-9A-Za-z._+-]*|"") skip "拿不到 $PKG 上游版本（=$TARGET_PKGVER）" ;;
               esac
-              # 依賴就緒門檻：家族 -git 依賴必須全部已發布到 junlin03-aur（init env
+              # 依賴就緒門檻：家族 -git 依賴必須全部已發布到 junlin03-musl（init env
               # 已把它掛成 pacman 源），否則跳過讓 job 綠。矩陣並行 + 每小時排程
               # → 按依賴 DAG 逐層收斂（本家族最深 6 層，冷啟動約 7 輪填滿）。缺依賴
               # 直接 makepkg -s 會紅，这里提前跳過。
@@ -3073,7 +3073,7 @@ jobs:
                           | sed -E "s/[<>=].*//" | sort -u | grep -- "-git$" || true)
               for d in $fam_deps; do
                 pacman -Si -- "$d" >/dev/null 2>&1 \
-                  || skip "KDE 依賴 $d 尚未發布到 junlin03-aur，本轮跳过等下轮"
+                  || skip "KDE 依賴 $d 尚未發布到 junlin03-musl，本轮跳过等下轮"
               done
               else
               # 通用分支，兩種形態都要支援：
@@ -3103,7 +3103,7 @@ jobs:
                 unbound-git)               _extra_gate_deps="libevent-git fstrm-git protobuf-c-git" ;;
                 # syslog-ng-openrc 是 in-tree 純腳本包，depends 的 syslog-ng-git 本倉自建、
                 # openrc 已補進矩陣（AUR 0.64.1，産品無任何 systemd 檔案）。兩顆沒進
-                # junlin03-aur 之前 makepkg -s 會直接 `target not found` 判紅，
+                # junlin03-musl 之前 makepkg -s 會直接 `target not found` 判紅，
                 # 照本倉既有 DAG 收斂設計本輪跳過等下一輪。
                 syslog-ng-openrc)          _extra_gate_deps="syslog-ng-git openrc" ;;
                 # shiboken6-git 的 makedepends 寫裸名 clang／llvm（同 translator 的手法：
@@ -3122,7 +3122,7 @@ jobs:
               esac
               for _d in $_extra_gate_deps; do
                 pacman -Si -- "$_d" >/dev/null 2>&1 \
-                  || skip "依賴 $_d 尚未發布到 junlin03-aur（本倉兄弟包，裸名會被官方同名包搶走），本輪跳過等下輪"
+                  || skip "依賴 $_d 尚未發布到 junlin03-musl（本倉兄弟包，裸名會被官方同名包搶走），本輪跳過等下輪"
               done
               rm -rf /tmp/generic-ver; mkdir -p /tmp/generic-ver; cp PKGBUILD /tmp/generic-ver/
               has_pkgver=$(bash -c '
@@ -3192,8 +3192,8 @@ jobs:
               esac
               # 家族依賴門檻（wayland/aur 家族用）：sway-git depends wlroots-git、
               # fcitx5-git depends xcb-imdkit-git，這些 -git 依賴必須已發布到
-              # junlin03-aur，否則 makepkg -s 直接紅（2026-09-17 實測
-              # 「error: target not found: wlroots-git」）。掛了 junlin03-aur 源的
+              # junlin03-musl，否則 makepkg -s 直接紅（2026-09-17 實測
+              # 「error: target not found: wlroots-git」）。掛了 junlin03-musl 源的
               # job 才能查到；沒掛的 kind 查不到會被誤跳，所以只在掛源的 kind 生效。
               if [ "${KIND:-}" = wayland ] || [ "${KIND:-}" = aur ]; then
                 fam_deps=$(bash -c 'source ./PKGBUILD >/dev/null 2>&1;
@@ -3201,7 +3201,7 @@ jobs:
                             | sed -E "s/[<>=].*//" | sort -u | grep -- "-git$" || true)
                 for d in $fam_deps; do
                   pacman -Si -- "$d" >/dev/null 2>&1 \
-                    || skip "Wayland 依賴 $d 尚未發布到 junlin03-aur，本轮跳过等下轮"
+                    || skip "Wayland 依賴 $d 尚未發布到 junlin03-musl，本轮跳过等下轮"
                 done
               fi
               fi ;;
@@ -3246,7 +3246,7 @@ jobs:
           # 通用判據是「產物檔名已在 release 裡 ⇒ 跳過」，而 mesa 的 pkgver 只跟著 mesa
           # 上游動：LLVM 換大版（24.0git→25.0git）時 mesa 一個字都不變 → 永不重建
           # → 那顆鎖著 `llvm-libs-abi=<舊 soname>` 的 mesa 會**永久**卡死整臺機的升级。
-          # 問法用 alpm 自己的資料庫（本倉 junlin03-aur 源已在初始化步掛上並 -Sy），
+          # 問法用 alpm 自己的資料庫（本倉 junlin03-musl 源已在初始化步掛上並 -Sy），
           # 不去抓包檔：實測想用 `curl -r 0-64K` 只讀包首的 .PKGINFO 是行不通的——
           # pacman 包是 zip、**中央目錄在檔尾**，截斷的 zip bsdtar 根本解不開。
           if [ "$PKGBASE" = "mesa-tkg-git" ]; then
@@ -3340,7 +3340,7 @@ jobs:
                         | sed -n 's/.*llvm-libs-abi=\([0-9A-Za-z._-]\{1,\}\).*/\1/p' | tail -n 1)
             echo "libclang ABI 對照：llvm-libs-git 發的=[$want_abi] ／ 已發布的 shiboken6-generator-git 吃的=[$have_abi]（空＝尚未發布，首發要建）"
             if [ -z "$want_abi" ]; then
-              # 查不到源裡那顆的 abi＝junlin03-aur 沒同步到或 llvm-*-git 還沒進 feed。
+              # 查不到源裡那顆的 abi＝junlin03-musl 沒同步到或 llvm-*-git 還沒進 feed。
               # 這裡**不**放行：放行只會讓後面 `_extra_gate_deps` 那道閘白設——
               # 容器沒有自有 clang 時做出來的就是一顆鏈 23.1 的死包（正是要治的病）。
               # 也**不**紅：排程每 3 小時一輪，等 llvm 那批發上去自然收斂（本倉既有設計）。
@@ -3402,7 +3402,7 @@ jobs:
           # 「已在 release 裡」恆命中 ⇒ 永遠不重編，DB 裡的舊 depends 永遠醜在
           # 那邊，使用者 `-Syu` 就一直被 tinysparql 這顆不在 feed 的包卡住。
           # 這裡比「PKGBUILD 的 depends 集合」與「DB 裡的 DEPENDS 集合」：
-          # 單邊有對方沒有的名字就強制重建。資料來源是 feed DB（junlin03-aur 已掛成
+          # 單邊有對方沒有的名字就強制重建。資料來源是 feed DB（junlin03-musl 已掛成
           # pacman 源，init env 那步 -Sy 過），不另抓 DB 檔。
           if [ "$PKGBASE" = "gtk3-git" ]; then
             # ⚠️ 必須濾掉 `lib*.so=x-64` 這種 soname 形式的依賴：它們是 makepkg 的
@@ -3436,10 +3436,10 @@ jobs:
               # 的 snd-pcsp-dkms 與 nvidia-utils-openrc 在「目标版本」後 0.7 秒 exit 2），
               # 在 set -uo pipefail + sh -e 下會直接殺掉 plan 步。首發查不到是常態，
               # 不能當構建失敗；放過後由下面的 release 資產判重兜住。
-              _published=$( { LC_ALL=C pacman -Si "junlin03-aur/$PKG" 2>/dev/null || true; } \
+              _published=$( { LC_ALL=C pacman -Si "junlin03-musl/$PKG" 2>/dev/null || true; } \
                 | awk '$1 == "Version" && $2 == ":" {print $3; exit}')
               if [ "$REBUILD" != true ] && [ "$_published" = "$TARGET_PKGVER-$TARGET_PKGREL" ]; then
-                skip "$PKG $_published 已在 junlin03-aur"
+                skip "$PKG $_published 已在 junlin03-musl"
               fi
               ;;
           esac
@@ -4164,17 +4164,17 @@ jobs:
             echo "本包不吃 go，跳過工具鏈替換"
             exit 0
           fi
-          if ! grep -q "^\[junlin03-aur\]" /etc/pacman.conf; then
+          if ! grep -q "^\[junlin03-musl\]" /etc/pacman.conf; then
             {
               echo ''
-              echo '[junlin03-aur]'
+              echo '[junlin03-musl]'
               echo 'SigLevel = Never'
-              echo "Server = https://github.com/${{ github.repository }}/releases/download/current-repo"
+              echo "Server = https://github.com/${{ github.repository }}/releases/download/current-musl-repo"
             } >> /etc/pacman.conf
           fi
           for _try in 1 2 3 4 5; do
             if pacman -Sy --noconfirm; then break; fi
-            echo "::warning::同步 junlin03-aur 失敗（第 ${_try} 次），重試"
+            echo "::warning::同步 junlin03-musl 失敗（第 ${_try} 次），重試"
             sleep $(( _try * 5 + RANDOM % 10 ))
           done
           # 先拔穩定版 go（--nodeps 避免連帶拔掉容器裡其他吃 go 的建置工具），
@@ -4230,7 +4230,7 @@ jobs:
           #     空白」），而 world.db 全倉 %DEPENDS% 查實沒一筆帶 -64（那形只在
           #     %PROVIDES% 出現）。虛擬名由 llvm-libs-git 的 package_llvm-libs_git() 發。
           # 裝法照上面「把 Go 建置工具鏈換成自有 go-git」那條的既有做法：本倉的包
-          # 走 junlin03-aur 源（這顆 job 已在初始化步掛上），不用自己抓 release 資產。
+          # 走 junlin03-musl 源（這顆 job 已在初始化步掛上），不用自己抓 release 資產。
           # ⚠️ lib32 那半邊**不動**：Artix lib32-llvm-libs 實測 `Provides: None`
           #    （沒有 soname 虛擬名可鎖），32 位元 trunk LLVM 沒人產，所以 lib32-mesa
           #    繼續鏈 lib32-llvm-libs 23.1、依賴維持原樣；各自位元寬度各自對齊。
@@ -4252,7 +4252,7 @@ jobs:
           fi
           if [ "${{ matrix.repo_name }}" = "spirv-llvm-translator-git" ]; then
             # 標頭也走源碼直出（用戶 2026-10-13「那讓這個也走源碼直出不就也行了？」）：
-            # 不從 junlin03-aur 裝我們那顆的話，makepkg -s 會去裝 extra 的 spirv-headers
+            # 不從 junlin03-musl 裝我們那顆的話，makepkg -s 會去裝 extra 的 spirv-headers
             # （釘在 tag 上），下游就又回到「translator 吃 main、標頭吃 tag」的錯位。
             _pkgs="$_pkgs spirv-headers-git spirv-tools-git"
           fi
@@ -4265,7 +4265,7 @@ jobs:
               #   → 整批一顆都裝不上（run #471 實測：「自有 llvm 家族裝上 0 / 12 顆」，
               #   訊息是 `error: unresolvable package conflicts detected`）。
               #   這條是本倉既有教訓（非互動換包只認 --ask=20），我上一筆改成走
-              #   junlin03-aur 源時把它弄丟了，mesa／doxygen／translator 三顆跟著一起紅。
+              #   junlin03-musl 源時把它弄丟了，mesa／doxygen／translator 三顆跟著一起紅。
               if pacman -S --ask=20 --noconfirm --needed "$_p"; then _ok=$((_ok + 1)); break; fi
               echo "::warning::$_p 安裝失敗（第 ${_t} 次），重試"
               sleep $((_t * 8))
@@ -4283,7 +4283,7 @@ jobs:
              && ! pacman -Q spirv-headers-git >/dev/null 2>&1; then
             # 源碼直出的標頭還沒進 feed → 寧可紅一輪，也不退回吃 extra 那顆釘 tag 的
             # spirv-headers（那樣 translator main 與標頭又錯位，而且 badge 全綠）。
-            echo "::error::spirv-headers-git 尚未發佈到 junlin03-aur（等 lib32-llvm-git／spirv-headers-git 那一輪）"
+            echo "::error::spirv-headers-git 尚未發佈到 junlin03-musl（等 lib32-llvm-git／spirv-headers-git 那一輪）"
             exit 1
           fi
           # ── Rust 工具鏈：rustup + nightly（用戶 2026-10-15 兩道裁定：「編譯相關一律
@@ -4372,7 +4372,7 @@ jobs:
               *) echo "::error::容器 /usr/lib/libclang.so 不是 trunk（SONAME=[${_sh_son}]）——clang-git 沒頂替成功，建出來的會又是一顆鏈 23.1 的死包"; exit 1 ;;
             esac
             pacman -Q clang-git llvm-libs-git >/dev/null 2>&1 \
-              || { echo "::error::clang-git／llvm-libs-git 沒裝進容器（junlin03-aur 還沒發佈那一顆？）"; exit 1; }
+              || { echo "::error::clang-git／llvm-libs-git 沒裝進容器（junlin03-musl 還沒發佈那一顆？）"; exit 1; }
           fi
           # ── ② 鎖 ABI：從「這臺容器此刻真正的 soname」反推依賴，不寫死任何版本字串
           _son=$(basename "$(readlink -f /usr/lib/libLLVM.so 2>/dev/null)" 2>/dev/null | sed 's/^libLLVM\.so\.//')
@@ -4517,11 +4517,11 @@ jobs:
           #    （「禁碰別的包」），已列進 docs 與回報的待辦。
           # 源與 -Sy 由「初始化容器環境」那步負責（mpv-git 已點名進掛源名單），
           # 這裡只自證掛上了沒有——沒掛上就是那份清單被改壞了，直接紅不要靜默退回。
-          grep -q '^\[junlin03-aur\]' /etc/pacman.conf \
-            || { echo "::error::junlin03-aur 沒掛上（初始化步的點名清單被改壞了？）"; exit 1; }
+          grep -q '^\[junlin03-musl\]' /etc/pacman.conf \
+            || { echo "::error::junlin03-musl 沒掛上（初始化步的點名清單被改壞了？）"; exit 1; }
           for _t in 1 2 3 4 5; do
             pacman -Sy >/dev/null 2>&1 && break
-            echo "::warning::同步 junlin03-aur 失敗（第 ${_t}/5 次），退避重試"
+            echo "::warning::同步 junlin03-musl 失敗（第 ${_t}/5 次），退避重試"
             sleep $((_t * 5))
           done
 
@@ -4619,7 +4619,7 @@ jobs:
         run: |
           set -eu
           # 容器的 glib2-devel 依賴同版 glib2，兩個分包須在同一交易替換。
-          pacman -S --noconfirm --ask=4 --needed junlin03-aur/glib2-git junlin03-aur/glib2-devel-git
+          pacman -S --noconfirm --ask=4 --needed junlin03-musl/glib2-git junlin03-musl/glib2-devel-git
           pkg-config --print-errors --atleast-version=2.91.0 glib-2.0
           pkg-config --modversion glib-2.0
 
@@ -5360,22 +5360,22 @@ jobs:
           # 產物」的半截庫；上傳後別輪的包全成孤兒，下一輪清理照半截庫把它們連環刪掉
           # （2026-11-02 實測：Xfce 全鏈／gst-*／llvm 反覆從 DB 消失，deploy 卻報 success）。
           # 所以：重試抓舊庫；連續失敗就中止本輪部署——寧可這輪不發佈，也絕不上傳半截庫。
-          # Release 上 actual asset 只有無後綴的 junlin03-aur.db；它的格式就是 gzip
+          # Release 上 actual asset 只有無後綴的 junlin03-musl.db；它的格式就是 gzip
           # tar（與 .db.tar.gz 同一份內容），但下面全流程都吃 .db.tar.gz。舊版死盯
           # .db.tar.gz 判斷 → download 明明成功卻空轉 5 次中止（run 46013879072）。
           # 修法：抓到 .db 就補一份 .db.tar.gz，判斷兩者皆可。
           db_restored=false
           for _try in 1 2 3 4 5; do
             if gh release download "$REPO_RELEASE_TAG" --repo "${{ github.repository }}" \
-                 -p "junlin03-aur.db*" -p "junlin03-aur.files*" --clobber \
-               && { [ -s junlin03-aur.db ] || [ -s junlin03-aur.db.tar.gz ]; }; then
-              if [ -s junlin03-aur.db ]; then
-                cp -f junlin03-aur.db junlin03-aur.db.tar.gz
+                 -p "junlin03-musl.db*" -p "junlin03-musl.files*" --clobber \
+               && { [ -s junlin03-musl.db ] || [ -s junlin03-musl.db.tar.gz ]; }; then
+              if [ -s junlin03-musl.db ]; then
+                cp -f junlin03-musl.db junlin03-musl.db.tar.gz
               fi
-              if [ -s junlin03-aur.files ]; then
-                cp -f junlin03-aur.files junlin03-aur.files.tar.gz
+              if [ -s junlin03-musl.files ]; then
+                cp -f junlin03-musl.files junlin03-musl.files.tar.gz
               fi
-              if [ -s junlin03-aur.files.tar.gz ]; then
+              if [ -s junlin03-musl.files.tar.gz ]; then
                 db_restored=true; break
               fi
             fi
@@ -5387,7 +5387,7 @@ jobs:
             exit 1
           fi
           mkdir -p ../previous
-          cp -L junlin03-aur.db.tar.gz junlin03-aur.files.tar.gz ../previous/
+          cp -L junlin03-musl.db.tar.gz junlin03-musl.files.tar.gz ../previous/
           cd ..
           gh api "repos/$GH_REPO/contents/ci/publish-repo.py?ref=$GITHUB_SHA" --jq .content | base64 -d > /tmp/publish-repo.py
           test -s /tmp/publish-repo.py
@@ -5408,13 +5408,13 @@ jobs:
           # 包文件更新了，数据库条目还停在旧的一次构建，pacman 于是仍想装 jack2，
           # 跟本机的 pipewire-jack 撞成无解冲突。
           # -p/--prevent-downgrade 保留了真正需要的那道保护：版本变低时拒绝写入。
-          repo-add -R -p junlin03-aur.db.tar.gz ./*.pkg.tar.zst
+          repo-add -R -p junlin03-musl.db.tar.gz ./*.pkg.tar.zst
 
           # libevent 曾因 pkgver 多出 release. 前綴被 -p 拒收，job 卻綠、產物隨後被刪。
           # 本輪有出包時必須真正入庫，不能把「已編好」當成「已可安裝」。
           for _event_pkg in ./libevent-git-*.pkg.tar.zst; do
             [ -f "$_event_pkg" ] || continue
-            if ! tar -xzOf junlin03-aur.db.tar.gz --wildcards 'libevent-git-*/desc' \
+            if ! tar -xzOf junlin03-musl.db.tar.gz --wildcards 'libevent-git-*/desc' \
                    | grep -Fxq "${_event_pkg##*/}"; then
               echo "::error::libevent-git 產物被 repo-add 拒收；中止部署，不清理既有庫"
               exit 1
@@ -5424,11 +5424,11 @@ jobs:
           # 历史遗留的 -debug 条目要从库里摘掉，否则 pacman 仍会列出它们，
           # 而对应的包文件马上就要被清理掉，变成「看得见装不上」。
           mapfile -t debug_entries < <(
-            tar -xzOf junlin03-aur.db.tar.gz --wildcards '*/desc' 2>/dev/null \
+            tar -xzOf junlin03-musl.db.tar.gz --wildcards '*/desc' 2>/dev/null \
               | awk '/^%NAME%$/{getline;print}' | grep -- '-debug$' || true)
           if [ "${#debug_entries[@]}" -gt 0 ]; then
             echo "从数据库摘除 debug 条目: ${debug_entries[*]}"
-            repo-remove junlin03-aur.db.tar.gz "${debug_entries[@]}"
+            repo-remove junlin03-musl.db.tar.gz "${debug_entries[@]}"
           fi
 
           # 已退役包清庫（GitHub release 1000 資產硬上限）。這些包都已由 git log
@@ -5450,15 +5450,15 @@ jobs:
           # 是 nvidia-utils-beta 的 split 產物，其 pkgbase 仍在矩陣構建，绝不能砍。
           retired_present=()
           for _rp in "${retired_pkgs[@]}"; do
-            tar -xzOf junlin03-aur.db.tar.gz --wildcards "${_rp}-*/desc" >/dev/null 2>&1 \
+            tar -xzOf junlin03-musl.db.tar.gz --wildcards "${_rp}-*/desc" >/dev/null 2>&1 \
               && retired_present+=("$_rp")
           done
           if [ "${#retired_present[@]}" -gt 0 ]; then
             echo "从数据库摘除已退役包: ${retired_present[*]}"
-            for _rp in "${retired_present[@]}"; do repo-remove junlin03-aur.db.tar.gz "$_rp" >/dev/null 2>&1 || :; done
+            for _rp in "${retired_present[@]}"; do repo-remove junlin03-musl.db.tar.gz "$_rp" >/dev/null 2>&1 || :; done
           fi
 
-          rm -f junlin03-aur.db.tar.gz.old junlin03-aur.files.tar.gz.old
+          rm -f junlin03-musl.db.tar.gz.old junlin03-musl.files.tar.gz.old
 
       - name: 部署至 GitHub Releases
         if: steps.check_artifacts.outputs.has_artifacts == 'true' && steps.build_db.outputs.db_restored == 'true'

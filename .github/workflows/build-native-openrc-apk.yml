@@ -2,14 +2,6 @@ name: Build native MLFS OpenRC APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [apk]
-    paths:
-      - .github/workflows/build-native-openrc-apk.yml
-      - ci/build-native-apk-tools.sh
-      - ci/build-openrc-apk.sh
-      - openrc-git/APKBUILD
-
 permissions:
   contents: read
 

@@ -7,7 +7,7 @@ CI deploy 后闸门：用 GitHub release asset 的真实 digest/size 校正 pacm
 与 release 上实际资产不一致 → 客户端 pacman 报「檔案毀損(資料庫不正確或損毀（檢查碼）)」。
 
 本脚本不下载任何包，只重写 db 内 desc 文本的两个字段，然后通过 API 覆盖上传
- junlin03-aur.db 与 .db.tar.gz。权威来源 = GitHub API assets[].digest / .size。
+ junlin03-musl.db 与 .db.tar.gz。权威来源 = GitHub API assets[].digest / .size。
 """
 import io
 import json
@@ -19,9 +19,9 @@ import tarfile
 import time
 
 REPO = os.environ.get("GH_REPO", "Capricornus007/repo")
-TAG = os.environ.get("REPO_RELEASE_TAG", "current-repo")
-DB = "deploy/junlin03-aur.db"
-OUT = "deploy/junlin03-aur-fixed.db"
+TAG = os.environ.get("REPO_RELEASE_TAG", "current-musl-repo")
+DB = "deploy/junlin03-musl.db"
+OUT = "deploy/junlin03-musl-fixed.db"
 
 
 def api_json(path):
@@ -131,12 +131,12 @@ def main():
         return
 
     # 覆盖上传 .db 与 .db.tar.gz（pacman 客户端按 Server 取 .db，CI 也发布 .db.tar.gz）
-    upload_asset(rid, "junlin03-aur.db", OUT)
-    upload_asset(rid, "junlin03-aur.db.tar.gz", OUT)
+    upload_asset(rid, "junlin03-musl.db", OUT)
+    upload_asset(rid, "junlin03-musl.db.tar.gz", OUT)
     # 同步本地 deploy/ 里的 db，供后续「清理旧版本」step 使用同一口径
     import shutil
     shutil.copyfile(OUT, DB)
-    shutil.copyfile(OUT, "deploy/junlin03-aur.db.tar.gz")
+    shutil.copyfile(OUT, "deploy/junlin03-musl.db.tar.gz")
     print("本地 deploy db 已同步为修正版本")
 
 

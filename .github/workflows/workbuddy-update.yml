@@ -13,15 +13,7 @@ name: WorkBuddy Update
 # PERSONAL_BUILD_TOKEN。腳本見 scripts/workbuddy-update.sh（可本地 DRY_RUN 驗證）。
 
 on:
-  schedule:
-    - cron: '40 6 * * *'
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: '只檢查、產 diff，不推送（預設會推）'
-        type: boolean
-        default: false
-
 permissions:
   contents: write
 

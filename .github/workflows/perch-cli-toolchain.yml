@@ -3,7 +3,7 @@ name: Perch CLI toolchain
 # 使用者 2026-11-08 指示：「你既然在等 ci 的話那就順帶把
 # npm install -g perchai-cli 這個加進自動構建倉庫去吧？就不用加到我電腦裡了」。
 #
-# ⚠️ 刻意不做成 pacman 包、不進 junlin03-aur、不進 current-repo release。
+# ⚠️ 刻意不做成 pacman 包、不進 junlin03-musl、不進 current-musl-repo release。
 # perchai-cli 2.4.129 的 LICENSE 是「Perch AI CLI Proprietary License」，
 # 明文禁止 copy / modify / distribute / sublicense / sell；把 tarball 或
 # 安裝後的 node_modules 做成可下載的套件資產會構成再散布。
@@ -14,8 +14,6 @@ name: Perch CLI toolchain
 # 不寫死版本；排程每天跑一次，失敗即代表該版本在 runner 上裝不起來。
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 5 * * *'
 concurrency:
   group: perch-cli-toolchain
   cancel-in-progress: true

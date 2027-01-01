@@ -6,15 +6,7 @@ name: Backup PKGBUILD Snapshots
 # 而 .github/workflows 這層只有 master 一份，被 force-push 或亂手改壞就沒有第二份。
 # 手動快照會腐敗，所以改成排程自動跑。
 on:
-  schedule:
-    - cron: '40 18 * * *'
   workflow_dispatch:
-    inputs:
-      date:
-        description: '快照目錄名（留空＝今天 UTC，格式 2026-10-22）'
-        required: false
-        type: string
-
 permissions:
   contents: write
 

@@ -100,9 +100,9 @@ if [ "${{ matrix.kind }}" = 'kde' ] || [ "${{ matrix.kind }}" = 'wayland' ] || [
   # `pacman -Si` 查 feed；不掛源就恆查無 → 恆跳過 → ffmpeg-full-git
   # 永遠不重編（run 40676135750／40678866674 兩輪實測都卡在
   # 「mpeghdec-git 尚未發佈」——它明明 2026-09-23 就在 feed 裡）。
-  # 把自有 junlin03-aur 掛成匿名 pacman 源。矩陣 job 並行，靠它看見
+  # 把自有 junlin03-musl 掛成匿名 pacman 源。矩陣 job 並行，靠它看見
   # 兄弟 job 已發布的 KDE 依賴產物（release 資產公開可取，實測
-  # …/current-repo/junlin03-aur.db 與包檔均 HTTP 200）。冷啟動時
+  # …/current-musl-repo/junlin03-musl.db 與包檔均 HTTP 200）。冷啟動時
   # 依賴尚未發布 → plan 步跳過，靠每小時排程按依賴 DAG 逐層收斂。
   #
   # nashira-git 原本也點名掛源（2026-10-07，因為 makedepends 要吃本倉的
@@ -126,21 +126,21 @@ if [ "${{ matrix.kind }}" = 'kde' ] || [ "${{ matrix.kind }}" = 'wayland' ] || [
   #   · spirv-headers-git：它也要吃自家兄弟（本倉建、本倉發）。
   {
     echo ''
-    echo '[junlin03-aur]'
+    echo '[junlin03-musl]'
     echo 'SigLevel = Never'
-    echo "Server = https://github.com/${{ github.repository }}/releases/download/current-repo"
+    echo "Server = https://github.com/${{ github.repository }}/releases/download/current-musl-repo"
   } >> /etc/pacman.conf
   # 27 個 kde job 同時抓同一個 release 資產端點，GitHub 偶發 500
   # （2026-09-15 冷啟動 kcompletion-git 實測）。重試幾次；仍失敗就
-  # 放過——junlin03-aur 沒同步到，plan 步的依賴門檻會把「查無依賴」
+  # 放過——junlin03-musl 沒同步到，plan 步的依賴門檻會把「查無依賴」
   # 判成未就緒而跳過，正好是安全的冷啟動行為，不該讓整個 job 紅。
   for _try in 1 2 3 4 5; do
     # 只同步資料庫：`pacman -Sy <target>` 會把 target 當「要安裝的包名」，
-    # 寫 repo 名會恆報 `target not found: junlin03-aur`（2026-09-16 CI 實測
+    # 寫 repo 名會恆報 `target not found: junlin03-musl`（2026-09-16 CI 實測
     # 5 次全紅、白燒 74 秒/job，27 個 kde job 並行合計浪費大量 runner）。
     # 這裡要的只是同步 DB，沒有任何要安裝的包，所以不帶目標。
     pacman -Sy --noconfirm && break
-    echo "同步 junlin03-aur 失敗（第 ${_try}/5 次），退避重試"
+    echo "同步 junlin03-musl 失敗（第 ${_try}/5 次），退避重試"
     sleep $(( _try * 5 + RANDOM % 10 ))
   done
   true

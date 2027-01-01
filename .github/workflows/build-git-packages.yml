@@ -1,4 +1,4 @@
-name: Build Git Packages
+name: Build Musl Git Packages
 
 # VCS（-git）套件：跟着上游 HEAD 走，oh-my-pi-git 一天能蹦好几个小版本号，
 # 所以每小时查一次。绝大多数轮次里「检测目标版本并决定是否需要构建」发现
@@ -9,18 +9,7 @@ name: Build Git Packages
 # 开着：真撞上了，取消旧的换新的反而更合理。
 
 on:
-  push:
-    branches:
-      - '**'
-  schedule:
-    # 每 3 小時一次（用戶 2026-10-03 指示再延長；此前是 90 分鐘：兩條 cron 湊成
-    # 00:00/03:00/… 加 01:30/04:30/…）。實測一輪矩陣本身就要跑 50–95 分鐘
-    # （#331 用 50 分 55 秒、#330 用 1 時 3 分 27 秒），90 分鐘節拍等於幾乎無間隙連轉，
-    # 而且 openai-codex-git 單包 release 編譯就要 60 分鐘以上。
-    # 只留一條 cron，避免「兩條錯峰」又被解讀成 90 分鐘節拍。
-    - cron: '0 */3 * * *'
   workflow_dispatch:
-
 concurrency:
   group: build-git-packages-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name != 'schedule' }}
@@ -95,7 +84,7 @@ jobs:
       #   修法是「用 24 重built 整條鏈」，不是塞假 SONAME 軟連結騙 loader（用戶否決，
       #   同 mesa／doxygen 那兩場的裁決）。逐包理由與**實跑證據**寫 docs/in-tree-packages.md。
       #   kind:aur 只為借用回推那步的 `matrix.kind != 'aur'`（版號由 dev HEAD 現算）＋掛上
-      #   junlin03-aur 源；case 首命中即中，走本倉 shiboken6-git/PKGBUILD，不會去 clone AUR。
+      #   junlin03-musl 源；case 首命中即中，走本倉 shiboken6-git/PKGBUILD，不會去 clone AUR。
       # · zcode-ce-git（2026-10-23 用戶點名「ce-git 進倉庫」）：從 Zcode-CE git 源碼構建
       #   （＝官方 zai-org/ZCode 開源 v3.15.1＋CE 修補的合併結果），取代已刪的
       #   zcode-ce-bin（轉發二進位）。構建對齊 CE 自己的 release.yml（node＋pnpm＋
@@ -130,7 +119,7 @@ jobs:
       #     (1) kind: aur 原本借的是「跳過 updpkgsums 回推」，kind: artix 同樣在回推步的
       #         giant if 裡被排除（`matrix.kind != 'artix'`）⇒ 不會再把本倉 PKGBUILD 撕掉重算；
       #     (2) 少了 `--skipchecksums`：本包 sha256sums 六條全是 SKIP ⇒ 等價；
-      #     (3) 少了「掛 junlin03-aur 源」：本包不依賴任何兄弟包（實查 depends 全在 Artix
+      #     (3) 少了「掛 junlin03-musl 源」：本包不依賴任何兄弟包（實查 depends 全在 Artix
       #         [system]/[world]，pacman-mirrorlist 由 artix-mirrorlist 提供）⇒ 不需要。
       #   ⚠️ 這三顆的 autodeps 開關**不能**寫進 PKGBUILD 的 options=()：實測 makepkg 7.1.0
       #   的 lint_options 會回「options 陣列包含未知選項『!autodeps』」（autodeps 沒註冊進
@@ -143,7 +132,7 @@ jobs:
       #   SONAME 360→387 的換代影響、以及 mpv 那邊「裸名 libplacebo 會被同步庫同名實包
       #   搶走」的處置，全部寫在 docs/in-tree-packages.md 與 libplacebo-git/PKGBUILD 頭部。
       #   kind: aur 只為借用回推那步的 matrix.kind != 'aur'（版號由上游 HEAD 現算，
-      #   updpkgsums 回推沒有意義）、自動掛 junlin03-aur 源，並讓 check 走 CI 的
+      #   updpkgsums 回推沒有意義）、自動掛 junlin03-musl 源，並讓 check 走 CI 的
       #   無 GPU → --nocheck 常態；case 首命中即中，走本倉 libplacebo-git/ 目錄，
       #   不會去 clone AUR 那份停在 7.350.0 的舊配方。
       # · libjpeg-turbo-git／lib32-libjpeg-turbo-git（2026-11-01，用戶點名「把

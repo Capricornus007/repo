@@ -9,11 +9,7 @@ name: Validate APKBUILDs (apk)
 # 推到任何分支都跑一次（使用者要求自動構建文件包括所有分支）；
 # 檢查的對象固定是 apk 主分支的內容（這一支工作流不存在於 pacman 分支）。
 on:
-  push:
-    branches:
-      - '**'
   workflow_dispatch:
-
 permissions:
   contents: read
 
