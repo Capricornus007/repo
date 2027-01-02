@@ -292,8 +292,10 @@ def publish(release, final, previous):
             if not (final / prior[0]).is_file():
                 raise ValueError(f"Quarantine fallback download failed: {prior[0]}")
             for dbfile in (final / (DB + ".tar.gz"), final / (FILES + ".tar.gz")):
-                subprocess.run(["repo-remove", str(dbfile), package],
-                               check=True, capture_output=True)
+                r = subprocess.run(["repo-remove", str(dbfile), package],
+                                   capture_output=True, text=True)
+                if r.returncode:
+                    print(f"::warning::repo-remove {dbfile.name} {package} 退出 {r.returncode}: {r.stderr.strip()[:200]}", flush=True)
             subprocess.run(["repo-add", str(final / (DB + ".tar.gz")), str(final / prior[0])],
                            check=True, capture_output=True)
             quarantined.append(f"{package} ({filename}): 本輪拷貝不可驗證，回補線上健康版本 {prior[0]}")
@@ -306,8 +308,10 @@ def publish(release, final, previous):
                 if source.is_file():
                     source.unlink()
                 for dbfile in (final / (DB + ".tar.gz"), final / (FILES + ".tar.gz")):
-                    subprocess.run(["repo-remove", str(dbfile), package],
-                                   check=True, capture_output=True)
+                    r = subprocess.run(["repo-remove", str(dbfile), package],
+                                       capture_output=True, text=True)
+                    if r.returncode:
+                        print(f"::warning::repo-remove {dbfile.name} {package} 退出 {r.returncode}: {r.stderr.strip()[:200]}", flush=True)
                 quarantined.append(f"{package} ({filename}): 線上 DB 有條目但 release 無資產，整條隔離移除")
                 continue
             raise ValueError(f"No verified package for {filename}. Recover the original build first.")
@@ -315,8 +319,10 @@ def publish(release, final, previous):
         if source.is_file():
             source.unlink()
         for dbfile in (final / (DB + ".tar.gz"), final / (FILES + ".tar.gz")):
-            subprocess.run(["repo-remove", str(dbfile), package],
-                           check=True, capture_output=True)
+            r = subprocess.run(["repo-remove", str(dbfile), package],
+                               capture_output=True, text=True)
+            if r.returncode:
+                print(f"::warning::repo-remove {dbfile.name} {package} 退出 {r.returncode}: {r.stderr.strip()[:200]}", flush=True)
         quarantined.append(f"{package} ({filename}): 線上不存在，整條隔離移除")
     if quarantined:
         new = entries(final / (DB + ".tar.gz"))
