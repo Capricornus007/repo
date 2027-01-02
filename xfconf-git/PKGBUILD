@@ -19,7 +19,7 @@ url="https://docs.xfce.org/xfce/${_pkgname}/start"
 license=('GPL-2.0-or-later')
 groups=('xfce4')
 depends=('libxfce4util-git')
-makedepends=('git' 'glib2-devel' 'intltool' 'gobject-introspection' 'vala' "xfce4-dev-tools>=${pkgver%.*}" 'meson')
+makedepends=('git' 'glib2-devel' 'intltool' 'gobject-introspection' 'vala' xfce4-dev-tools-git 'meson')
 provides=("${_pkgname}=${pkgver}")
 conflicts=("${_pkgname}")
 replaces=("${_pkgname}")
