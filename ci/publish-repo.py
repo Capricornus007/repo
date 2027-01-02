@@ -299,6 +299,17 @@ def publish(release, final, previous):
             quarantined.append(f"{package} ({filename}): 本輪拷貝不可驗證，回補線上健康版本 {prior[0]}")
             continue
         if prior is not None:
+            if prior[0] not in release.assets:
+                # 線上 DB 仍列著這個檔名、release 卻沒有資產（先前隔離或刪資產留下的懸空條目），
+                # 一顆孤兒就會讓之後每次部署都中止；把該套件從 db/files 一併移除。
+                new.pop(package, None)
+                if source.is_file():
+                    source.unlink()
+                for dbfile in (final / (DB + ".tar.gz"), final / (FILES + ".tar.gz")):
+                    subprocess.run(["repo-remove", str(dbfile), package],
+                                   check=True, capture_output=True)
+                quarantined.append(f"{package} ({filename}): 線上 DB 有條目但 release 無資產，整條隔離移除")
+                continue
             raise ValueError(f"No verified package for {filename}. Recover the original build first.")
         new.pop(package, None)
         if source.is_file():
