@@ -128,6 +128,7 @@ jobs:
           # 重複的 [arch4edu] 區段（pacman 會直接報 duplicate repository）。
 
           if [ "${{ matrix.kind }}" = 'kde' ] || [ "${{ matrix.kind }}" = 'wayland' ] || [ "${{ matrix.kind }}" = 'aur' ] \
+             || [ "${{ matrix.repo_name }}" = 'nvidia-utils-openrc' ] \
              || [ "${{ matrix.repo_name }}" = 'tk-git' ] \
              || [ "${{ matrix.repo_name }}" = 'mesa-tkg-git' ] \
              || [ "${{ matrix.repo_name }}" = 'spirv-llvm-translator-git' ] \
@@ -3240,8 +3241,18 @@ jobs:
           # 3 小时的内核（2026-09-07 实测：7.3.rc1-2 已在 release 里仍全程重编）。
           asset_prefix="${PKGBASE}-${EPOCH_PART}"
           if [ "$VARIANT" = "rc" ]; then asset_prefix="${PKGBASE}-rc-${EPOCH_PART}"; fi
-          assets=$(gh_api "https://api.github.com/repos/${GH_REPO}/releases/tags/${REPO_RELEASE_TAG}" \
-                   | jq -r '.assets[].name' 2>/dev/null || true)
+          # 2027-01-02：Build Kernels #962 實測 gh_api 只要瞬斷一次，assets 就是空字串，
+          # 於是「已在 release 裡」的判重全部落空 → nvidia-utils-openrc 被重編一顆同檔名，
+          # deploy-repo 撞 publish 守衛（A different archive is already published as …）整輪紅。
+          # 改成重試 3 次；真的拿不到就跳過本輪（下輪再來），絕不在看不到清單的情況下重編。
+          assets=""
+          for _at in 1 2 3; do
+            assets=$(gh_api "https://api.github.com/repos/${GH_REPO}/releases/tags/${REPO_RELEASE_TAG}" \
+                     | jq -r '.assets[].name' 2>/dev/null || true)
+            [ -n "$assets" ] && break
+            sleep $(( _at * 5 ))
+          done
+          [ -n "$assets" ] || skip "拿不到 ${REPO_RELEASE_TAG} 的 release 資產清單（API 失敗或限流），本輪不建"
           # ── mesa-tkg：LLVM ABI 錯位就強制重建（用戶 2026-10-12 問「那就同輪就是了？」的正面回答）
           # 通用判據是「產物檔名已在 release 裡 ⇒ 跳過」，而 mesa 的 pkgver 只跟著 mesa
           # 上游動：LLVM 換大版（24.0git→25.0git）時 mesa 一個字都不變 → 永不重建
