@@ -920,7 +920,8 @@
   "key": "xarchiver-git",
   "repo_name": "xarchiver-git",
   "variant": "none",
-  "kind": "aur"
+  "kind": "aur",
+  "in_tree": true
  },
  {
   "key": "xavs2-git",

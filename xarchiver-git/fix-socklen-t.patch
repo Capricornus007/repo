@@ -1,0 +1,11 @@
+--- a/src/socket.c
++++ b/src/socket.c
+@@ -290,7 +290,7 @@ gboolean socket_process_input (GIOChannel *source, GIOCondition condition, gpoin
+ 	char buf[4096];
+ 	gchar *buf_to_free;
+ 	struct sockaddr_in caddr;
+-	size_t caddr_len = sizeof(caddr);
++	socklen_t caddr_len = sizeof(caddr);
+ 
+ 	fd = g_io_channel_unix_get_fd(source);
+ 	sock = accept(fd, (struct sockaddr *) &caddr, &caddr_len);
